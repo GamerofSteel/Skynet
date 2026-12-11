@@ -537,12 +537,19 @@ public abstract class SpinScreen extends Screen implements Cinematic {
                   }
                }
 
-               // ? nur als Köder – gewonnen wird immer das echte Item.
-               this.cards[40] = c40;
-               this.wheel[this.wheelWin] = cw;
-               this.slots[this.plinkoWin] = cp;
-               this.mysteryOn = false;
-               this.glow = Math.max(0, Math.min(3, this.drop.rank() - 1));
+               // RNGesus/Golden gewonnen → Spin landet auf „?“ (Auflösung danach per Reveal/unveil);
+               // sonst ist „?“ nur Köder und der Gewinn bleibt das echte Item.
+               if (this.drop.rank() >= 4) {
+                  this.mysteryOn = true;
+                  this.glow = 3;
+                  this.setWin(q);
+               } else {
+                  this.cards[40] = c40;
+                  this.wheel[this.wheelWin] = cw;
+                  this.slots[this.plinkoWin] = cp;
+                  this.mysteryOn = false;
+                  this.glow = Math.max(0, Math.min(3, this.drop.rank() - 1));
+               }
             }
          }
       }

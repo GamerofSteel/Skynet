@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.104
+- Slayer gambling (mystery spin on): on every spin the RNGesus/golden drops in the reel show as "?" (bait); if you actually hit an RNGesus/golden drop, the spin lands on the "?" and the item is revealed afterwards
+
 ## 5.0.103
 - Slayer gambling (mystery spin on): "?" is only bait - on every spin the RNGesus/golden drops in the reel show as "?", the win is always the real item
 
