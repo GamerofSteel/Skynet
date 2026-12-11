@@ -58,6 +58,11 @@ public final class ItemTex {
    }
 
    public ItemStack stack(String id, String name) {
+      // Original-Textur aus Hypixels Paket zuerst (fest im Jar)
+      ItemStack pk = SbItems.pack(name, id);
+      if (pk != null) {
+         return pk;
+      }
       String key = (id == null ? "" : id) + "|" + (name == null ? "" : name.toLowerCase(Locale.ROOT));
       ItemStack c = this.cache.get(key);
       if (c != null) {
@@ -485,6 +490,15 @@ public final class ItemTex {
    }
 
    public void draw(GuiGraphicsExtractor g, String id, String name, int x, int y, int size, int color) {
+      ItemStack pk = SbItems.pack(name, id);
+      if (pk != null) {
+         g.pose().pushMatrix();
+         g.pose().translate(x, y);
+         g.pose().scale(size / 16.0F, size / 16.0F);
+         g.item(pk, 0, 0);
+         g.pose().popMatrix();
+         return;
+      }
       if (name == null || !this.local.draw(g, name, x, y, size)) {
          ItemStack st = this.stack(id, name);
          List<String> imgs = this.imageIds(id, name);

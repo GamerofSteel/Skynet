@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.93
+- All item textures now come straight from the Hypixel SkyBlock Resource Pack, bundled in the jar (1560 items), so they are always correct, even off Hypixel
+- Head-type drops (Warden Heart, Sinful Dice, Tiki Mask and more) use their original skins
+- Applies everywhere: fishing animations, slayer and dungeon spins, reveals
+
 ## 5.0.92
 - Fishing: every rare sea creature has its own animation (new: Ragnarok, Alligator, Plhlegblast, Fiery Scuttler, Phantom Fisher, Blue Ringed Octopus, Water Hydra, Reindrake)
 - Fishing: better terrain detection – follows steps up and down, ignores leaves and cave ceilings; the shark fin prefers water within 4 blocks and leaps out of the blocks at steps

@@ -11,12 +11,14 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Echte SkyBlock-Items mit Original-Texturen: 1) Modelle aus Hypixels offiziellem Server-Ressourcenpaket
- * (Namespace hypixel_skyblock, nur auf Hypixel geladen), 2) Skyblockers NEU-Item-Repo (Köpfe mit Original-Skin).
+ * Echte SkyBlock-Items mit Original-Texturen: 1) Modelle aus Hypixels offiziellem SkyBlock-Ressourcenpaket
+ * (Namespace hypixel_skyblock, Items/Modelle/Texturen fest im Jar, also immer da), 2) Skyblockers NEU-Item-Repo (Köpfe).
  * null, wenn nichts passt.
  */
 public final class SbItems {
    private static final Map<String, Identifier> PACK = new HashMap<>();
+   /** Mitgelieferte Original-Köpfe (Skins aus dem NEU-Repo): Key → skynet:head_<key>. */
+   private static final Map<String, Identifier> HEADS = new HashMap<>();
    private static final Map<String, ItemStack> CACHE = new HashMap<>();
    private static final Map<String, Long> MISS = new HashMap<>();
    private static final Map<String, String> ALIAS = Map.of("titanoboa_shed", "titanboa_shed");
@@ -43,11 +45,19 @@ public final class SbItems {
       try {
          Map<String, Identifier> m = new HashMap<>();
          for (Identifier id : Minecraft.getInstance().getResourceManager()
-            .listResources("items", i -> i.getNamespace().equals("hypixel_skyblock") && i.getPath().endsWith(".json")).keySet()) {
+            .listResources("items/item", i -> i.getNamespace().equals("hypixel_skyblock") && i.getPath().endsWith(".json")).keySet()) {
             String p = id.getPath().substring("items/".length(), id.getPath().length() - 5);
             String base = p.substring(p.lastIndexOf('/') + 1);
             m.putIfAbsent(base, Identifier.fromNamespaceAndPath("hypixel_skyblock", p));
          }
+         Map<String, Identifier> h = new HashMap<>();
+         for (Identifier id : Minecraft.getInstance().getResourceManager()
+            .listResources("items", i -> i.getNamespace().equals("skynet") && i.getPath().startsWith("items/head_") && i.getPath().endsWith(".json")).keySet()) {
+            String p = id.getPath().substring("items/".length(), id.getPath().length() - 5);
+            h.put(p.substring("head_".length()), Identifier.fromNamespaceAndPath("skynet", p));
+         }
+         HEADS.clear();
+         HEADS.putAll(h);
          if (m.size() != PACK.size()) {
             CACHE.clear();
             MISS.clear();
@@ -75,6 +85,41 @@ public final class SbItems {
          MISS.put(k, System.currentTimeMillis());
       }
       return st;
+   }
+
+   /** Original-Textur aus Hypixels Paket oder als mitgelieferter Original-Kopf, sonst null. */
+   public static ItemStack pack(String name) {
+      return pack(name, null);
+   }
+
+   /** Wie pack(name), versucht zusätzlich die SkyBlock-ID (das Paket benennt manche Items nach ihr, z. B. chocolate_chip). */
+   public static ItemStack pack(String name, String id) {
+      index();
+      for (String n : new String[]{name, id, id == null ? null : id.replaceAll(";\\d+$", "")}) {
+         if (n == null) {
+            continue;
+         }
+         String k = key(n);
+         if (k.isEmpty()) {
+            continue;
+         }
+         Identifier model = PACK.get(k);
+         if (model == null) {
+            model = HEADS.get(k);
+         }
+         if (model != null) {
+            return stackFor(k, model);
+         }
+      }
+      return null;
+   }
+
+   private static ItemStack stackFor(String k, Identifier model) {
+      return CACHE.computeIfAbsent("@" + k, x -> {
+         ItemStack st = new ItemStack(Items.PAPER);
+         st.set(DataComponents.ITEM_MODEL, model);
+         return st;
+      });
    }
 
    /** Item mit Original-Textur zum Drop-Namen, sonst null. */

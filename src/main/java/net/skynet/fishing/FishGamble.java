@@ -293,7 +293,11 @@ public final class FishGamble {
    }
 
    static ItemStack iconFor(String drop, SeaCreature c) {
-      // Original-Hypixel-Textur: mitgelieferter Kopf, Server-Paket, NEU-Repo, sonst Vanilla-Ersatz
+      // Original-Hypixel-Textur: Hypixels Paket (im Jar), mitgelieferter Kopf, NEU-Repo, sonst Vanilla-Ersatz
+      ItemStack pk = SbItems.pack(drop);
+      if (pk != null) {
+         return pk;
+      }
       if (drop.toLowerCase(Locale.ROOT).contains("tiki mask")) {
          return head("tiki_mask");
       }
