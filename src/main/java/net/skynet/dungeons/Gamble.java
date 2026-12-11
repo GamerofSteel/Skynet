@@ -640,6 +640,39 @@ public final class Gamble {
       return any && DONE.contains(floorNow() + "|" + sig);
    }
 
+   /** Wuerde diese Kiste rollen? 1 = ja, 0 = nein (nichts Wertvolles), -1 = noch unklar (leer / Floor unbekannt). Gleiche Regeln wie tick(). */
+   static int wouldRoll(AbstractContainerScreen<?> acs) {
+      String title = strip(Gui.title(acs));
+      String fl = floorNow();
+      if (fl.length() < 2) {
+         return -1;
+      }
+      int floor = fc(fl.charAt(1) - '0');
+      boolean master = fl.startsWith("M");
+      int bestRank = -1;
+      boolean any = false;
+      for (Slot slot : Gui.chestSlots(acs)) {
+         ItemStack st = slot.getItem();
+         if (st == null || st.isEmpty()) {
+            continue;
+         }
+         String name = strip(Gui.name(st));
+         if (isOpenButton(name) || filler(name, Gui.itemId(st))) {
+            continue;
+         }
+         any = true;
+         String[] nm = new String[]{name};
+         double v = value(st, name, nm);
+         String id = Gui.skyblockId(st);
+         bestRank = Math.max(bestRank, rankOf(floor, master, new Item(nm[0], id == null ? "" : id, keyOf(st), v, st.getCount())));
+      }
+      if (!any) {
+         return -1;
+      }
+      boolean sPlus = Config.D.gambleSPlus && title.toLowerCase(Locale.ROOT).contains("bedrock");
+      return sPlus || bestRank >= Config.D.minRank ? 1 : 0;
+   }
+
    /** „Open Reward Chest“ (auch mit Zusätzen wie Kosten/Farbcodes). */
    private static boolean isOpenButton(String name) {
       String n = name.toLowerCase(Locale.ROOT);

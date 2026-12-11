@@ -59,6 +59,9 @@ public final class ChestVeil implements ClientModInitializer {
         if (!s.equals(sig)) { sig = s; changed = now; }
         // Schon gerollt/ausgewertet (erneutes Oeffnen) → nie verdecken.
         boolean again = SEEN.contains(s) || Gamble.rolled(cs);
+        // Nur verdecken, wenn die Kiste auch rollt (wertvolles Item / Bedrock S+). Sonst frei, aber nicht festhalten:
+        // kommt beim Nachfuellen noch was Wertvolles dazu, wird ab da verdeckt.
+        if (!again && Gamble.wouldRoll(cs) != 1) return;
         boolean v = !again && veil(now, opened, changed);
         if (!v) {
             if (Gamble.debug) System.out.println("[SkyNet] ChestVeil aus" + (again ? " (schon gerollt)" : "") + " nach " + (now - opened) + " ms");
