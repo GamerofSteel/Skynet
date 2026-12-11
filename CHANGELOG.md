@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.96
+- Fishing gamble: the animation plays first and its outcome matches the drop (Wiki Tiki: how many masks turn around; Titanoboa: how many segments get shot off, headshot = jackpot; other creatures: three luck stars)
+- Small slot reel with original textures after the animation instead of the full slot screen
+- Tiki Mask texture stays correct while spinning; Titanoboa body is one uniform texture
+
 ## 5.0.95
 - Sven T5 solver: the chief the boss went into stays marked green until it dies
 

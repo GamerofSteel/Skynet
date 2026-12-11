@@ -91,6 +91,14 @@ public final class FishGamble {
    private static int lastHalf = -1;
    private static long lastDig;
    private static final long HOLD = 2600L;
+   /** Ausgang der Animation 0–3 (3 = Jackpot), folgt dem echten Drop-Tier. */
+   static int level;
+   /** Mini-Slot nach der Animation: Dauer und Walze. */
+   static final long SLOT = 1800L;
+   private static final int STRIP_N = 30;
+   private static final int STRIP_WIN = 26;
+   private static ItemStack[] strip = new ItemStack[0];
+   private static int lastTick = -1;
    private static boolean registered;
    /** Anker der Welt-Szene (beim Start festgehalten, damit sie nicht mit dem Kopf mitwackelt). */
    private static Vec3 origin = Vec3.ZERO;
@@ -124,15 +132,11 @@ public final class FishGamble {
       }
    }
 
-   /** Erst der Spin (echtes Gambling), dann die 3D-Szene als Reveal. Ist gerade ein Menü offen, direkt die Szene. */
+   /** Erst die Szene (ihr Ausgang zeigt, wie gut der Drop ist), dann der Mini-Slot, dann der Drop in 3D. */
    static void gamble(SeaCreature c, String drop, String t) {
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> {
-         if (mc.gui.screen() == null) {
-            mc.gui.setScreen(new FishSpin(c, drop, t));
-         } else {
-            start(c, drop, t);
-         }
+         start(c, drop, t);
       });
    }
 
@@ -243,6 +247,9 @@ public final class FishGamble {
       tier = t;
       style = styleFor(c);
       dropStack = iconFor(drop, c);
+      level = levelOf(t);
+      buildStrip(c, drop, t);
+      lastTick = -1;
       startAt = System.currentTimeMillis();
       seed = startAt;
       lastHalf = -1;
@@ -260,6 +267,37 @@ public final class FishGamble {
       hopAt = -1L;
       finGround = Double.NaN;
       snd("block.beacon.activate", 1.6F, 0.6F);
+   }
+
+   static int levelOf(String t) {
+      return Math.max(0, Math.min(3, FishSpin.rankOf(t) - 1));
+   }
+
+   /** Walze: zufälliger Kram aus der Drop-Tabelle (gewichtet), an Stelle STRIP_WIN der echte Drop. */
+   private static void buildStrip(SeaCreature c, String drop, String t) {
+      List<FishSpin.FishDrop> tab = FishSpin.table(c, drop, FishSpin.rankOf(t));
+      int sum = 0;
+      for (FishSpin.FishDrop d : tab) {
+         sum += d.reelWeight();
+      }
+      Random r = new Random();
+      strip = new ItemStack[STRIP_N];
+      for (int i = 0; i < STRIP_N; i++) {
+         if (i == STRIP_WIN) {
+            strip[i] = dropStack;
+            continue;
+         }
+         int k = r.nextInt(Math.max(1, sum));
+         FishSpin.FishDrop pick = tab.get(0);
+         for (FishSpin.FishDrop d : tab) {
+            k -= d.reelWeight();
+            if (k < 0) {
+               pick = d;
+               break;
+            }
+         }
+         strip[i] = iconFor(pick.name(), c);
+      }
    }
 
    static ItemStack custom(String model) {
@@ -378,7 +416,7 @@ public final class FishGamble {
       boolean tease = tier != null && (tier.startsWith("CRAZY") || tier.startsWith("INSANE") || tier.contains("RNGESUS"));
       return switch (style) {
          case TIKI -> 4300L;
-         case SNIPE -> 4200L;
+         case SNIPE -> SHOT + (shots() - 1) * SHOT_GAP + 600L;
          case SHARK -> 3700L;
          case CASE -> tease ? 4300L : 3500L;
          default -> 3600L;
@@ -532,8 +570,8 @@ public final class FishGamble {
       long t = now();
       long rv = revealAt();
       if (t >= rv) {
-         if (t < rv + HOLD + 500L) {
-            finale(out, t - rv);
+         if (t >= rv + SLOT && t < rv + SLOT + HOLD + 500L) {
+            finale(out, t - rv - SLOT);
          }
          return;
       }
@@ -601,7 +639,7 @@ public final class FishGamble {
    private static void tiki(List<Pop3D.Actor> out, long t) {
       double rise = ease(t / 600.0);
       boolean allDone = t >= TIKI_STOP[2];
-      double merge = allDone ? ease((t - 3800.0) / 450.0) : 0.0;
+      double merge = allDone && level >= 3 ? ease((t - 3800.0) / 450.0) : 0.0;
       // groß und nah wie im Video: drei Köpfe füllen fast den Bildschirm
       float sc = (float)(1.8 * (1.0 - 0.5 * merge));
       float gap = 0.5F * sc + 0.02F;
@@ -611,21 +649,24 @@ public final class FishGamble {
          double yaw;
          int face;
          float bump = 0.0F;
+         double tot = total + (i < level ? 0.0 : 180.0);
          if (t < TIKI_STOP[i]) {
-            yaw = total * ease(t / (double)TIKI_STOP[i]);
+            yaw = tot * ease(t / (double)TIKI_STOP[i]);
             int half = (int)Math.floor((yaw + 90.0) / 180.0);
             int finalHalf = (int)Math.floor((total + 90.0) / 180.0);
-            face = half >= finalHalf ? 3 : (int)Math.floorMod(seed * 31L + i * 7L + half * 13L, 3L);
+            face = 3;
             if (i == 2 && half != lastHalf) {
                lastHalf = half;
                snd("block.wooden_button.click_on", 1.3F + 0.02F * half, 0.35F);
             }
          } else {
             double dt = t - TIKI_STOP[i];
-            yaw = total + 14.0 * Math.sin(dt / 55.0) * Math.exp(-dt / 160.0);
-            bump = (float)(0.12 * Math.sin(Math.min(1.0, dt / 240.0) * Math.PI));
+            boolean hit = i < level;
+            // Treffer: dreht sich zu dir um (Gesicht vorne); Niete: bleibt mit dem Rücken zu dir stehen und sackt ab
+            yaw = tot + 14.0 * Math.sin(dt / 55.0) * Math.exp(-dt / 160.0);
+            bump = hit ? (float)(0.12 * Math.sin(Math.min(1.0, dt / 240.0) * Math.PI)) : (float)(-0.08 * Math.min(1.0, dt / 200.0));
             face = 3;
-            if (allDone && t < 3800L) {
+            if (allDone && level >= 3 && t < 3800L) {
                yaw += 5.0 * Math.sin(t / 25.0 + i);
             }
          }
@@ -637,7 +678,23 @@ public final class FishGamble {
    // ---------- SNIPE: die Titanoboa (Original-Kopf, Kette aus Segmenten) gräbt sich erst durch die Blöcke um dich,
    // dann siehst du sie im Spyglass-Zielfernrohr schlängeln – Schuss → zerplatzt.
    static final long SCOPE_AT = 1700L;
-   static final long SHOT = 3600L;
+   static final long SHOT = 3300L;
+   static final long SHOT_GAP = 240L;
+
+   /** Schüsse: Treffer von hinten nach vorne – 2/4/6 Schwanzteile, beim Jackpot alle 8 und dann der Kopf. */
+   static int shots() {
+      return level >= 3 ? 9 : 2 + 2 * level;
+   }
+
+   /** Zeitpunkt, zu dem Segment j (0 = Kopf, 8 = Schwanzende) getroffen wird, sonst -1. */
+   static long hitAt(int j) {
+      int idx = 8 - j;
+      return idx < shots() ? SHOT + idx * SHOT_GAP : -1L;
+   }
+
+   static long lastShot() {
+      return SHOT + (shots() - 1) * SHOT_GAP;
+   }
 
    private static Vec3 boaWorld(ClientLevel lv, double ts) {
       double a = -1.1 + ts * 1.5;
@@ -653,6 +710,8 @@ public final class FishGamble {
 
    private static void snipe(List<Pop3D.Actor> out, ClientLevel lv, long t) {
       ItemStack head = mob(custom("snake_head"));
+      // Körper einheitlich: Schuppen-Block statt lauter Köpfe
+      ItemStack body = vanilla("moss_block");
       if (t < SCOPE_AT) {
          double ts = t / 1000.0;
          for (int j = 7; j >= 0; j--) {
@@ -663,15 +722,19 @@ public final class FishGamble {
             Vec3 p = boaWorld(lv, tj);
             Vec3 q = boaWorld(lv, tj + 0.03);
             float yaw = (float)Math.toDegrees(Math.atan2(-(q.x - p.x), q.z - p.z));
-            out.add(Pop3D.Actor.at(head, p, yaw, 0.0F, 0.0F, j == 0 ? 1.5F : 1.25F - j * 0.05F));
+            out.add(Pop3D.Actor.at(j == 0 ? head : body, p, yaw, 0.0F, 0.0F, j == 0 ? 1.5F : 1.05F - j * 0.05F));
          }
          return;
       }
-      double ts = Math.min(t - SCOPE_AT, SHOT - SCOPE_AT) / 1000.0;
-      double damp = t < SHOT - 900L ? 1.0 : Math.max(0.0, 1.0 - ease((t - (SHOT - 900.0)) / 800.0));
-      boolean shot = t >= SHOT;
-      double blast = shot ? (t - SHOT) / 600.0 : 0.0;
+      double ts = Math.min(t - SCOPE_AT, lastShot() - SCOPE_AT) / 1000.0;
+      double damp = t < SHOT - 900L ? 1.0 : Math.max(0.25, 1.0 - ease((t - (SHOT - 900.0)) / 800.0));
       for (int j = 8; j >= 0; j--) {
+         long ha = hitAt(j);
+         boolean shot = ha >= 0L && t >= ha;
+         double blast = shot ? (t - ha) / 600.0 : 0.0;
+         if (blast >= 1.0) {
+            continue;
+         }
          double tj = ts - j * 0.11;
          double[] p = snakePos(tj, damp);
          double[] p2 = snakePos(tj + 0.02, damp);
@@ -679,7 +742,7 @@ public final class FishGamble {
          float x = (float)p[0];
          float y = (float)p[1];
          float z = -4.6F - j * 0.18F;
-         float sc = j == 0 ? 0.8F : 0.68F - j * 0.03F;
+         float sc = j == 0 ? 0.8F : 0.6F - j * 0.025F;
          if (shot) {
             Random r = new Random(seed + j);
             x += (float)((r.nextDouble() - 0.5) * 5.0 * blast);
@@ -687,7 +750,7 @@ public final class FishGamble {
             yaw += (float)(720.0 * blast * (r.nextBoolean() ? 1 : -1));
             sc *= (float)Math.max(0.0, 1.0 - blast);
          }
-         out.add(new Pop3D.Actor(head, x, y, z, yaw, 0.0F, 0.0F, sc));
+         out.add(new Pop3D.Actor(j == 0 ? head : body, x, y, z, yaw, 0.0F, 0.0F, sc));
       }
    }
 
@@ -1088,7 +1151,7 @@ public final class FishGamble {
       if (removeAt > 0L && System.currentTimeMillis() > removeAt) {
          cleanup();
       }
-      if (t > rv + HOLD + 600L || mc.player == null || mc.level == null) {
+      if (t > rv + SLOT + HOLD + 600L || mc.player == null || mc.level == null) {
          style = null;
          cleanup();
          return;
@@ -1098,8 +1161,14 @@ public final class FishGamble {
       Font f = mc.font;
       world(mc, t, rv);
       overlay(g, f, sw, sh, t, rv);
+      if (t < rv && style != Style.TIKI && style != Style.SNIPE) {
+         luck(g, f, sw, t, rv);
+      }
+      if (t >= rv && t < rv + SLOT + 400L) {
+         miniSlot(g, f, sw, sh, t - rv);
+      }
       // kleine Kopfzeile während des Gambles
-      if (t < rv) {
+      if (t < rv + SLOT) {
          int a = (int)(255 * Math.min(1.0, t / 300.0));
          String head = (creature != null ? SeaCreature.COLOR[creature.rarity()] + "§l" + creature.name().toUpperCase(Locale.ROOT) : "§3§lFISHING DROP")
             + " §8· " + net.skynet.common.DropLog.color(tier) + tier;
@@ -1107,11 +1176,84 @@ public final class FishGamble {
       }
    }
 
+   /** Glücks-Sterne: drei leuchten nacheinander auf – so viele, wie der Drop wert ist (alle drei = Jackpot). */
+   private static void luck(GuiGraphicsExtractor g, Font f, int sw, long t, long rv) {
+      for (int i = 0; i < 3; i++) {
+         long at = (long)(rv * (0.42 + 0.17 * i));
+         boolean on = t >= at;
+         boolean win = i < level;
+         if (on && at(t, at, 50 + i)) {
+            if (win) {
+               snd("block.note_block.chime", 0.9F + 0.2F * i, 0.8F);
+            } else {
+               snd("block.note_block.bass", 0.6F, 0.8F);
+            }
+         }
+         String st = on ? (win ? "§6§l✦" : "§8§l✧") : "§7✧";
+         float pop = on ? (float)(1.0 + 0.6 * Math.max(0.0, 1.0 - (t - at) / 220.0)) : 1.0F;
+         g.pose().pushMatrix();
+         g.pose().translate(sw / 2.0F + (i - 1) * 16.0F, 30.0F);
+         g.pose().scale(1.4F * pop, 1.4F * pop);
+         g.text(f, st, -f.width(st) / 2, -4, -1, true);
+         g.pose().popMatrix();
+      }
+   }
+
+   /** Mini-Slot: kleine Walze mit Original-Texturen, läuft aus und landet auf dem echten Drop. */
+   private static void miniSlot(GuiGraphicsExtractor g, Font f, int sw, int sh, long st) {
+      if (strip.length == 0) {
+         return;
+      }
+      double k = Math.min(1.0, st / (double)(SLOT - 350L));
+      double pos = (STRIP_WIN - 2) * (1.0 - Math.pow(1.0 - k, 4.0)) + 2.0;
+      int tick = (int)Math.floor(pos + 0.5);
+      if (tick != lastTick) {
+         lastTick = tick;
+         snd(tick == STRIP_WIN && k >= 1.0 ? "entity.player.levelup" : "block.note_block.hat", 1.0F + 0.02F * tick, 0.5F);
+      }
+      double fade = st > SLOT ? Math.max(0.0, 1.0 - (st - SLOT) / 400.0) : Math.min(1.0, st / 150.0);
+      int a = (int)(255 * fade);
+      int cell = 22;
+      int half = 2;
+      int w = cell * (half * 2 + 1) + 8;
+      int h = cell + 10;
+      int x0 = sw / 2 - w / 2;
+      int y0 = (int)(sh * 0.64);
+      int col = net.skynet.slayer.SkyItems.rankColor(FishSpin.rankOf(tier));
+      g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, Theme.alpha(k >= 1.0 ? col : 0xFF3A3A4A, a));
+      g.fill(x0, y0, x0 + w, y0 + h, Theme.alpha(0xF0101018, a));
+      int cx = sw / 2;
+      for (int i = 0; i < strip.length; i++) {
+         double d = i - pos;
+         if (Math.abs(d) > half + 0.5) {
+            continue;
+         }
+         int ix = (int)Math.round(cx + d * cell) - 8;
+         g.pose().pushMatrix();
+         g.pose().translate(ix, y0 + 5 + (cell - 16) / 2.0F);
+         g.item(strip[i], 0, 0);
+         g.pose().popMatrix();
+         if (Math.abs(d) > half - 0.5) {
+            // Ränder abdunkeln statt hart abschneiden
+            g.fill(ix - 2, y0 + 2, ix + 18, y0 + h - 2, Theme.alpha(0xFF101018, (int)(a * Math.min(1.0, (Math.abs(d) - half + 0.5) * 1.2))));
+         }
+      }
+      int fc = Theme.alpha(k >= 1.0 ? col : 0xFFFFD700, a);
+      g.fill(cx - 12, y0 + 2, cx + 12, y0 + 3, fc);
+      g.fill(cx - 12, y0 + h - 3, cx + 12, y0 + h - 2, fc);
+      g.fill(cx - 12, y0 + 2, cx - 11, y0 + h - 2, fc);
+      g.fill(cx + 11, y0 + 2, cx + 12, y0 + h - 2, fc);
+      if (k >= 1.0) {
+         String n = net.skynet.common.DropLog.color(tier) + "§l" + item;
+         g.text(f, n, cx - f.width(n) / 2, y0 + h + 4, Theme.alpha(-1, a), true);
+      }
+   }
+
    private static void overlay(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
-      if (style == Style.SNIPE && t >= SCOPE_AT && t < SHOT + 350L) {
+      if (style == Style.SNIPE && t >= SCOPE_AT && t < lastShot() + 350L) {
          // Spyglass-Zielfernrohr wie in Minecraft
          double in = ease((t - SCOPE_AT) / 350.0);
-         double out = t > SHOT ? (t - SHOT) / 350.0 : 0.0;
+         double out = t > lastShot() ? (t - lastShot()) / 350.0 : 0.0;
          int a = (int)(255 * Math.max(0.0, Math.min(in, 1.0 - out)));
          int sz = (int)(Math.min(sw, sh) * (1.35 - 0.35 * in));
          int x0 = (sw - sz) / 2;
@@ -1133,11 +1275,19 @@ public final class FishGamble {
          g.fill(cx - 1, cy - 1, cx + 2, cy + 2, cc);
          String s = lock ? "§c§lLOCKED" : "§7tracking…";
          g.text(f, s, cx - f.width(s) / 2, cy + 22, Theme.alpha(-1, a), true);
-         if (t >= SHOT && t < SHOT + 140L) {
-            g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)(200 * (1.0 - (t - SHOT) / 140.0))));
+         int hits = 0;
+         for (int j = 8; j >= 0; j--) {
+            long ha = hitAt(j);
+            if (ha >= 0L && t >= ha) {
+               hits++;
+               if (t < ha + 90L) {
+                  g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)((j == 0 ? 200 : 90) * (1.0 - (t - ha) / 90.0))));
+               }
+            }
          }
-         if (t >= SHOT) {
-            String hs = "§c§lHEADSHOT!";
+         if (hits > 0) {
+            boolean head = level >= 3 && t >= hitAt(0);
+            String hs = head ? "§c§lHEADSHOT!" : "§e§l" + Math.min(hits, 8) + "/8 §7Teile";
             g.text(f, hs, cx - f.width(hs) / 2, cy - 30, Theme.alpha(-1, a), true);
          }
       }
@@ -1211,8 +1361,8 @@ public final class FishGamble {
             g.fill((int)x, (int)y - 1, (int)x + Math.max(2, sw / 60), (int)y + 2, Theme.alpha(0xFFE8E0FF, a));
          }
       }
-      if (t >= rv && t < rv + 160L) {
-         g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)(90 * (1.0 - (t - rv) / 160.0))));
+      if (t >= rv + SLOT && t < rv + SLOT + 160L) {
+         g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)(90 * (1.0 - (t - rv - SLOT) / 160.0))));
       }
    }
 
@@ -1237,12 +1387,17 @@ public final class FishGamble {
             }
             for (int i = 0; i < 3; i++) {
                if (at(t, TIKI_STOP[i], 1 + i)) {
-                  snd("block.note_block.bell", 0.8F + 0.25F * i, 1.0F);
                   snd("block.wood.place", 0.8F, 1.0F);
-                  ring(lv, pos, ParticleTypes.HAPPY_VILLAGER, 14, 1.2, 1.0);
+                  if (i < level) {
+                     snd("block.note_block.bell", 0.8F + 0.25F * i, 1.0F);
+                     ring(lv, pos, ParticleTypes.HAPPY_VILLAGER, 14, 1.2, 1.0);
+                  } else {
+                     snd("block.note_block.bass", 0.5F, 1.0F);
+                     ring(lv, pos, ParticleTypes.SMOKE, 10, 1.2, 1.0);
+                  }
                }
             }
-            if (at(t, 3800L, 4)) {
+            if (level >= 3 && at(t, 3800L, 4)) {
                snd("entity.evoker.prepare_summon", 1.4F, 0.8F);
                ring(lv, pos, ParticleTypes.TOTEM_OF_UNDYING, 40, 1.4, 1.2);
             }
@@ -1258,6 +1413,13 @@ public final class FishGamble {
             }
             if (at(t, SCOPE_AT, 1)) {
                snd("item.spyglass.use", 1.0F, 1.0F);
+            }
+            for (int j = 8; j >= 0; j--) {
+               long ha = hitAt(j);
+               if (ha >= 0L && at(t, ha, 54 + (8 - j))) {
+                  snd("item.crossbow.shoot", 0.8F + 0.05F * (8 - j), 0.7F);
+                  snd(j == 0 ? "entity.firework_rocket.large_blast" : "entity.arrow.hit_player", j == 0 ? 0.8F : 1.2F, 0.8F);
+               }
             }
             if (at(t, SHOT, 2)) {
                snd("item.crossbow.shoot", 0.7F, 1.0F);
@@ -1592,7 +1754,7 @@ public final class FishGamble {
          }
       }
       // Finale: Totem-Sound, Totem-Partikel, Feuerwerk, Titel
-      if (at(t, rv, 46)) {
+      if (at(t, rv + SLOT, 46)) {
          snd("item.totem.use", 1.0F, 0.9F);
          snd("entity.player.levelup", 1.2F, 0.6F);
          mc.particleEngine.createTrackingEmitter(p, ParticleTypes.TOTEM_OF_UNDYING, 40);
