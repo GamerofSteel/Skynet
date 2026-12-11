@@ -38,6 +38,8 @@ public final class Gamble {
    private static String lastSig = "";
    private static int stable = 0;
    private static boolean wasIn = false;
+   /** Zaehlt Dungeon-Runs (fuer ChestVeil). */
+   static int run = 0;
    private static volatile Pending testPending = null;
    public static boolean debug = false;
    private static String lastDbg = "";
@@ -462,6 +464,7 @@ public final class Gamble {
       // Neuer Run → Kisten dürfen wieder gambeln.
       if (Dungeon.inDungeon && !wasIn) {
          DONE.clear();
+         run++;
       }
 
       wasIn = Dungeon.inDungeon;
@@ -512,9 +515,7 @@ public final class Gamble {
             continue;
          }
 
-         String mcId = Gui.itemId(st);
-         if (mcId.contains("glass_pane") || mcId.equals("barrier") || mcId.equals("arrow") || name.startsWith("Reroll") || name.startsWith("Kismet")
-            || name.startsWith("Go Back") || name.startsWith("Close")) {
+         if (filler(name, Gui.itemId(st))) {
             continue;
          }
 
@@ -611,6 +612,32 @@ public final class Gamble {
       Pending p = new Pending(l != null ? l.name() : best.name(), l != null ? l.id() : best.id(), Math.max(1, bestRank), floor, master, best.value(), title);
       mc.player.closeContainer();
       mc.gui.setScreen(new DungeonSpin(p));
+   }
+
+   /** Rahmen/Knoepfe, die nicht zum Kisteninhalt zaehlen. */
+   private static boolean filler(String name, String mcId) {
+      return mcId.contains("glass_pane") || mcId.equals("barrier") || mcId.equals("arrow") || name.startsWith("Reroll") || name.startsWith("Kismet")
+         || name.startsWith("Go Back") || name.startsWith("Close");
+   }
+
+   /** Wurde diese Kiste (gleicher Inhalt, gleicher Floor) schon ausgewertet? Dann kein Spoiler-Schutz mehr noetig. */
+   static boolean rolled(AbstractContainerScreen<?> acs) {
+      String title = strip(Gui.title(acs));
+      StringBuilder sig = new StringBuilder(title);
+      boolean any = false;
+      for (Slot slot : Gui.chestSlots(acs)) {
+         ItemStack st = slot.getItem();
+         if (st == null || st.isEmpty()) {
+            continue;
+         }
+         String name = strip(Gui.name(st));
+         if (isOpenButton(name) || filler(name, Gui.itemId(st))) {
+            continue;
+         }
+         any = true;
+         sig.append('|').append(name).append('x').append(st.getCount());
+      }
+      return any && DONE.contains(floorNow() + "|" + sig);
    }
 
    /** „Open Reward Chest“ (auch mit Zusätzen wie Kosten/Farbcodes). */
