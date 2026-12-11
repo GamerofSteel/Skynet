@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.102
+- Dungeon gambling: the "Rolling..." cover is fully opaque, the item no longer shows through
+- Slayer gambling (mystery spin on): "?" fields appear on every spin, not only on rare drops; a rare drop (RNGesus/golden) lands as "?" itself and is revealed afterwards
+
 ## 5.0.101
 - Dungeon gambling: the reward chest is only covered when it actually rolls (valuable item or Bedrock S+); chests without anything valuable open normally
 - Dungeons: blood path, blood door and blood marker stay visible after the blood room is opened by someone else and only disappear once you enter the blood room yourself
