@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.100
+- Dungeon gambling: the reward chest is only covered the first time it is opened (when it rolls); reopening it no longer shows the black screen
+- Creeper Beams solver: the connections are fixed once you enter the room and no longer change
+
 ## 5.0.99
 - Dungeon gambling: the reward chest is covered ("Rolling...") until the roll has started, so its contents are no longer visible before the spin
 

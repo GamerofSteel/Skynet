@@ -16,6 +16,9 @@ public final class ChestVeil implements ClientModInitializer {
     private static long opened, changed;
     private static String sig;
     private static boolean shown;
+    /** Inhalte, die schon einmal frei waren: beim erneuten Oeffnen kein Verdecken. */
+    private static final java.util.LinkedHashSet<String> SEEN = new java.util.LinkedHashSet<>();
+    private static int seenRun = -1;
 
     @Override
     public void onInitializeClient() {
@@ -50,13 +53,20 @@ public final class ChestVeil implements ClientModInitializer {
             if (isOpenButton(n)) reward = true;
             sb.append('|').append(n).append('#').append(it.getCount());
         }
-        if (!reward) return;
-        String s = sb.toString();
+        if (!reward || sb.length() == 0 || shown) return; // leer = nichts zu sehen; einmal frei = bleibt frei
+        if (seenRun != Gamble.run) { SEEN.clear(); seenRun = Gamble.run; } // neuer Run → alles wieder verdecken
+        String s = Gamble.strip(Gui.title(cs)) + sb;
         if (!s.equals(sig)) { sig = s; changed = now; }
-        boolean v = veil(now, opened, changed);
-        if (Gamble.debug && v != !shown) System.out.println("[SkyNet] ChestVeil " + (v ? "an" : "aus") + " nach " + (now - opened) + " ms");
-        shown = !v;
-        if (!v) return;
+        // Schon gerollt/ausgewertet (erneutes Oeffnen) → nie verdecken.
+        boolean again = SEEN.contains(s) || Gamble.rolled(cs);
+        boolean v = !again && veil(now, opened, changed);
+        if (!v) {
+            if (Gamble.debug) System.out.println("[SkyNet] ChestVeil aus" + (again ? " (schon gerollt)" : "") + " nach " + (now - opened) + " ms");
+            shown = true;
+            SEEN.add(s);
+            if (SEEN.size() > 200) SEEN.remove(SEEN.iterator().next());
+            return;
+        }
         g.nextStratum();
         g.fill(0, 0, cs.width, cs.height, 0xF2101018);
         String t = "Rolling...";
