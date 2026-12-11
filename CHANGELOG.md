@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.97
+- Chat is hidden during every gambling animation (spin/reveal screens, HUD mini spin, fishing gamble)
+
 ## 5.0.96
 - Fishing gamble: the animation plays first and its outcome matches the drop (Wiki Tiki: how many masks turn around; Titanoboa: how many segments get shot off, headshot = jackpot; other creatures: three luck stars)
 - Small slot reel with original textures after the animation instead of the full slot screen

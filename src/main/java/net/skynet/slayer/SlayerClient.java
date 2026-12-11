@@ -210,7 +210,10 @@ public class SlayerClient implements ClientModInitializer {
             }
          });
          HudElementRegistry.replaceElement(VanillaHudElements.CHAT, old -> (g, dt) -> {
-            if (!Config.D.hideChatOnSpin || !(Minecraft.getInstance().gui.screen() instanceof Cinematic) && !Drops.spinPending()) {
+            // Chat aus bei jeder Gambling-Animation: Spin-/Reveal-Fenster, anstehender Spin, Mini-Spin im HUD, Fishing-Gamble
+            boolean gamble = Minecraft.getInstance().gui.screen() instanceof Cinematic || Drops.spinPending() || Hud.mini != null
+               || net.skynet.fishing.FishGamble.running();
+            if (!Config.D.hideChatOnSpin || !gamble) {
                old.extractRenderState(g, dt);
             }
          });
