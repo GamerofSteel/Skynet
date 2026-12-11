@@ -1,0 +1,65 @@
+package net.skynet.dungeons;
+
+import java.util.Locale;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+
+/** Spoiler-Schutz: verdeckt eine Dungeon-Reward-Chest, bis Gamble entschieden hat (Spin startet oder nicht). */
+public final class ChestVeil implements ClientModInitializer {
+    static final long HOLD = 500, MAX = 2500;
+    private static Object screen;
+    private static long opened, changed;
+    private static String sig;
+    private static boolean shown;
+
+    @Override
+    public void onInitializeClient() {
+        ScreenEvents.AFTER_INIT.register((mc, s, w, h) -> {
+            if (s instanceof AbstractContainerScreen<?> cs)
+                ScreenEvents.afterExtract(s).register((sc, g, mx, my, d) -> {
+                    try { draw(cs, g, mc); } catch (Throwable ignored) {}
+                });
+        });
+    }
+
+    /** Verdecken, solange der Inhalt noch nicht HOLD ms ruhig ist (Gamble braucht 3 Ticks), max. MAX ms. */
+    static boolean veil(long now, long opened, long changed) {
+        return now - opened < MAX && now - changed < HOLD;
+    }
+
+    static boolean isOpenButton(String n) {
+        n = n.toLowerCase(Locale.ROOT);
+        return n.contains("open reward chest") || (n.startsWith("open") && n.contains("chest"));
+    }
+
+    private static void draw(AbstractContainerScreen<?> cs, GuiGraphicsExtractor g, Minecraft mc) {
+        if (Config.D == null || !Config.D.gamble) return;
+        long now = System.currentTimeMillis();
+        if (cs != screen) { screen = cs; opened = now; changed = now; sig = null; shown = false; }
+        boolean reward = ChestProfit.isRewardChest(Gamble.strip(Gui.title(cs)));
+        StringBuilder sb = new StringBuilder();
+        for (Slot sl : Gui.chestSlots(cs)) {
+            ItemStack it = sl.getItem();
+            if (it == null || it.isEmpty()) continue;
+            String n = Gamble.strip(Gui.name(it));
+            if (isOpenButton(n)) reward = true;
+            sb.append('|').append(n).append('#').append(it.getCount());
+        }
+        if (!reward) return;
+        String s = sb.toString();
+        if (!s.equals(sig)) { sig = s; changed = now; }
+        boolean v = veil(now, opened, changed);
+        if (Gamble.debug && v != !shown) System.out.println("[SkyNet] ChestVeil " + (v ? "an" : "aus") + " nach " + (now - opened) + " ms");
+        shown = !v;
+        if (!v) return;
+        g.nextStratum();
+        g.fill(0, 0, cs.width, cs.height, 0xF2101018);
+        String t = "Rolling...";
+        g.text(mc.font, t, cs.width / 2 - t.length() * 3, cs.height / 2 - 4, 0xFFFFD45A, true);
+    }
+}
