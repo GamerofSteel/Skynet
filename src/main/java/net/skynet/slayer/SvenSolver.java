@@ -42,6 +42,9 @@ public final class SvenSolver {
    private static boolean active = false;
    private static long lastRec = 0L;
    private static final List<Chief> CHIEFS = new ArrayList<>();
+   /** Einmal erkannter besetzter Chief bleibt Ziel, bis er tot ist oder der Boss wieder sichtbar auftaucht. */
+   private static int lockedId = -1;
+   private static String lockedKind = "";
    private static final List<EvokerFangs> FANGS = new ArrayList<>();
    private static Wolf bossWolf = null;
 
@@ -156,6 +159,26 @@ public final class SvenSolver {
                   tk = c.kind;
                }
             }
+         }
+      }
+      if (tgt >= 0) {
+         lockedId = tgt;
+         lockedKind = tk;
+      } else if (lockedId >= 0) {
+         boolean alive = false;
+         for (Chief c : CHIEFS) {
+            if (c.w.getId() == lockedId && c.w.isAlive() && !c.w.isRemoved()) {
+               alive = true;
+               break;
+            }
+         }
+         // Boss wieder sichtbar draußen, Boss weg oder Chief tot → Sperre lösen
+         if (!alive || boss == null || polter || !hidden && bw != null) {
+            lockedId = -1;
+            lockedKind = "";
+         } else {
+            tgt = lockedId;
+            tk = lockedKind;
          }
       }
       targetId = tgt;

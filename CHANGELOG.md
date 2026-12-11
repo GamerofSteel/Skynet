@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.95
+- Sven T5 solver: the chief the boss went into stays marked green until it dies
+
 ## 5.0.94
 - Fishing gambling: spin over the creature's drops before the 3D reveal
 - Catches-since counts every catch for every creature; tracker shows all areas you fish at once
