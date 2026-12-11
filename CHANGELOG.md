@@ -1,8 +1,10 @@
 # Changelog
 
+## 5.0.103
+- Slayer gambling (mystery spin on): "?" is only bait - on every spin the RNGesus/golden drops in the reel show as "?", the win is always the real item
+
 ## 5.0.102
 - Dungeon gambling: the "Rolling..." cover is fully opaque, the item no longer shows through
-- Slayer gambling (mystery spin on): "?" fields appear on every spin, not only on rare drops; a rare drop (RNGesus/golden) lands as "?" itself and is revealed afterwards
 
 ## 5.0.101
 - Dungeon gambling: the reward chest is only covered when it actually rolls (valuable item or Bedrock S+); chests without anything valuable open normally

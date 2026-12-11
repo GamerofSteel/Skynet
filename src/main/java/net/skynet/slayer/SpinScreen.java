@@ -25,7 +25,7 @@ public class SpinScreen extends net.skynet.common.SpinScreen {
          s == null ? ThreadLocalRandom.current().nextLong() : s[0]
       );
       this.p = p;
-      this.myst = s != null ? s[4] >= 1L : p.from() == null && Config.D.mystery && Config.D.reveal; // ? bei jedem Roll, RNGesus/Golden selbst als ? (common.SpinScreen.checkMystery)
+      this.myst = s != null ? s[4] >= 1L : p.from() == null && Config.D.mystery && Config.D.reveal; // ?-Koeder (RNGesus/Golden) bei jedem Roll (common.SpinScreen.checkMystery)
       this.mystWin = s != null ? s[4] == 2L : Config.D.mysteryWin;
       boolean rev;
       if (p.from() == null) {

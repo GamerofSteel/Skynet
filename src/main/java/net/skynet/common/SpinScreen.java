@@ -512,7 +512,8 @@ public abstract class SpinScreen extends Screen implements Cinematic {
          // Modus an → „?“-Felder bei JEDEM Roll (sonst verrät ihr Fehlen, dass nichts Seltenes kommt).
          if (this.mystery()) {
             SpinScreen.Card q = new SpinScreen.Card("?", "???", -1);
-            if (this.mysteryOnlyWin()) {
+            if (this.mysteryOnlyWin() && this.drop.rank() >= 4) {
+               // Option „Spin landet auf ?“ (wie bisher nur bei RNGesus/Golden)
                this.mysteryOn = true;
                this.glow = 3;
                this.setWin(q);
@@ -536,26 +537,19 @@ public abstract class SpinScreen extends Screen implements Cinematic {
                   }
                }
 
-               // Gewinn-Felder: ein „?“-Drop (RNGesus/Golden) wird selbst zum „?“ (Auflösung danach),
-               // alles andere bleibt das echte Item.
-               if (this.drop.rank() >= 4) {
-                  this.mysteryOn = true;
-                  this.glow = 3;
-                  this.setWin(q);
-               } else {
-                  this.cards[40] = c40;
-                  this.wheel[this.wheelWin] = cw;
-                  this.slots[this.plinkoWin] = cp;
-                  this.mysteryOn = false;
-                  this.glow = Math.max(0, Math.min(3, this.drop.rank() - 1));
-               }
+               // ? nur als Köder – gewonnen wird immer das echte Item.
+               this.cards[40] = c40;
+               this.wheel[this.wheelWin] = cw;
+               this.slots[this.plinkoWin] = cp;
+               this.mysteryOn = false;
+               this.glow = Math.max(0, Math.min(3, this.drop.rank() - 1));
             }
          }
       }
    }
 
    private static boolean tease(SpinScreen.Card c, boolean nextToWin) {
-      return c.rank() >= 4 || nextToWin && c.rank() >= 3;
+      return c.rank() >= 4; // nur RNGesus/Golden werden zu „?“
    }
 
    private void setWin(SpinScreen.Card c) {
