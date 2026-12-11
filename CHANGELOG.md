@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.99
+- Dungeon gambling: the reward chest is covered ("Rolling...") until the roll has started, so its contents are no longer visible before the spin
+
 ## 5.0.98
 - Fishing: no slot reel anymore; the scene itself is the gamble and only the creature's main drop completes it (all 3 tiki masks turned, whole Titanoboa body shot off, 3 of 3 trials for the others)
 - Setting: jackpot = rarest or most valuable drop
