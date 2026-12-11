@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.png" alt="SkyNet" width="128">
+<img src="docs/logo.webp" alt="SkyNet" width="256">
 
 # SkyNet
 
@@ -14,15 +14,6 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 [![Download](https://img.shields.io/badge/Download-SkyNet--5.0.92.jar-5865F2?style=for-the-badge&logo=github)](https://github.com/GamerofSteel/Skynet/raw/main/download/SkyNet-5.0.92.jar)
 
 </div>
-
-## Installation
-
-1. Install the [Fabric Loader](https://fabricmc.net/use/installer/) (≥ 0.19.5) for Minecraft 26.2.
-2. Put [Fabric API](https://modrinth.com/mod/fabric-api) into your `mods` folder.
-3. [Download `SkyNet-5.0.92.jar`](https://github.com/GamerofSteel/Skynet/raw/main/download/SkyNet-5.0.92.jar) and put it into your `mods` folder. Skyblocker is already included.
-
-> [!NOTE]
-> Never keep two SkyNet jars in `mods` at the same time. Shared party drops need the same version for the whole party.
 
 ## Features
 
@@ -117,7 +108,7 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 
 </details>
 
-All features on one page: [FEATURES.md](FEATURES.md) · Changes: [CHANGELOG.md](CHANGELOG.md)
+Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## Commands & keys
 
@@ -134,32 +125,6 @@ All features on one page: [FEATURES.md](FEATURES.md) · Changes: [CHANGELOG.md](
 | `/skynetfi slot <mob>` | Test a fishing drop animation |
 
 Every key can be rebound in SkyNet Settings.
-
-## Contributing
-
-Report bugs and ideas as an [issue](../../issues). For bugs, `logs/latest.log` helps a lot.
-
-<details>
-<summary>Building from source (developers only)</summary>
-
-Needs JDK 25 on `PATH` and a Modrinth profile "Skynet" with Minecraft 26.2.
-
-```powershell
-.\build.ps1 -BaseJar <path>\SkyNet-5.0.44.jar -Version 5.0.92
-```
-
-Output: `build\SkyNet-<version>.jar`. The base jar provides the bundled dependencies and the classes in `src/decompiled-5.0.44`.
-
-```
-src/main/java            source code
-src/main/resources       assets, fabric.mod.json, mixins
-src/decompiled-5.0.44    remaining classes of the base version, read-only
-tools/                   generators (item models, heads, join scene)
-tests/                   logic tests without the game
-download/                ready-to-use jar
-```
-
-</details>
 
 ## License
 
