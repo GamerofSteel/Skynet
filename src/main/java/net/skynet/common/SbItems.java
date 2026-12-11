@@ -28,7 +28,7 @@ public final class SbItems {
    }
 
    /** „Emperor's Skull“ → emperors_skull. */
-   static String key(String name) {
+   public static String key(String name) {
       String l = name.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace("'", "").trim();
       l = l.replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
       return ALIAS.getOrDefault(l, l);

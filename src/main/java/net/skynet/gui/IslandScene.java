@@ -418,6 +418,21 @@ public final class IslandScene {
       return Math.toRadians(deg);
    }
 
+   /** Handgelenk-Knick (rad) im Schlag 0..1: ausholen = zurück, Treffer = nach vorne schnappen, dann zurückfedern. */
+   static double wrist(double p) {
+      double deg;
+      if (p < 0.38) {
+         deg = 25 * ease(p / 0.38);
+      } else if (p < 0.47) {
+         deg = 25 - 55 * easeIn((p - 0.38) / 0.09);
+      } else if (p < 0.6) {
+         deg = -30 + 8 * Math.sin((p - 0.47) / 0.13 * Math.PI * 2) * (1 - (p - 0.47) / 0.13);
+      } else {
+         deg = -30 + 30 * ease((p - 0.6) / 0.4);
+      }
+      return Math.toRadians(deg);
+   }
+
    /** Szene für einen Frame berechnen. */
    public static Out frame(State s) {
       build();
@@ -462,7 +477,9 @@ public final class IslandScene {
       double step = Math.sin(s.now / 900.0) * 0.05;
       humanoid(pl, armR, armL, rotX(step), rotX(-step), rotY(Math.sin(s.now / 1700.0) * 0.08), true);
       // Spitzhacke in der rechten Hand (Ebene längs der Blickrichtung)
-      pick(pl, arm, A);
+      // Handgelenk: beim Ausholen nach hinten, beim Treffer schnappt der Kopf nach vorne
+      double wrist = e >= s.tPoof ? Math.toRadians(-20) : wrist(p);
+      pick(pl, arm, wrist, A);
       float[] ph = proj(pl.pos[0], pl.pos[1] + 2.1 * FIG, pl.pos[2]);
       out.playerHead = new float[]{ph[0], ph[1]};
       // Zombie
@@ -498,25 +515,74 @@ public final class IslandScene {
       return out;
    }
 
-   static void pick(Fig pl, double arm, int A) {
-      // im Arm-Raum: Hand bei y≈12, die Spitzhacke zeigt nach vorne (+Z) und oben
+   /** Deckkraft-Maske der Vanilla-Netherite-Spitzhacke (16×16), für die 3D-Kanten wie beim echten Item. */
+   static final String[] PICK = {
+      "................", "................", "......#####.....", ".....#########..", "......########..", "..........####..",
+      ".........######.", "........###.###.", ".......###..###.", "......###...###.", ".....###....###.", "....###......#..",
+      "...###..........", "..###...........", "..##............", "................"
+   };
+
+   static boolean pickPx(int x, int y) {
+      return x >= 0 && y >= 0 && x < 16 && y < 16 && PICK[y].charAt(x) == '#';
+   }
+
+   /**
+    * Spitzhacke als echtes 3D-Item (1 Pixel dick, Kanten aus den Randpixeln) fest in der rechten Hand: Griff (Pixel 3,13)
+    * sitzt in der Faust, der Stiel zeigt im Arm-Raum nach vorne, der Kopf nach oben. wrist = zusätzliches Abknicken beim Schlag.
+    */
+   static void pick(Fig pl, double arm, double wrist, int A) {
       double[] pivot = {-6, 22, 0};
       double[] rot = rotX(arm);
-      double[] hand = {-6.0, 13.0, 1.0};
-      // Textur: Stiel unten links (Pixel ~1,14), Kopf oben rechts → U = +Z, V = -Y; leicht nach vorne geneigt
-      double[] p00 = {hand[0], hand[1] + 14.0, hand[2] - 1.0};
-      double[] p10 = {p00[0], p00[1], p00[2] + 16.0};
-      double[] p01 = {p00[0], p00[1] - 16.0, p00[2]};
-      double[] tilt = rotX(Math.toRadians(-62));
-      p00 = rotAbout(tilt, p00, hand);
-      p10 = rotAbout(tilt, p10, hand);
-      p01 = rotAbout(tilt, p01, hand);
-      double[] w00 = toWorld(pl, p00, pivot, rot);
-      double[] w10 = toWorld(pl, p10, pivot, rot);
-      double[] w01 = toWorld(pl, p01, pivot, rot);
-      double[] U = {w10[0] - w00[0], w10[1] - w00[1], w10[2] - w00[2]};
-      double[] V = {w01[0] - w00[0], w01[1] - w00[1], w01[2] - w00[2]};
-      quad("item/netherite_pickaxe", 16, 16, 0, 0, 16, 16, w00, U, V, 0xE0A8FF, A, true, -0.02, true);
+      double k = 0.85; // Item-Pixel in Skin-Einheiten
+      double[] hand = {-6.0, 12.6, 0.0};
+      // Textur-Achsen im Arm-Raum vor dem Kippen: +x Pixel → +Z (vorne), +y Pixel → -Y (unten)
+      double[] tilt = mul(rotX(Math.toRadians(40) + wrist), rotY(Math.toRadians(-8)));
+      double[] ux = ap(tilt, new double[]{0, 0, k});
+      double[] vy = ap(tilt, new double[]{0, -k, 0});
+      double[] nn = ap(tilt, new double[]{k * 0.5, 0, 0});
+      // Ursprung (Pixel 0,0) so, dass die Griffmitte (3.5,13.5) in der Hand liegt
+      double[] o = {hand[0] - ux[0] * 3.5 - vy[0] * 13.5, hand[1] - ux[1] * 3.5 - vy[1] * 13.5, hand[2] - ux[2] * 3.5 - vy[2] * 13.5};
+      int tint = 0xE0A8FF; // lila wie im Bild
+      // Vorder- und Rückseite
+      for (int sgn = -1; sgn <= 1; sgn += 2) {
+         double[] p = {o[0] + nn[0] * sgn, o[1] + nn[1] * sgn, o[2] + nn[2] * sgn};
+         pickQuad(pl, p, new double[]{ux[0] * 16, ux[1] * 16, ux[2] * 16}, new double[]{vy[0] * 16, vy[1] * 16, vy[2] * 16}, pivot, rot, 0, 0, 16, 16, tint, A);
+      }
+      // Kanten: jede Pixelseite ohne Nachbar bekommt eine 1-Pixel-Wand in der Farbe des Pixels
+      double[] th = {nn[0] * 2, nn[1] * 2, nn[2] * 2};
+      for (int y = 0; y < 16; y++) {
+         for (int x = 0; x < 16; x++) {
+            if (!pickPx(x, y)) {
+               continue;
+            }
+            double[] c0 = {o[0] - nn[0] + ux[0] * x + vy[0] * y, o[1] - nn[1] + ux[1] * x + vy[1] * y, o[2] - nn[2] + ux[2] * x + vy[2] * y};
+            if (!pickPx(x + 1, y)) {
+               pickQuad(pl, add(c0, ux), th, vy, pivot, rot, x, y, 1, 1, tint, A);
+            }
+            if (!pickPx(x - 1, y)) {
+               pickQuad(pl, c0, th, vy, pivot, rot, x, y, 1, 1, tint, A);
+            }
+            if (!pickPx(x, y + 1)) {
+               pickQuad(pl, add(c0, vy), th, ux, pivot, rot, x, y, 1, 1, tint, A);
+            }
+            if (!pickPx(x, y - 1)) {
+               pickQuad(pl, c0, th, ux, pivot, rot, x, y, 1, 1, tint, A);
+            }
+         }
+      }
+   }
+
+   static double[] add(double[] a, double[] b) {
+      return new double[]{a[0] + b[0], a[1] + b[1], a[2] + b[2]};
+   }
+
+   /** Quad im Arm-Raum (p, U, V) → Welt, Textur der Spitzhacke. */
+   static void pickQuad(Fig pl, double[] p, double[] U, double[] V, double[] pivot, double[] rot, float u, float v, float uw, float vh, int tint, int A) {
+      double[] w00 = toWorld(pl, p, pivot, rot);
+      double[] w10 = toWorld(pl, add(p, U), pivot, rot);
+      double[] w01 = toWorld(pl, add(p, V), pivot, rot);
+      quad("item/netherite_pickaxe", 16, 16, u, v, uw, vh, w00, new double[]{w10[0] - w00[0], w10[1] - w00[1], w10[2] - w00[2]},
+         new double[]{w01[0] - w00[0], w01[1] - w00[1], w01[2] - w00[2]}, tint, A, true, -0.01, true);
    }
 
    static double[] rotAbout(double[] m, double[] p, double[] c) {
@@ -574,6 +640,10 @@ public final class IslandScene {
          if (b == FARM) {
             h = 0.94;
          }
+         if (b == WATER) {
+            water(x, y, z, f, h, A, frame);
+            continue;
+         }
          double[][] g = geom(x, y, z, f, h);
          String tex;
          int rgb = 0xFFFFFF;
@@ -623,6 +693,26 @@ public final class IslandScene {
          int a = b == WATER ? (int)(A * 0.86) : A;
          quad(tex, tw, th, 0, v, uw, vh, g[0], g[1], g[2], rgb, a, false, 0.0, true);
       }
+   }
+
+   /**
+    * Wasser wie in Minecraft: fließende Textur, je Block ein 16×16-Ausschnitt (nahtlos über Nachbarblöcke), auf der
+    * Oberfläche in Flussrichtung (+x zum Wasserfall), an den Seiten nach unten.
+    */
+   static void water(int x, int y, int z, int f, double h, int A, int frame) {
+      if (f == 5) {
+         return;
+      }
+      int a = (int)(A * 0.82);
+      float v0 = frame * 32;
+      if (f == 4) {
+         double[] p = {x, y + h, z};
+         quad("block/water_flow", 32, 1024, (z & 1) * 16, v0 + (x & 1) * 16, 16, 16, p, new double[]{0, 0, 1}, new double[]{1, 0, 0},
+            WATER_TINT, a, true, 0.0, true);
+         return;
+      }
+      double[][] g = geom(x, y, z, f, h);
+      quad("block/water_flow", 32, 1024, ((x + z) & 1) * 16, v0 + (y & 1) * 16, 16, 16, g[0], g[1], g[2], WATER_TINT, a, false, 0.0, true);
    }
 
    /** Geometrie einer Blockseite (p00, U, V) – Textur oben links von außen gesehen. h = Höhe (Wasser/Ackerboden). */

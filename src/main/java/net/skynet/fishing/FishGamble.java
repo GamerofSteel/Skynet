@@ -42,7 +42,7 @@ import net.skynet.common.Theme;
  * Landet immer auf dem echten Drop. Blockiert nichts, alles nur bei dir sichtbar.
  */
 public final class FishGamble {
-   enum Style { CASE, TIKI, SNIPE, STORM, JAWS, REAPER, SHARK, TIDE, ICE }
+   enum Style { CASE, TIKI, SNIPE, STORM, JAWS, REAPER, SHARK, TIDE, ICE, METEOR, GATOR, GEYSER, SCUTTLE, PHANTOM, INK, HYDRA, DRAKE }
 
    /** Drop-Name (Teilstring, klein) → Sea Creature. Laut Wiki, im Spiel prüfen; sonst greift „zuletzt gefangen“. */
    private static final String[][] ITEM_TO_CREATURE = {
@@ -65,8 +65,15 @@ public final class FishGamble {
    private static final String[] FILLER = {"Lily Pad", "Sponge", "Prismarine Shard", "Ink Sac", "Raw Salmon", "Clay", "Nautilus Shell",
       "Sea Lantern", "Enchanted Book", "Fishing Rod", "Pufferfish", "Tropical Fish", "Bone", "Magma Cream", "Ice"};
    /** Die drei Tiki-Totems aus dem Wiki-Tiki-Kampf (Original-Köpfe) + Ersatzmodelle, falls das Repo fehlt. */
-   private static final String[] TIKI_NEU = {"CHEEKY_TIKI_MONSTER", "SHRIEKY_TIKI_MONSTER", "SNEAKY_TIKI_MONSTER"};
-   private static final String[] TIKI_FB = {"tiki_red", "tiki_green", "tiki_blue"};
+   private static final String[] TIKI_HEADS = {"cheeky_tiki", "shrieky_tiki", "sneaky_tiki"};
+   /** Mitgelieferte Original-Köpfe (Skins 1:1 von Hypixel, assets/skynet/textures/item/head). */
+   private static final java.util.Set<String> HEADS = java.util.Set.of("tiki_mask", "cheeky_tiki", "shrieky_tiki", "sneaky_tiki", "titanoboa",
+      "great_white_shark", "lord_jawbus", "thunder", "grim_reaper", "phantom_fisher", "yeti", "the_loch_emperor", "water_hydra", "ragnarok",
+      "alligator", "plhlegblast", "fiery_scuttler", "blue_ringed_octopus");
+   /** Mitgelieferte Original-Drops, die bei Hypixel Köpfe sind (Skin 1:1 aus dem NEU-Repo). */
+   private static final java.util.Set<String> DROP_HEADS = java.util.Set.of("burnt_texts", "dye_aquamarine", "dye_bone", "dye_carmine",
+      "dye_frostbitten", "dye_iceberg", "dye_midnight", "fish_affinity_talisman", "flying_fish", "megalodon", "baby_yeti", "octopus_tendril",
+      "radioactive_vial", "scuttler_shell", "tentacle_dye", "water_hydra_head");
    private static final Map<String, ItemStack> ICONS = new HashMap<>();
    private static final Identifier SCOPE = Identifier.withDefaultNamespace("textures/misc/spyglass_scope.png");
 
@@ -139,12 +146,20 @@ public final class FishGamble {
       return switch (c.name()) {
          case "Wiki Tiki" -> Style.TIKI;
          case "Titanoboa" -> Style.SNIPE;
-         case "Thunder", "Ragnarok" -> Style.STORM;
-         case "Lord Jawbus", "Alligator", "Plhlegblast", "Fiery Scuttler" -> Style.JAWS;
-         case "Grim Reaper", "Phantom Fisher" -> Style.REAPER;
-         case "Great White Shark", "Blue Ringed Octopus" -> Style.SHARK;
-         case "Sea Emperor", "Water Hydra" -> Style.TIDE;
-         case "Yeti", "Reindrake" -> Style.ICE;
+         case "Thunder" -> Style.STORM;
+         case "Ragnarok" -> Style.METEOR;
+         case "Lord Jawbus" -> Style.JAWS;
+         case "Alligator" -> Style.GATOR;
+         case "Plhlegblast" -> Style.GEYSER;
+         case "Fiery Scuttler" -> Style.SCUTTLE;
+         case "Grim Reaper" -> Style.REAPER;
+         case "Phantom Fisher" -> Style.PHANTOM;
+         case "Great White Shark" -> Style.SHARK;
+         case "Blue Ringed Octopus" -> Style.INK;
+         case "Sea Emperor" -> Style.TIDE;
+         case "Water Hydra" -> Style.HYDRA;
+         case "Yeti" -> Style.ICE;
+         case "Reindrake" -> Style.DRAKE;
          default -> Style.CASE;
       };
    }
@@ -185,6 +200,14 @@ public final class FishGamble {
          case SHARK -> "Hai-Angriff";
          case TIDE -> "Flut";
          case ICE -> "Eisblock";
+         case METEOR -> "Meteor";
+         case GATOR -> "Todesrolle";
+         case GEYSER -> "Lava-Geysir";
+         case SCUTTLE -> "Krabbler";
+         case PHANTOM -> "Spuk";
+         case INK -> "Tinte";
+         case HYDRA -> "Drei Köpfe";
+         case DRAKE -> "Sturzflug";
          default -> "3D-Walze";
       };
    }
@@ -213,6 +236,9 @@ public final class FishGamble {
          fwd = f.lengthSqr() < 1.0E-4 ? new Vec3(0.0, 0.0, 1.0) : f.normalize();
          side = new Vec3(-fwd.z, 0.0, fwd.x);
       }
+      findPond();
+      hopAt = -1L;
+      finGround = Double.NaN;
       snd("block.beacon.activate", 1.6F, 0.6F);
    }
 
@@ -243,9 +269,22 @@ public final class FishGamble {
       return s != null ? s : fallback;
    }
 
-   /** Kopf der aktuellen Sea Creature (Original-Textur). */
+   /** Mitgelieferter Original-Kopf. */
+   static ItemStack head(String key) {
+      return custom("head_" + key);
+   }
+
+   /** Kopf der aktuellen Sea Creature: mitgeliefert (sicher), sonst NEU-Repo, sonst Ersatz. */
    static ItemStack mob(ItemStack fallback) {
-      return creature == null ? fallback : neu(scId(creature.name()), fallback);
+      if (creature == null) {
+         return fallback;
+      }
+      String sc = scId(creature.name());
+      String key = sc.substring(0, sc.length() - 3).toLowerCase(Locale.ROOT);
+      if (key.equals("reindrake")) {
+         key = "yeti";
+      }
+      return HEADS.contains(key) ? head(key) : neu(sc, fallback);
    }
 
    /** Vanilla-Icon einer Sea Creature (Katalog, Fenster). */
@@ -254,7 +293,14 @@ public final class FishGamble {
    }
 
    static ItemStack iconFor(String drop, SeaCreature c) {
-      // Original-Hypixel-Textur (Server-Paket / NEU-Repo), sonst Vanilla-Ersatz
+      // Original-Hypixel-Textur: mitgelieferter Kopf, Server-Paket, NEU-Repo, sonst Vanilla-Ersatz
+      if (drop.toLowerCase(Locale.ROOT).contains("tiki mask")) {
+         return head("tiki_mask");
+      }
+      String hk = SbItems.key(drop).replaceAll("_(i|ii|iii|iv|v)$", "");
+      if (DROP_HEADS.contains(hk)) {
+         return head(hk);
+      }
       ItemStack real = SbItems.forName(drop);
       if (real != null) {
          return real;
@@ -345,16 +391,82 @@ public final class FishGamble {
       return origin.add(fwd.scale(front)).add(side.scale(right)).add(0.0, up, 0.0);
    }
 
-   /** Oberkante des Bodens (fest oder Wasser) bei x/z, gesucht um die Höhe des Spielers. */
-   private static double surface(ClientLevel lv, double x, double z) {
-      int top = (int)Math.floor(origin.y) + 3;
-      for (int y = top; y > top - 10; y--) {
+   /** Boden-Block? (fest oder Flüssigkeit; Laub/Pflanzen zählen nicht, sonst landet alles in Baumkronen). */
+   private static boolean ground(BlockState st) {
+      return !st.is(net.minecraft.tags.BlockTags.LEAVES) && (st.blocksMotion() || !st.getFluidState().isEmpty());
+   }
+
+   /**
+    * Oberkante des Bodens bei x/z: der begehbare Boden (Block mit Luft darüber), der der Spielerhöhe am nächsten ist –
+    * so folgt alles Stufen hoch und runter und landet weder auf Höhlendecken noch in Baumkronen.
+    */
+   static double surface(ClientLevel lv, double x, double z) {
+      int oy = (int)Math.floor(origin.y);
+      double best = origin.y;
+      int bestD = Integer.MAX_VALUE;
+      for (int y = oy + 4; y >= oy - 8; y--) {
          BlockState st = lv.getBlockState(BlockPos.containing(x, y, z));
-         if (st.blocksMotion() || !st.getFluidState().isEmpty()) {
-            return y + 1.0;
+         BlockState up = lv.getBlockState(BlockPos.containing(x, y + 1, z));
+         if (ground(st) && !ground(up)) {
+            int d = Math.abs(y + 1 - oy);
+            if (d < bestD) {
+               bestD = d;
+               best = y + (st.getFluidState().isEmpty() ? 1.0 : 0.9);
+            }
          }
       }
-      return origin.y;
+      return best;
+   }
+
+   private static boolean isWater(ClientLevel lv, double x, double y, double z) {
+      BlockState st = lv.getBlockState(BlockPos.containing(x, y - 0.3, z));
+      return !st.getFluidState().isEmpty() && !st.is(Blocks.LAVA);
+   }
+
+   /** Wasser im Umkreis von 4 Blöcken (Mittelpunkt + Größe) – dann schwimmt die Flosse dort, sonst um dich herum. */
+   private static Vec3 pond;
+   private static double pondR;
+
+   private static void findPond() {
+      pond = null;
+      ClientLevel lv = Minecraft.getInstance().level;
+      if (lv == null) {
+         return;
+      }
+      double sx = 0.0;
+      double sz = 0.0;
+      double sy = 0.0;
+      int n = 0;
+      for (int dx = -4; dx <= 4; dx++) {
+         for (int dz = -4; dz <= 4; dz++) {
+            if (dx * dx + dz * dz > 16) {
+               continue;
+            }
+            double x = Math.floor(origin.x) + dx + 0.5;
+            double z = Math.floor(origin.z) + dz + 0.5;
+            double y = surface(lv, x, z);
+            if (Math.abs(y - origin.y) < 3.0 && isWater(lv, x, y, z)) {
+               sx += x;
+               sz += z;
+               sy += y;
+               n++;
+            }
+         }
+      }
+      if (n >= 4) {
+         pond = new Vec3(sx / n, sy / n, sz / n);
+         // Radius aus der Wasserfläche, höchstens so groß, dass die Flosse im 4-Block-Umkreis bleibt
+         double maxR = Math.max(1.0, 4.5 - Math.hypot(pond.x - origin.x, pond.z - origin.z));
+         pondR = Math.max(1.0, Math.min(Math.min(2.6, Math.sqrt(n / Math.PI)), maxR));
+      }
+   }
+
+   private static double yawTo(Vec3 from, Vec3 to) {
+      return Math.toDegrees(Math.atan2(-(to.x - from.x), to.z - from.z));
+   }
+
+   private static float faceMe(Vec3 g) {
+      return (float)yawTo(g, origin);
    }
 
    /** Was an diesem Punkt im Boden steckt, spritzt hoch: Blockteile, Wasser oder Lava. */
@@ -414,6 +526,14 @@ public final class FishGamble {
          case SHARK -> shark(out, lv, t);
          case TIDE -> tide(out, lv, t);
          case ICE -> ice(out, t);
+         case METEOR -> meteor(out, lv, t);
+         case GATOR -> gator(out, lv, t);
+         case GEYSER -> geyser(out, lv, t);
+         case SCUTTLE -> scuttle(out, lv, t);
+         case PHANTOM -> phantom(out, lv, t);
+         case INK -> ink(out, lv, t);
+         case HYDRA -> hydra(out, lv, t);
+         case DRAKE -> drake(out, lv, t);
          default -> reel(out, t, rv);
       }
    }
@@ -449,21 +569,19 @@ public final class FishGamble {
    private static final long[] TIKI_STOP = {1700L, 2500L, 3500L};
    private static final int[] TIKI_TURNS = {5, 7, 10};
 
-   private static int tikiWin() {
-      return (int)Math.floorMod(seed, 3L);
-   }
-
+   /** 0–2 = Cheeky/Shrieky/Sneaky Tiki, 3 = Tiki Mask (Jackpot). */
    private static ItemStack tikiHead(int v) {
-      return neu(TIKI_NEU[v], custom(TIKI_FB[v]));
+      return v >= 3 ? head("tiki_mask") : head(TIKI_HEADS[v]);
    }
 
    private static void tiki(List<Pop3D.Actor> out, long t) {
       double rise = ease(t / 600.0);
       boolean allDone = t >= TIKI_STOP[2];
       double merge = allDone ? ease((t - 3800.0) / 450.0) : 0.0;
-      float sc = (float)(1.05 * (1.0 - 0.6 * merge));
-      float gap = 0.52F * sc;
-      float base = (float)(-0.95 - (1.0 - rise) * 2.4 + 0.6 * merge);
+      // groß und nah wie im Video: drei Köpfe füllen fast den Bildschirm
+      float sc = (float)(1.8 * (1.0 - 0.5 * merge));
+      float gap = 0.5F * sc + 0.02F;
+      float base = (float)(-gap - (1.0 - rise) * 3.0 + gap * merge);
       for (int i = 0; i < 3; i++) {
          double total = 360.0 * TIKI_TURNS[i];
          double yaw;
@@ -473,7 +591,7 @@ public final class FishGamble {
             yaw = total * ease(t / (double)TIKI_STOP[i]);
             int half = (int)Math.floor((yaw + 90.0) / 180.0);
             int finalHalf = (int)Math.floor((total + 90.0) / 180.0);
-            face = half >= finalHalf ? tikiWin() : (int)Math.floorMod(seed * 31L + i * 7L + half * 13L, 3L);
+            face = half >= finalHalf ? 3 : (int)Math.floorMod(seed * 31L + i * 7L + half * 13L, 3L);
             if (i == 2 && half != lastHalf) {
                lastHalf = half;
                snd("block.wooden_button.click_on", 1.3F + 0.02F * half, 0.35F);
@@ -482,13 +600,13 @@ public final class FishGamble {
             double dt = t - TIKI_STOP[i];
             yaw = total + 14.0 * Math.sin(dt / 55.0) * Math.exp(-dt / 160.0);
             bump = (float)(0.12 * Math.sin(Math.min(1.0, dt / 240.0) * Math.PI));
-            face = tikiWin();
+            face = 3;
             if (allDone && t < 3800L) {
                yaw += 5.0 * Math.sin(t / 25.0 + i);
             }
          }
          float y = base + i * gap * (float)(1.0 - merge) + bump;
-         out.add(new Pop3D.Actor(tikiHead(face), 0.0F, y, -3.1F, (float)yaw, 0.0F, 0.0F, sc));
+         out.add(new Pop3D.Actor(tikiHead(face), 0.0F, y, -3.0F, (float)yaw, 0.0F, 0.0F, sc));
       }
    }
 
@@ -600,10 +718,47 @@ public final class FishGamble {
    // ---------- SHARK: Flosse zieht durch die echten Blöcke/das Wasser um dich, Kreise werden enger – dann springt der Hai dich an
    private static Vec3 finAt(ClientLevel lv, long t) {
       double k = Math.min(1.0, t / 2700.0);
-      double ang = t / 1000.0 * (1.5 + 2.6 * k * k) - 1.2;
-      double r = 7.0 - 4.2 * k;
-      Vec3 p = origin.add(fwd.scale(Math.cos(ang) * r)).add(side.scale(Math.sin(ang) * r));
+      double ang = t / 1000.0 * (1.6 + 2.4 * k * k) - 1.2;
+      Vec3 c;
+      double r;
+      if (pond != null) {
+         // im Wasser in der Nähe kreisen
+         c = pond;
+         r = pondR * (1.0 - 0.35 * k);
+      } else {
+         // sonst durch die Blöcke um dich herum (max. 4 Blöcke weit)
+         c = origin.add(fwd.scale(0.6));
+         r = 3.8 - 1.4 * k;
+      }
+      Vec3 p = c.add(fwd.scale(Math.cos(ang) * r)).add(side.scale(Math.sin(ang) * r));
       return new Vec3(p.x, surface(lv, p.x, p.z), p.z);
+   }
+
+   private static double finGround = Double.NaN;
+   private static double hopFrom;
+   private static double hopTo;
+   private static long hopAt = -1L;
+   private static final long HOP = 320L;
+
+   /** Höhe der Flosse: folgt dem Boden; an einer Stufe springt sie im Bogen aus den Blöcken auf die neue Höhe. */
+   private static double finY(ClientLevel lv, Vec3 p, long t) {
+      double gy = p.y;
+      if (Double.isNaN(finGround)) {
+         finGround = gy;
+      }
+      if (Math.abs(gy - finGround) > 0.3 && (hopAt < 0L || t - hopAt > HOP)) {
+         hopFrom = finGround;
+         hopTo = gy;
+         hopAt = t;
+         dig(lv, new Vec3(p.x, Math.max(hopFrom, hopTo), p.z), 10);
+         snd(isWater(lv, p.x, hopFrom, p.z) ? "entity.dolphin.jump" : "block.rooted_dirt.break", 1.1F, 0.6F);
+      }
+      finGround = gy;
+      if (hopAt >= 0L && t - hopAt < HOP) {
+         double k = (t - hopAt) / (double)HOP;
+         return hopFrom + (hopTo - hopFrom) * k + Math.sin(k * Math.PI) * (0.6 + Math.abs(hopTo - hopFrom) * 0.5);
+      }
+      return gy;
    }
 
    private static void shark(List<Pop3D.Actor> out, ClientLevel lv, long t) {
@@ -616,7 +771,8 @@ public final class FishGamble {
          Vec3 p = finAt(lv, t);
          Vec3 q = finAt(lv, t + 40L);
          float yaw = (float)Math.toDegrees(Math.atan2(-(q.x - p.x), q.z - p.z));
-         out.add(Pop3D.Actor.at(fin, p.add(0.0, 0.25 + 0.05 * Math.sin(t / 120.0), 0.0), yaw, 0.0F, (float)(8.0 * Math.sin(t / 200.0)), 1.6F));
+         double y = finY(lv, p, t);
+         out.add(Pop3D.Actor.at(fin, new Vec3(p.x, y + 0.1 + 0.05 * Math.sin(t / 120.0), p.z), yaw, 0.0F, (float)(8.0 * Math.sin(t / 200.0)), 1.6F));
       } else if (t < 3000L) {
          // taucht ab
          Vec3 p = finAt(lv, 2700L);
@@ -638,6 +794,222 @@ public final class FishGamble {
       Vec3 p = g.add(0.0, -0.6 + 2.6 * k, 0.0);
       float yaw = (float)(90.0 * t / 1000.0 + 600.0 * easeIn(t / 3600.0));
       out.add(Pop3D.Actor.at(mob(vanilla("trident")), p, yaw, 0.0F, 0.0F, 2.0F));
+   }
+
+   /** Sprung aus der Welt direkt auf die Kamera (Kamera-Raum). */
+   private static void lunge(List<Pop3D.Actor> out, ItemStack st, long t, long from, long dur, float startZ, float sc) {
+      double k = easeIn((t - from) / (double)dur);
+      float z = (float)(startZ + (-0.9 - startZ) * k);
+      float y = (float)(-0.9 + 0.8 * Math.sin(Math.min(1.0, k * 1.2) * Math.PI * 0.6));
+      out.add(new Pop3D.Actor(st, 0.0F, y, z, 0.0F, (float)(-30.0 + 30.0 * k), 0.0F, sc));
+   }
+
+   // ---------- METEOR (Ragnarok): stürzt brennend vom Himmel, schlägt vor dir ein, steigt aus dem Krater
+   private static final long IMPACT = 1500L;
+
+   private static Vec3 craterAt(ClientLevel lv) {
+      Vec3 p = rel(4.5, 0.0, 0.0);
+      return new Vec3(p.x, surface(lv, p.x, p.z), p.z);
+   }
+
+   private static void meteor(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("magma_block"));
+      Vec3 g = craterAt(lv);
+      if (t < IMPACT) {
+         double k = easeIn(t / (double)IMPACT);
+         Vec3 sky = g.add(side.scale(-7.0)).add(fwd.scale(4.0)).add(0.0, 16.0, 0.0);
+         Vec3 p = sky.add(g.subtract(sky).scale(k));
+         out.add(Pop3D.Actor.at(head, p, (float)(t * 0.9), (float)(t * 0.6), 0.0F, 1.8F));
+      } else if (t < 3000L) {
+         double k = ease((t - IMPACT - 500.0) / 1000.0);
+         float shake = (float)(Math.sin(t / 25.0) * 0.05 * (1.0 - k));
+         Vec3 p = g.add(side.scale(shake)).add(0.0, -0.9 + 2.0 * k, 0.0);
+         out.add(Pop3D.Actor.at(head, p, faceMe(g) + (float)(10.0 * Math.sin(t / 200.0)), 0.0F, 0.0F, 2.2F));
+      } else {
+         lunge(out, head, t, 3000L, 550L, -4.5F, 1.1F);
+      }
+   }
+
+   // ---------- GATOR (Alligator): schwimmt halb versunken im Zickzack heran, Todesrolle, schnappt zu
+   private static Vec3 gatorAt(ClientLevel lv, long t) {
+      double k = ease(Math.min(1.0, t / 2400.0));
+      double front = 8.0 - 5.5 * k;
+      double right = Math.sin(t / 380.0) * 1.6 * (1.0 - k * 0.7);
+      if (pond != null) {
+         Vec3 to = pond.subtract(origin);
+         right += to.dot(side) * (1.0 - k);
+      }
+      Vec3 p = rel(Math.min(front, 4.5 + 3.5 * (1.0 - k)), Math.max(-3.5, Math.min(3.5, right)), 0.0);
+      return new Vec3(p.x, surface(lv, p.x, p.z), p.z);
+   }
+
+   private static void gator(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("turtle_scute"));
+      if (t < 2400L) {
+         Vec3 p = gatorAt(lv, t);
+         Vec3 q = gatorAt(lv, t + 60L);
+         float yaw = (float)yawTo(p, q);
+         out.add(Pop3D.Actor.at(head, p.add(0.0, -0.25 + 0.06 * Math.sin(t / 140.0), 0.0), yaw, 0.0F, (float)(10.0 * Math.sin(t / 180.0)), 1.9F));
+      } else if (t < 3100L) {
+         Vec3 p = gatorAt(lv, 2400L);
+         double k = (t - 2400.0) / 700.0;
+         out.add(Pop3D.Actor.at(head, p.add(0.0, 0.1 + 0.3 * Math.sin(k * Math.PI), 0.0), faceMe(p), 0.0F, (float)(1080.0 * ease(k)), 1.9F));
+      } else {
+         lunge(out, head, t, 3100L, 400L, -3.5F, 1.15F);
+      }
+   }
+
+   // ---------- GEYSER (Plhlegblast): der Boden brodelt, ein Lava-Geysir schleudert die Kreatur hoch, sie fällt zurück und taucht wieder auf
+   private static void geyser(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("magma_cream"));
+      Vec3 g = eruptAt(lv);
+      if (t < 1100L) {
+         return;
+      }
+      if (t < 2700L) {
+         double s = (t - 1100.0) / 1600.0;
+         double h = 7.0 * 4.0 * s * (1.0 - s) - 0.8;
+         out.add(Pop3D.Actor.at(head, g.add(0.0, h, 0.0), (float)(t * 0.7), (float)(t * 0.4), 0.0F, 2.0F));
+      } else {
+         double k = ease((t - 2900.0) / 700.0);
+         out.add(Pop3D.Actor.at(head, g.add(0.0, -0.9 + 1.9 * k + 0.08 * Math.sin(t / 160.0), 0.0), faceMe(g), 0.0F, 0.0F, 2.1F));
+      }
+   }
+
+   // ---------- SCUTTLE (Fiery Scuttler): krabbelt seitwärts im Halbkreis über den echten Boden, gräbt sich ein, platzt vor dir heraus
+   private static Vec3 crabAt(ClientLevel lv, long t) {
+      double ang = -1.3 + 2.6 * Math.min(1.0, t / 2600.0) + 0.15 * Math.sin(t / 90.0);
+      double r = 3.4;
+      Vec3 p = origin.add(fwd.scale(Math.cos(ang) * r)).add(side.scale(Math.sin(ang) * r));
+      return new Vec3(p.x, surface(lv, p.x, p.z), p.z);
+   }
+
+   private static void scuttle(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("magma_block"));
+      if (t < 2600L) {
+         Vec3 p = crabAt(lv, t);
+         // kleine Hüpfer; zweimal kurz eingegraben
+         boolean under = (t > 900L && t < 1150L) || (t > 1800L && t < 2050L);
+         double hop = under ? -0.7 : Math.abs(Math.sin(t / 70.0)) * 0.25;
+         float yaw = faceMe(p) + 90.0F;
+         out.add(Pop3D.Actor.at(head, p.add(0.0, hop, 0.0), yaw, 0.0F, (float)(12.0 * Math.sin(t / 70.0)), 1.6F));
+      } else if (t < 3000L) {
+         return;
+      } else {
+         // springt von unten ins Bild
+         double k = ease((t - 3000.0) / 450.0);
+         out.add(new Pop3D.Actor(head, 0.0F, (float)(-2.2 + 2.0 * k), -2.6F, (float)(720.0 * (1.0 - k)), 0.0F, 0.0F, 1.1F));
+      }
+   }
+
+   // ---------- PHANTOM (Phantom Fisher): taucht flackernd an immer näheren Stellen um dich auf, zuletzt direkt vor dir
+   private static final long[] PHANTOM_T = {200L, 900L, 1600L, 2300L};
+   private static final double[] PHANTOM_D = {4.0, 3.4, 2.8, 2.3};
+
+   private static Vec3 phantomAt(ClientLevel lv, int i) {
+      double ang = Math.floorMod(seed * 7L + i * 131L, 628L) / 100.0;
+      if (i == PHANTOM_T.length - 1) {
+         ang = 0.0;
+      }
+      Vec3 p = origin.add(fwd.scale(Math.cos(ang) * PHANTOM_D[i])).add(side.scale(Math.sin(ang) * PHANTOM_D[i]));
+      return new Vec3(p.x, surface(lv, p.x, p.z) + 1.0, p.z);
+   }
+
+   private static void phantom(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("phantom_membrane"));
+      if (t >= 3000L) {
+         double k = ease((t - 3000.0) / 300.0);
+         float jit = (float)(Math.sin(t / 15.0) * 0.03);
+         out.add(new Pop3D.Actor(head, jit, -0.25F, (float)(-2.2 + 0.6 * k), 0.0F, 0.0F, jit * 300.0F, 1.0F));
+         return;
+      }
+      for (int i = PHANTOM_T.length - 1; i >= 0; i--) {
+         long a = PHANTOM_T[i];
+         long b = i + 1 < PHANTOM_T.length ? PHANTOM_T[i + 1] : 3000L;
+         if (t >= a && t < b) {
+            double in = ease((t - a) / 140.0);
+            double flick = (t - a) % 260L < 30L ? 0.0 : 1.0;
+            Vec3 p = phantomAt(lv, i).add(0.0, 0.1 * Math.sin(t / 200.0), 0.0);
+            out.add(Pop3D.Actor.at(head, p, faceMe(p) + (float)(8.0 * Math.sin(t / 60.0)), 0.0F, 0.0F, (float)(1.7 * in * flick)));
+         }
+      }
+   }
+
+   // ---------- INK (Blue Ringed Octopus): steigt auf, acht Tentakel winden sich, spritzt dir Tinte ins Gesicht
+   private static void ink(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("ink_sac"));
+      ItemStack arm = DROP_HEADS.contains("octopus_tendril") ? head("octopus_tendril") : vanilla("glow_ink_sac");
+      Vec3 g = pond != null ? new Vec3(pond.x, pond.y, pond.z) : eruptAt(lv);
+      double k = ease(t / 1200.0);
+      double puff = t > 2500L && t < 2800L ? Math.sin((t - 2500.0) / 300.0 * Math.PI) * 0.25 : 0.0;
+      Vec3 c = g.add(0.0, -0.6 + 1.8 * k + 0.12 * Math.sin(t / 260.0), 0.0);
+      float yaw = faceMe(c);
+      out.add(Pop3D.Actor.at(head, c, yaw, 0.0F, 0.0F, (float)(1.8 * (1.0 + puff))));
+      for (int i = 0; i < 8; i++) {
+         double a = i * Math.PI / 4.0 + t / 900.0;
+         double reach = 0.75 + 0.25 * Math.sin(t / 180.0 + i);
+         Vec3 tp = c.add(Math.cos(a) * reach, -0.65 + 0.25 * Math.sin(t / 150.0 + i * 1.7), Math.sin(a) * reach);
+         out.add(Pop3D.Actor.at(arm, tp, (float)Math.toDegrees(-a), (float)(40.0 * Math.sin(t / 200.0 + i)), 0.0F, (float)(0.75 * k)));
+      }
+   }
+
+   // ---------- HYDRA (Water Hydra): drei Köpfe steigen nacheinander auf, wiegen sich auf Hälsen, schnappen der Reihe nach
+   private static Vec3 hydraBase(ClientLevel lv, int i) {
+      Vec3 c = pond != null ? pond : rel(4.0, 0.0, 0.0);
+      Vec3 p = c.add(side.scale((i - 1) * 1.6)).add(fwd.scale(i == 1 ? 0.6 : 0.0));
+      return new Vec3(p.x, surface(lv, p.x, p.z), p.z);
+   }
+
+   private static void hydra(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("prismarine_crystals"));
+      if (t >= 3200L) {
+         lunge(out, head, t, 3200L, 450L, -4.0F, 1.2F);
+         return;
+      }
+      for (int i = 0; i < 3; i++) {
+         long rise = 200L + i * 350L;
+         if (t < rise) {
+            continue;
+         }
+         double k = ease((t - rise) / 700.0);
+         Vec3 b = hydraBase(lv, i);
+         double sway = Math.sin(t / 320.0 + i * 2.1) * 0.35;
+         long snap = 2000L + i * 400L;
+         double bite = t >= snap && t < snap + 350L ? Math.sin((t - snap) / 350.0 * Math.PI) : 0.0;
+         Vec3 top = b.add(side.scale(sway)).add(0.0, -0.8 + (2.4 + i % 2 * 0.4) * k, 0.0).add(origin.subtract(b).normalize().scale(1.4 * bite));
+         // Hals aus Segmenten
+         for (int j = 1; j <= 3; j++) {
+            double f = j / 4.0;
+            Vec3 n = b.add(top.subtract(b).scale(f)).add(side.scale(Math.sin(t / 320.0 + i * 2.1 + f) * 0.15));
+            out.add(Pop3D.Actor.at(head, n, faceMe(n), 0.0F, 0.0F, (float)(0.9 * k)));
+         }
+         out.add(Pop3D.Actor.at(head, top, faceMe(top), (float)(-25.0 * bite), 0.0F, (float)(1.7 * k)));
+      }
+   }
+
+   // ---------- DRAKE (Reindrake): kreist hoch am Himmel, stürzt im Sturzflug vor dir in den Boden, richtet sich auf
+   private static Vec3 drakeAt(long t) {
+      double a = t / 1000.0 * 2.2;
+      return origin.add(fwd.scale(Math.cos(a) * 5.0 + 1.0)).add(side.scale(Math.sin(a) * 5.0)).add(0.0, 6.0 + Math.sin(t / 300.0) * 0.5, 0.0);
+   }
+
+   private static void drake(List<Pop3D.Actor> out, ClientLevel lv, long t) {
+      ItemStack head = mob(vanilla("snow_block"));
+      Vec3 g = craterAt(lv);
+      if (t < 2300L) {
+         Vec3 p = drakeAt(t);
+         Vec3 q = drakeAt(t + 50L);
+         out.add(Pop3D.Actor.at(head, p, (float)yawTo(p, q), 15.0F, (float)(-25.0), 1.8F));
+      } else if (t < 2900L) {
+         double k = easeIn((t - 2300.0) / 600.0);
+         Vec3 a = drakeAt(2300L);
+         Vec3 p = a.add(g.subtract(a).scale(k));
+         out.add(Pop3D.Actor.at(head, p, (float)yawTo(a, g), (float)(60.0 * k), 0.0F, 1.8F));
+      } else {
+         double k = ease((t - 3000.0) / 500.0);
+         Vec3 p = g.add(0.0, -0.5 + 1.6 * k, 0.0);
+         out.add(Pop3D.Actor.at(head, p, faceMe(g), 0.0F, 0.0F, 2.1F));
+      }
    }
 
    // ---------- ICE: die Kreatur steckt in einem Eisblock, der bekommt Risse und zerspringt
@@ -752,9 +1124,51 @@ public final class FishGamble {
             }
          }
       }
-      if ((style == Style.SHARK && t >= 3550L && t < 3800L) || (style == Style.JAWS && t >= 3400L && t < 3650L)) {
+      if (style == Style.PHANTOM && t < rv) {
+         // Spuk: Rand wird dunkel, kurzes Flackern bei jedem Erscheinen
+         int a = (int)(150 * Math.min(1.0, t / 1500.0));
+         int b = sh / 6;
+         for (int i = 0; i < 6; i++) {
+            int c = Theme.alpha(0xFF05000F, a * (6 - i) / 6);
+            int o = b * i / 6;
+            g.fill(0, o, sw, o + b / 6, c);
+            g.fill(0, sh - o - b / 6, sw, sh - o, c);
+            g.fill(o, 0, o + b / 6, sh, c);
+            g.fill(sw - o - b / 6, 0, sw - o, sh, c);
+         }
+         for (long p : PHANTOM_T) {
+            if (t >= p && t < p + 60L) {
+               g.fill(0, 0, sw, sh, Theme.alpha(0xFF000000, 120));
+            }
+         }
+      }
+      if (style == Style.INK && t >= 2550L && t < rv) {
+         // Tinte spritzt aufs Bild und läuft herunter
+         double k = ease((t - 2550.0) / 250.0);
+         double fade = Math.max(0.0, 1.0 - (t - 2900.0) / 700.0);
+         Random r = new Random(seed);
+         for (int i = 0; i < 14; i++) {
+            int cx = (int)(sw * (0.15 + 0.7 * r.nextDouble()));
+            int cy = (int)(sh * (0.15 + 0.6 * r.nextDouble()));
+            int rad = (int)((sh * (0.06 + 0.1 * r.nextDouble())) * k);
+            int drip = (int)(Math.max(0.0, t - 2800.0) / 1000.0 * sh * (0.1 + 0.2 * r.nextDouble()));
+            int c = Theme.alpha(i % 4 == 0 ? 0xFF10204A : 0xFF06060C, (int)(235 * fade));
+            g.fill(cx - rad, cy - rad / 2, cx + rad, cy + rad / 2, c);
+            g.fill(cx - rad / 2, cy - rad, cx + rad / 2, cy + rad, c);
+            g.fill(cx - rad / 6, cy, cx + rad / 6, cy + rad + drip, c);
+         }
+      }
+      long biteT = switch (style) {
+         case SHARK -> 3620L;
+         case JAWS -> 3470L;
+         case GATOR -> 3480L;
+         case HYDRA -> 3620L;
+         case METEOR -> 3520L;
+         default -> -1L;
+      };
+      if (biteT > 0L && Math.abs(t - biteT) < 200L) {
          // Biss: roter Rand
-         int a = (int)(170 * (1.0 - Math.abs(t - (style == Style.SHARK ? 3620.0 : 3470.0)) / 200.0));
+         int a = (int)(170 * (1.0 - Math.abs(t - biteT) / 200.0));
          int c = Theme.alpha(0xFFB00000, Math.max(0, a));
          int b = sh / 9;
          g.fill(0, 0, sw, b, c);
@@ -976,6 +1390,178 @@ public final class FishGamble {
                snd("block.glass.break", 0.8F, 1.0F);
                snd("entity.polar_bear.warning", 0.8F, 1.0F);
                burst(lv, p.getEyePosition().add(look.scale(2.5)), icep, 60, 1.0);
+            }
+         }
+         case METEOR -> {
+            Vec3 g = craterAt(lv);
+            if (t < IMPACT) {
+               double k = easeIn(t / (double)IMPACT);
+               Vec3 sky = g.add(side.scale(-7.0)).add(fwd.scale(4.0)).add(0.0, 16.0, 0.0);
+               Vec3 h = sky.add(g.subtract(sky).scale(k));
+               burst(lv, h, ParticleTypes.FLAME, 4, 0.6);
+               burst(lv, h, ParticleTypes.LARGE_SMOKE, 2, 0.6);
+            }
+            if (at(t, 100L, 1)) {
+               snd("entity.blaze.shoot", 0.5F, 1.0F);
+            }
+            if (at(t, IMPACT, 2)) {
+               snd("entity.generic.explode", 0.6F, 1.0F);
+               snd("entity.wither.break_block", 0.7F, 0.6F);
+               lv.addParticle(ParticleTypes.EXPLOSION_EMITTER, g.x, g.y + 0.5, g.z, 0, 0, 0);
+               dig(lv, g, 60);
+               for (int i = 0; i < 16; i++) {
+                  double a = i * Math.PI / 8.0;
+                  Vec3 rp = new Vec3(g.x + Math.cos(a) * 1.8, 0.0, g.z + Math.sin(a) * 1.8);
+                  rp = new Vec3(rp.x, surface(lv, rp.x, rp.z), rp.z);
+                  dig(lv, rp, 4);
+                  lv.addParticle(ParticleTypes.FLAME, rp.x, rp.y + 0.1, rp.z, 0.0, 0.05, 0.0);
+               }
+            }
+            if (t > IMPACT && t < rv && r.nextFloat() < 0.6F) {
+               ring(lv, g, ParticleTypes.FLAME, 1, 1.4, 0.05);
+               lv.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, g.x, g.y + 0.2, g.z, 0.0, 0.07, 0.0);
+            }
+            if (at(t, 3000L, 3)) {
+               snd("entity.ravager.roar", 0.9F, 0.8F);
+            }
+         }
+         case GATOR -> {
+            if (t < 2400L) {
+               Vec3 gp = gatorAt(lv, t);
+               dig(lv, gp, 2);
+               digSound(lv, gp);
+            }
+            if (at(t, 2400L, 1)) {
+               snd("entity.player.splash.high_speed", 0.7F, 1.0F);
+               dig(lv, gatorAt(lv, 2400L), 30);
+            }
+            if (at(t, 3100L, 2)) {
+               snd("entity.evoker_fangs.attack", 0.6F, 1.0F);
+            }
+            if (at(t, 3450L, 3)) {
+               snd("entity.player.hurt", 1.0F, 0.6F);
+            }
+         }
+         case GEYSER -> {
+            Vec3 g = eruptAt(lv);
+            if (t < 1100L) {
+               burst(lv, g.add(0.0, 0.1, 0.0), ParticleTypes.LAVA, 1, 0.8);
+               lv.addParticle(ParticleTypes.SMOKE, g.x + (r.nextDouble() - 0.5), g.y + 0.1, g.z + (r.nextDouble() - 0.5), 0.0, 0.05, 0.0);
+               dig(lv, g, 1);
+               digSound(lv, g);
+            }
+            if (at(t, 1100L, 1)) {
+               snd("block.lava.extinguish", 0.6F, 1.0F);
+               snd("entity.generic.explode", 1.2F, 0.6F);
+               dig(lv, g, 40);
+            }
+            if (t >= 1100L && t < 2300L) {
+               for (int i = 0; i < 4; i++) {
+                  double h = r.nextDouble() * 6.0;
+                  lv.addParticle(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.LAVA, g.x + (r.nextDouble() - 0.5) * 0.6, g.y + h, g.z + (r.nextDouble() - 0.5) * 0.6, 0.0, 0.3, 0.0);
+               }
+            }
+            if (at(t, 2650L, 2)) {
+               snd("block.lava.pop", 0.6F, 1.0F);
+               dig(lv, g, 25);
+            }
+         }
+         case SCUTTLE -> {
+            if (t < 2600L) {
+               Vec3 cp = crabAt(lv, t);
+               lv.addParticle(ParticleTypes.FLAME, cp.x, cp.y + 0.05, cp.z, 0.0, 0.02, 0.0);
+               boolean under = (t > 900L && t < 1150L) || (t > 1800L && t < 2050L);
+               if (under || r.nextFloat() < 0.3F) {
+                  dig(lv, cp, under ? 4 : 1);
+               }
+               if (r.nextFloat() < 0.25F) {
+                  snd("entity.spider.step", 1.6F, 0.3F);
+               }
+            }
+            if (at(t, 2600L, 1)) {
+               snd("block.gravel.break", 0.8F, 1.0F);
+               dig(lv, crabAt(lv, 2600L), 25);
+            }
+            if (at(t, 3000L, 2)) {
+               Vec3 gp = rel(2.0, 0.0, 0.0);
+               gp = new Vec3(gp.x, surface(lv, gp.x, gp.z), gp.z);
+               dig(lv, gp, 40);
+               burst(lv, gp.add(0.0, 0.4, 0.0), ParticleTypes.FLAME, 20, 1.2);
+               snd("entity.magma_cube.jump", 0.8F, 1.0F);
+            }
+         }
+         case PHANTOM -> {
+            for (int i = 0; i < PHANTOM_T.length; i++) {
+               if (at(t, PHANTOM_T[i], 1 + i)) {
+                  Vec3 pp = phantomAt(lv, i);
+                  burst(lv, pp, ParticleTypes.SOUL, 14, 1.0);
+                  burst(lv, pp, ParticleTypes.REVERSE_PORTAL, 20, 1.2);
+                  dig(lv, new Vec3(pp.x, pp.y - 1.0, pp.z), 6);
+                  snd("entity.enderman.teleport", 0.6F + 0.1F * i, 0.8F);
+               }
+            }
+            if (at(t, 3000L, 6)) {
+               snd("entity.phantom.bite", 0.7F, 1.0F);
+               snd("entity.vex.charge", 0.6F, 1.0F);
+            }
+            if (t < rv && r.nextFloat() < 0.5F) {
+               ring(lv, pos, ParticleTypes.SCULK_SOUL, 1, 2.5, 0.2);
+            }
+         }
+         case INK -> {
+            Vec3 g = pond != null ? pond : eruptAt(lv);
+            if (t < 1200L) {
+               dig(lv, g, 2);
+               digSound(lv, g);
+            }
+            if (t < rv && r.nextFloat() < 0.5F) {
+               lv.addParticle(ParticleTypes.BUBBLE, g.x + (r.nextDouble() - 0.5), g.y + 0.3, g.z + (r.nextDouble() - 0.5), 0.0, 0.1, 0.0);
+            }
+            if (at(t, 2500L, 1)) {
+               snd("entity.squid.squirt", 0.7F, 1.0F);
+               Vec3 c = p.getEyePosition().add(look.scale(1.5));
+               for (int i = 0; i < 40; i++) {
+                  lv.addParticle(ParticleTypes.SQUID_INK, c.x, c.y, c.z, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4, (r.nextDouble() - 0.5) * 0.4);
+               }
+            }
+         }
+         case HYDRA -> {
+            for (int i = 0; i < 3; i++) {
+               Vec3 b = hydraBase(lv, i);
+               long rise = 200L + i * 350L;
+               if (at(t, rise, 1 + i)) {
+                  dig(lv, b, 30);
+                  snd("entity.player.splash", 0.7F + 0.15F * i, 1.0F);
+               }
+               if (t > rise && t < 3200L && r.nextFloat() < 0.4F) {
+                  dig(lv, b, 1);
+                  lv.addParticle(ParticleTypes.FALLING_WATER, b.x + (r.nextDouble() - 0.5) * 0.4, b.y + 1.0 + r.nextDouble(), b.z + (r.nextDouble() - 0.5) * 0.4, 0, 0, 0);
+               }
+               if (at(t, 2000L + i * 400L, 5 + i)) {
+                  snd("entity.elder_guardian.ambient", 1.2F + 0.15F * i, 0.6F);
+               }
+            }
+         }
+         case DRAKE -> {
+            if (t < 2900L) {
+               Vec3 h = t < 2300L ? drakeAt(t) : drakeAt(2300L).add(craterAt(lv).subtract(drakeAt(2300L)).scale(easeIn((t - 2300.0) / 600.0)));
+               burst(lv, h, ParticleTypes.SNOWFLAKE, 3, 0.8);
+               if (r.nextFloat() < 0.15F) {
+                  snd("entity.ender_dragon.flap", 1.3F, 0.4F);
+               }
+            }
+            if (at(t, 2300L, 1)) {
+               snd("entity.phantom.swoop", 0.7F, 1.0F);
+            }
+            if (at(t, 2900L, 2)) {
+               Vec3 g = craterAt(lv);
+               snd("block.snow.break", 0.6F, 1.0F);
+               snd("entity.generic.explode", 1.4F, 0.5F);
+               dig(lv, g, 50);
+               burst(lv, g.add(0.0, 0.5, 0.0), new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState()), 60, 2.5);
+            }
+            if (t < rv && r.nextFloat() < 0.5F) {
+               burst(lv, p.getEyePosition().add(0, 1.5, 0), ParticleTypes.SNOWFLAKE, 2, 4.0);
             }
          }
          default -> {

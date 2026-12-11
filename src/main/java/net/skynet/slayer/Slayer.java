@@ -588,7 +588,8 @@ public final class Slayer {
             bossSpawnAt = 0L;
          } else {
             Matcher m = RNG.matcher(l);
-            if (m.find()) {
+            // Gleiche Zeile kommt auch von Experimentation Table, Dungeons usw. – nur direkt nach „SLAYER QUEST COMPLETE“ zählt sie.
+            if (m.find() && completeAt > 0L && System.currentTimeMillis() - completeAt < 15000L) {
                rngMeter = m.group(1);
                SlayerType rt = type != null ? type : lastType;
                if (rt != null) {
@@ -758,7 +759,10 @@ public final class Slayer {
             if (selected && b >= 0L) {
                String tl = title.toLowerCase(Locale.ROOT);
                if (!tl.contains("catacombs") && !tl.contains("dungeon") && !tl.contains("floor") && !tl.contains("master mode")) {
-                  if (item.isEmpty() || SlayerType.info(item) != null) {
+                  SlayerType.DropInfo di = item.isEmpty() ? null : SlayerType.info(item);
+                  if (item.isEmpty() || di != null) {
+                     // Slayer nur aus dem Menütitel oder dem gewählten Drop bestimmen – nie raten (sonst überschreibt z. B.
+                     // das RNG-Meter-Item vom Experimentation Table den Fortschritt des zuletzt gespielten Slayers).
                      SlayerType t = SlayerType.fromQuestLine(title);
                      if (t == null) {
                         for (SlayerType c : SlayerType.values()) {
@@ -769,7 +773,11 @@ public final class Slayer {
                         }
                      }
 
-                     if (t == null) {
+                     if (t == null && di != null) {
+                        t = SlayerType.ownerOf(di);
+                     }
+
+                     if (t == null && item.isEmpty() && tl.contains("slayer")) {
                         t = type != null ? type : lastType;
                      }
 

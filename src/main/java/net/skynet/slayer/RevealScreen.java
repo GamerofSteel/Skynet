@@ -4202,6 +4202,10 @@ public final class RevealScreen extends Screen implements Cinematic {
          }
 
          ItemStack st = inv != null && idx < inv.size() ? inv.get(idx) : ItemStack.EMPTY;
+         // Ziel-Slot leer lassen, bis das Item gelandet ist – sonst sieht man den Drop (echtes Inventar) schon vorher
+         if (target && !this.landed) {
+            st = ItemStack.EMPTY;
+         }
          if (!st.isEmpty()) {
             g.item(st, sx + 1, sy + 1);
             if (st.getCount() > 1) {

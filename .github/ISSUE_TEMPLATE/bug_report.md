@@ -1,16 +1,16 @@
 ---
-name: Fehler melden
-about: Etwas funktioniert nicht
+name: Bug report
+about: Something doesn't work
 labels: bug
 ---
 
-**Was passiert?**
+**What happens?**
 
-**Was sollte passieren?**
+**What should happen?**
 
-**So nachstellen**
+**Steps to reproduce**
 1.
 
 **Version:** SkyNet 5.0.
 
-**Log:** `logs/latest.log` anhängen
+**Log:** attach `logs/latest.log`

@@ -19,6 +19,20 @@ public class GambleTest {
       eq(FishGamble.isBig("OUTSTANDING CATCH"), true, "outstanding");
       eq(FishGamble.creatureFor("Lily Pad"), null, "filler");
       eq(FishGamble.custom().size() >= 15, true, "custom count " + FishGamble.custom().size());
+      // jede seltene Kreatur hat ihre eigene Animation (keine Doppelten)
+      java.util.Map<Object, String> seen = new java.util.HashMap<>();
+      for (String n : new String[]{"Wiki Tiki", "Titanoboa", "Thunder", "Ragnarok", "Lord Jawbus", "Alligator", "Plhlegblast", "Fiery Scuttler",
+         "Grim Reaper", "Phantom Fisher", "Great White Shark", "Blue Ringed Octopus", "Sea Emperor", "Water Hydra", "Yeti", "Reindrake"}) {
+         SeaCreature c = SeaCreature.byName(n);
+         eq(c != null, true, "exists " + n);
+         if (c == null) continue;
+         Object st = FishGamble.styleFor(c);
+         eq(st.toString().equals("CASE"), false, "own style " + n);
+         String prev = seen.put(st, n);
+         eq(prev, null, "unique style " + st + " for " + n);
+      }
+      eq(net.skynet.common.SbItems.key("Water Hydra Head"), "water_hydra_head", "drop head key");
+      eq(net.skynet.common.SbItems.key("Radioactive Vial"), "radioactive_vial", "vial key");
       System.out.println(fail == 0 ? "ALL OK" : fail + " FAILED");
    }
 }

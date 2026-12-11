@@ -1,9 +1,9 @@
 ---
-name: Idee
-about: Neues Feature vorschlagen
+name: Feature request
+about: Suggest a new feature
 labels: enhancement
 ---
 
-**Idee**
+**Idea**
 
-**Wofür / in welchem Bereich?**
+**What for / which area?**

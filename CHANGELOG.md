@@ -1,49 +1,58 @@
 # Changelog
 
+## 5.0.92
+- Fishing: every rare sea creature has its own animation (new: Ragnarok, Alligator, Plhlegblast, Fiery Scuttler, Phantom Fisher, Blue Ringed Octopus, Water Hydra, Reindrake)
+- Fishing: better terrain detection – follows steps up and down, ignores leaves and cave ceilings; the shark fin prefers water within 4 blocks and leaps out of the blocks at steps
+- Original Hypixel head textures bundled for sea creatures, Tiki totems and head-type drops (always shown, no repo needed)
+- Wiki Tiki tower: big, close-up and spinning like the original
+- Join animation: the pickaxe is a real 3D item held in the hand with a wrist swing, water flows cleanly without seams
+- Slayer reveal: the target inventory slot no longer shows the item before it lands
+- RNG meter: Experimentation Table, Dungeons and other RNG meters no longer overwrite slayer progress
+
 ## 5.0.91
-- Fishing-Drop-Animationen mit Original-Texturen: Köpfe der Sea Creatures, die drei Original-Tiki-Totems als Turm übereinander
-- Szenen nutzen die Blöcke um dich: Titanoboa und Hai graben sich durch den Boden, der Hai springt dich an, Jawbus bricht aus dem Boden, Blitze schlagen auf echten Boden, Frost zieht über den Boden
-- Drop-Item zeigt jetzt mit der Vorderseite zu dir
-- „?“ im Slayer-/Dungeon-Spin nur noch bei PRAY TO RNGESUS und GOLDEN DROP
+- Fishing drop animations with original textures: sea creature heads, the three original Tiki totems stacked as a tower
+- Scenes use the blocks around you: Titanoboa and shark burrow through the ground, the shark leaps at you, Jawbus breaks out of the ground, lightning hits the real ground, frost spreads over the ground
+- The drop item now faces you
+- "?" in the slayer/dungeon spin only for PRAY TO RNGESUS and GOLDEN DROP
 
 ## 5.0.90
-- Fehlende Modelle (lila-schwarz) behoben
-- Original-Texturen aus Hypixels Server-Paket und dem NEU-Item-Repo
+- Fixed missing models (purple/black)
+- Original textures from Hypixel's server resource pack and the NEU item repo
 
 ## 5.0.89
-- Join-Animation komplett in 3D
-- Fishing-Drop-Animationen im Totem-Stil mit Welt-Effekten
-- „?“ im Spin nur als Köder, gewonnen wird immer das echte Item
+- Join animation fully in 3D
+- Totem-style fishing drop animations with world effects
+- "?" in the spin is only bait, you always win the real item
 
 ## 5.0.88
-- Einheitliche Menüs für alle Module, Modul-Tabs ohne Cursor-Sprung
-- Fishing-Gamble mit eigener Szene je hoher Sea Creature
+- Unified menus for all modules, module tabs without cursor jumps
+- Fishing gamble with its own scene per high sea creature
 
 ## 5.0.85 – 5.0.87
-- Skill-Menüs für Mining, Farming und Fishing
-- Drop-Übersicht je Skill, Farming-Pests überarbeitet
+- Skill menus for Mining, Farming and Fishing
+- Drop overview per skill, reworked farming pests
 
 ## 5.0.83 – 5.0.84
-- SkyNet Settings, Mining, Farming, Fishing und Experiments
-- Join-Animation
+- SkyNet Settings, Mining, Farming, Fishing and Experiments
+- Join animation
 
 ## 5.0.79 – 5.0.82
-- Neue Submod: SkyNet Money (Methoden, HUD, Alerts)
-- Party bleibt nach einem Rejoin erhalten
-- 3D-Köpfe im Reveal korrigiert
+- New submod: SkyNet Money (methods, HUD, alerts)
+- Party survives a rejoin
+- Fixed 3D heads in the reveal
 
 ## 5.0.73 – 5.0.78
-- Voidgloom-Solver, Special-Zealot-Tracker
-- Spin-Schwelle je Slayer, Settings mit Icons
+- Voidgloom solver, Special Zealot tracker
+- Spin threshold per slayer, settings with icons
 
 ## 5.0.66 – 5.0.72
-- Sven-T5-Solver
-- Quest-Kosten exakt aus der Purse, Standard-Drops aus den Sacks
+- Sven T5 solver
+- Exact quest cost from the purse, standard drops from sacks
 
 ## 5.0.55 – 5.0.65
-- Profit überarbeitet, Session-Chart
-- Neuer Slayer-Reveal mit echtem 3D-Item, Spoiler-Schutz
+- Reworked profit, session chart
+- New slayer reveal with a real 3D item, spoiler protection
 
 ## 5.0.45 – 5.0.54
-- Party-Roll als Mini-Fenster, Fragments, MF-Forge
-- Dungeon-Gambling, Floor-Kino, Drop-Liste, Boss-HP-Leiste
+- Party roll as a mini window, fragments, MF forge
+- Dungeon gambling, floor cinematic, drop list, boss HP bar

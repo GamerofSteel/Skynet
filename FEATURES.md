@@ -1,52 +1,65 @@
 # Features
 
 ### Slayer
-- Boss-Markierung, Boss-HP-Leiste oben mittig, Minibosse mit Strahl
-- Quest-Kasten: Einnahmen je Drop (netto nach Bazaar-/AH-Steuer), Quest-Kosten aus der Purse, Profit
-- Standard-Drops aus den `[Sacks]`-Meldungen, Session-Chart mit Coins/h, Bosse/h und XP/h
-- RNG-Drop-Spin (Karten, Rad, Plinko) mit großem Reveal je Slayer, Spoiler-Schutz
-- „?“-Köder im Spin nur bei PRAY TO RNGESUS und GOLDEN DROP
-- Party-Sync: alle sehen denselben Roll
-- Spin-Schwelle je Slayer, Fragments-Alert, MF-Forge
-- **Sven-T5-Solver:** Strahl zum richtigen Chief, Gefahrenkreis, Phasen-Anweisungen
-- **Voidgloom-Solver:** Beacon-Countdown, Nukekubi-Köpfe, Hitshield-/Laser-Phase
-- **Special-Zealot-Tracker:** Kills seit dem letzten Special, Chance, Zealots/h, goldene Markierung
-- Slayer-Deko am HUD (Spinne, Wolf, Enderman, Vampir)
+- Boss highlight, boss HP bar at the top, minibosses with beacon beam
+- Quest box: income per drop (after Bazaar/AH tax), quest cost from your purse, profit
+- Standard drops from `[Sacks]` messages, session chart with coins/h, bosses/h and XP/h
+- RNG drop spin (cards, wheel, plinko) with a big reveal per slayer, spoiler protection
+- "?" bait in the spin only for PRAY TO RNGESUS and GOLDEN DROP
+- RNG meter tracked per slayer, never overwritten by other RNG meters (Experimentation Table, Dungeons)
+- Party sync: everyone sees the same roll
+- Spin threshold per slayer, fragments alert, MF forge
+- **Sven T5 solver:** beam to the right chief, danger circle, phase hints
+- **Voidgloom solver:** beacon countdown, Nukekubi heads, hitshield/laser phase
+- **Special Zealot tracker:** kills since the last special, chance, zealots/h, golden highlight
+- Slayer decorations on the HUD (spider, wolf, enderman, vampire)
 
 ### Dungeons
-- Solver, Karte, Score
-- Dungeon-Gambling mit Rängen aus den Loot-Tabellen (F1–F7, M1–M7)
-- Floor-Kino mit eigener Drop-Szene je Floor, Drop-Liste
+- Solvers, map, score
+- Dungeon gambling with ranks from the loot tables (F1–F7, M1–M7)
+- Floor cinematic with its own drop scene per floor, drop list
 
 ### Fishing
-- 60 Sea Creatures mit Fang-Text, Seltenheit und Gebiet; Double Hook, „Fänge seit“
-- Bobber-Ton bei „!!!“, Strahl zu seltenen Mobs
-- **Drop-Animationen im Totem-Stil:** echte 3D-Modelle mit Original-SkyBlock-Texturen fliegen vor die Kamera, dazu Szenen in der Welt um dich:
-  - Wiki Tiki: Tiki-Turm aus drei Original-Totems
-  - Titanoboa: gräbt sich durch die Blöcke, dann im Zielfernrohr
-  - Hai: Flosse zieht durch den Boden und springt dich an
-  - Jawbus & Co.: Boden bricht auf, Evoker-Kiefer
-  - Gewitter, Sense, Flut, Eisblock; sonst eine 3D-Walze
-- Sea-Creature-Katalog mit Test-Knopf je Animation
+- 60 sea creatures with catch message, rarity and area; Double Hook, "catches since"
+- Bobber sound on "!!!", beam to rare mobs
+- **Totem-style drop animations:** real 3D models with original SkyBlock textures fly in front of the camera, with a scene in the world around you that reacts to the real blocks (uneven ground, water nearby). Every rare creature has its own animation:
+  - Wiki Tiki: tower of the three original Tiki totems
+  - Titanoboa: burrows through the blocks, then in a spyglass scope
+  - Great White Shark: fin follows the terrain, prefers water within 4 blocks, leaps over steps, then bites
+  - Lord Jawbus: ground breaks open, evoker fangs
+  - Thunder: lightning storm on the real ground
+  - Ragnarok: burning meteor impact, rises from the crater
+  - Alligator: swims in half-submerged, death roll, snap
+  - Plhlegblast: lava geyser throws it into the air
+  - Fiery Scuttler: scuttles around you, burrows, bursts out
+  - Grim Reaper: scythe cut
+  - Phantom Fisher: flickering teleports, getting closer
+  - Blue Ringed Octopus: tentacles, ink splash on your screen
+  - Water Hydra: three heads on necks, snapping one after another
+  - Sea Emperor: tide column
+  - Yeti: ice block cracks and shatters
+  - Reindrake: circles in the sky, dives into the ground
+  - Everything else: 3D reel
+- Sea creature catalog with a test button per animation
 
 ### Mining
-- Coins/h, Gems/h, Powder/h, Top-Items
-- Corpse-Loot mit Schlüssel-Kosten und Lebenszeit-Tabelle
+- Coins/h, gems/h, powder/h, top items
+- Corpse loot with key cost and lifetime table
 
 ### Farming
-- Crops/h, Coins/h
-- Pests: Strahl, Linie, Titel; Pest-Karte aller 24 Plots
+- Crops/h, coins/h
+- Pests: beam, line, title; pest map of all 24 plots
 
-### Money-Methoden
-- Eigene Methoden oder Presets (Red Sand, Gemstones, Mithril, Glacite …)
-- Zählt Sacks und Inventar, Compact-Stufen automatisch, Auto-Start
-- HUD mit Coins/h und Items/h, Alerts je Methode
+### Money methods
+- Your own methods or presets (Red Sand, Gemstones, Mithril, Glacite …)
+- Counts sacks and inventory, compact tiers automatically, auto start
+- HUD with coins/h and items/h, alerts per method
 
 ### Experiments
-- Chronomatron, Ultrasequencer, Superpairs (klickt nie selbst)
+- Chronomatron, Ultrasequencer, Superpairs (never clicks for you)
 
-### Weitere
-- Crystal Hollows, Diana-Burrows, Musik-Player
-- SkyNet Settings: alle Tasten, Module und Optionen an einem Ort, mit Suche
-- Einheitliche Menüs mit Modul-Tabs
-- Join-Animation: die SkyBlock-Insel als echte 3D-Szene
+### More
+- Crystal Hollows, Diana burrows, music player
+- SkyNet Settings: every key, module and option in one place, with search
+- Unified menus with module tabs
+- Join animation: the SkyBlock island as a real 3D scene
