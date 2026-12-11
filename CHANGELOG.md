@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.101
+- Dungeon gambling: the reward chest is only covered when it actually rolls (valuable item or Bedrock S+); chests without anything valuable open normally
+- Dungeons: blood path, blood door and blood marker stay visible after the blood room is opened by someone else and only disappear once you enter the blood room yourself
+
 ## 5.0.100
 - Dungeon gambling: the reward chest is only covered the first time it is opened (when it rolls); reopening it no longer shows the black screen
 - Creeper Beams solver: the connections are fixed once you enter the room and no longer change
