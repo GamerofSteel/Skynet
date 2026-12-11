@@ -58,6 +58,25 @@ public final class SbItems {
       }
    }
 
+   /** Item direkt per NEU-ID (z. B. TITANOBOA_SC = Kopf der Sea Creature), sonst null. */
+   public static ItemStack forId(String neuId) {
+      String k = "#" + neuId;
+      if (CACHE.containsKey(k)) {
+         return CACHE.get(k);
+      }
+      Long miss = MISS.get(k);
+      if (miss != null && System.currentTimeMillis() - miss < 10_000L) {
+         return null;
+      }
+      ItemStack st = repo(neuId);
+      if (st != null) {
+         CACHE.put(k, st);
+      } else {
+         MISS.put(k, System.currentTimeMillis());
+      }
+      return st;
+   }
+
    /** Item mit Original-Textur zum Drop-Namen, sonst null. */
    public static ItemStack forName(String name) {
       String k = key(name);

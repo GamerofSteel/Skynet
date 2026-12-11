@@ -509,7 +509,8 @@ public abstract class SpinScreen extends Screen implements Cinematic {
    private void checkMystery() {
       if (!this.mysteryChecked) {
          this.mysteryChecked = true;
-         if (this.mystery()) {
+         // „?“ nur bei PRAY TO RNGESUS (4) und GOLDEN DROP (5) – auch wenn ein Party-Sync etwas anderes schickt
+         if (this.mystery() && this.drop.rank() >= 4) {
             this.mysteryOn = true;
             this.glow = 3;
             SpinScreen.Card q = new SpinScreen.Card("?", "???", -1);

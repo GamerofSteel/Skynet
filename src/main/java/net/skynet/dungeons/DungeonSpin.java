@@ -37,7 +37,7 @@ public class DungeonSpin extends net.skynet.common.SpinScreen {
 
    @Override
    protected boolean revealFollows() {
-      return Config.D.gambleReveal && (this.p.rank() >= 4 || this.myst && net.skynet.slayer.Config.D.mysteryWin);
+      return Config.D.gambleReveal && this.p.rank() >= 4;
    }
 
    @Override
@@ -47,7 +47,7 @@ public class DungeonSpin extends net.skynet.common.SpinScreen {
 
    @Override
    protected Screen afterWin() {
-      return Config.D.gambleReveal && (this.p.rank() >= 4 || this.myst && net.skynet.slayer.Config.D.mysteryWin)
+      return Config.D.gambleReveal && this.p.rank() >= 4
          ? RevealScreen.dungeon(this.p.floor(), this.p.master(), this.p.name(), this.p.id(), this.p.rank(), this.p.value())
          : null;
    }

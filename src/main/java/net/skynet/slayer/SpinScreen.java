@@ -25,7 +25,7 @@ public class SpinScreen extends net.skynet.common.SpinScreen {
          s == null ? ThreadLocalRandom.current().nextLong() : s[0]
       );
       this.p = p;
-      this.myst = s != null ? s[4] >= 1L : p.from() == null && Config.D.mystery && Config.D.reveal; // immer ?, sonst verrät das Fehlen die Seltenheit
+      this.myst = s != null ? s[4] >= 1L : p.from() == null && Config.D.mystery && Config.D.reveal; // ? nur ab RNGesus (common.SpinScreen.checkMystery)
       this.mystWin = s != null ? s[4] == 2L : Config.D.mysteryWin;
       boolean rev;
       if (p.from() == null) {
@@ -37,7 +37,7 @@ public class SpinScreen extends net.skynet.common.SpinScreen {
       }
 
       // Landet der Spin auf „?“, kommt immer der große Reveal (sonst verrät das Fehlen die Seltenheit).
-      this.revealAfter = rev && (p.rank() >= 4 || this.myst && this.mystWin);
+      this.revealAfter = rev && p.rank() >= 4;
    }
 
    private final boolean revealAfter;
@@ -69,7 +69,7 @@ public class SpinScreen extends net.skynet.common.SpinScreen {
 
    @Override
    protected Screen afterWin() {
-      return Config.D.reveal && this.p.from() == null && (this.p.rank() >= 4 || this.myst && this.mystWin)
+      return Config.D.reveal && this.p.from() == null && this.p.rank() >= 4
          ? new RevealScreen(this.p.type(), this.p.name(), this.p.id(), this.p.rank()).count(this.p.count(), this.p.first())
          : null;
    }

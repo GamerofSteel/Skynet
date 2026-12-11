@@ -1,9 +1,9 @@
-# Baut SkyNet ohne Gradle.
+﻿# Baut SkyNet ohne Gradle.
 # Basis: SkyNet-5.0.44.jar (liefert die Klassen, die nur in src/decompiled-5.0.44 als Lesecode liegen, und die gebündelten JARs).
-# Aufruf: .\build.ps1 -BaseJar <Pfad zu SkyNet-5.0.44.jar> -Version 5.0.90
+# Aufruf: .\build.ps1 -BaseJar <Pfad zu SkyNet-5.0.44.jar> -Version 5.0.91
 param(
    [Parameter(Mandatory = $true)][string]$BaseJar,
-   [string]$Version = "5.0.90",
+   [string]$Version = "5.0.91",
    [string]$Meta = "$env:APPDATA\ModrinthApp\meta",
    [string]$Mods = "$env:APPDATA\ModrinthApp\profiles\Skynet\mods"
 )
