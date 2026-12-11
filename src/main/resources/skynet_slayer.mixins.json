@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.skynet.slayer.mixin",
+  "plugin": "net.skynet.ModuleMixins",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "EntityRenderDispatcherMixin",
+    "EntityGlowMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

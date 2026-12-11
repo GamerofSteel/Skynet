@@ -1,0 +1,335 @@
+package net.skynet;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping.Category;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.Item.TooltipContext;
+import net.minecraft.world.item.component.CustomData;
+import net.skynet.gui.ChestPortfolio;
+import net.skynet.gui.CraftPanel;
+import net.skynet.gui.SkyBlockJoin;
+import net.skynet.gui.SkyNetScreen;
+import net.skynet.gui.TitleSkin;
+
+public class SkyNetClient implements ClientModInitializer {
+   public static final String MOD_ID = "skynet";
+   private static KeyMapping openKey;
+   private static volatile int pendingTab = -1;
+   private static int ticks = 0;
+   private static final Set<String> fired = new HashSet<>();
+   private static final Set<String> ALLOWED = Set.of("bz", "ahs", "viewrecipe", "ec", "bp", "accessories", "wardrobe", "equipment", "potionbag", "quiver");
+   private static long lastCommand = 0L;
+   private static KeyMapping settingsKey;
+   private static volatile boolean pendingSettings = false;
+
+   public void onInitializeClient() {
+      Store.load();
+      Data.refresh();
+      Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet", "main"));
+      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.open", Type.KEYSYM, 79, cat));
+      settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.settings", Type.KEYSYM, 344, cat));
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
+         for (String root : new String[]{"sns", "skynetsettings"}) {
+            d.register(ClientCommands.literal(root).executes(c -> {
+               pendingSettings = true;
+               return 1;
+            }));
+         }
+      });
+      ClientCommandRegistrationCallback.EVENT
+         .register(
+            (ClientCommandRegistrationCallback)(d, access) -> d.register(
+               (LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommands.literal("skynet").executes(c -> {
+                     open(Store.S.lastTab);
+                     return 1;
+                  })).then(ClientCommands.literal("portfolio").then(((LiteralArgumentBuilder)ClientCommands.literal("add").executes(c -> {
+                     ChestPortfolio.command("");
+                     return 1;
+                  })).then(ClientCommands.argument("skin", StringArgumentType.greedyString()).executes(c -> {
+                     ChestPortfolio.command(StringArgumentType.getString(c, "skin"));
+                     return 1;
+                  })))))
+                  .then(
+                     ClientCommands.argument("bereich", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(SkyNetScreen.TAB_KEYS, b))
+                        .executes(c -> {
+                           String k = StringArgumentType.getString(c, "bereich").toLowerCase(Locale.ROOT);
+                           int i = SkyNetScreen.TAB_KEYS.indexOf(k);
+                           if (i < 0) {
+                              msg(Fmt.tr("§cUnbekannter Bereich. Möglich: ", "§cUnknown section. Options: ") + String.join(", ", SkyNetScreen.TAB_KEYS));
+                           } else {
+                              open(i);
+                           }
+
+                           return 1;
+                        })
+                  )
+            )
+         );
+      ItemTooltipCallback.EVENT.register(SkyNetClient::tooltip);
+      ChestPortfolio.register();
+      Alerts.register();
+      FindNav.register();
+      TitleSkin.register();
+      SkyBlockJoin.register();
+      ModUpdater.register();
+      SelfTest.register();
+      CraftPanel.register();
+      ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> Safe.run("core tick", () -> {
+         while (openKey.consumeClick()) {
+            if (mc.gui.screen() == null) {
+               open(Store.S.lastTab);
+            }
+         }
+
+         while (settingsKey.consumeClick()) {
+            if (mc.gui.screen() == null) {
+               pendingSettings = true;
+            }
+         }
+
+         if (pendingSettings) {
+            pendingSettings = false;
+            mc.gui.setScreen(new net.skynet.gui.SkyNetSettings(null, null));
+         }
+
+         int t = pendingTab;
+         if (t >= 0) {
+            pendingTab = -1;
+            mc.gui.setScreen(new SkyNetScreen(t));
+         }
+
+         if (++ticks % 6000 == 0) {
+            Data.refresh();
+         }
+
+         if (ticks % 20 == 0) {
+            checkAlarms(mc);
+         }
+
+         Perf.tick(mc);
+      }));
+   }
+
+   public static void open(int tab) {
+      pendingTab = Math.max(0, tab);
+   }
+
+   public static void run(String command) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null && mc.player.connection != null && command != null) {
+         String cmd = command.trim().replaceAll("[\\r\\n]", "");
+         String root = cmd.split(" ", 2)[0].toLowerCase(Locale.ROOT);
+         if (ALLOWED.contains(root) && cmd.length() <= 100) {
+            long now = System.currentTimeMillis();
+            if (now - lastCommand < 1500L) {
+               msg(Fmt.tr("§7Kurz warten – ein Befehl pro Klick.", "§7Wait a moment – one command per click."));
+            } else {
+               lastCommand = now;
+               if (!Store.S.directCommands) {
+                  mc.gui.setScreen(new ChatScreen("/" + cmd, false));
+               } else {
+                  mc.gui.setScreen(null);
+                  mc.player.connection.sendCommand(cmd);
+               }
+            }
+         }
+      }
+   }
+
+   public static void msg(String text) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null) {
+         mc.player.sendSystemMessage(Component.literal("§6[SkyNet] §r" + text));
+      }
+   }
+
+   private static void checkAlarms(Minecraft mc) {
+      Alerts.check(mc);
+   }
+
+   public static String skyblockId(ItemStack stack) {
+      CustomData cd = (CustomData)stack.get(DataComponents.CUSTOM_DATA);
+      return cd == null ? null : idFromTag(cd.copyTag());
+   }
+
+   public static String idFromTag(CompoundTag tag) {
+      String id = tag.getStringOr("id", "");
+      if (id.isEmpty()) {
+         return null;
+      }
+
+      if (id.equals("PET")) {
+         try {
+            JsonObject pi = JsonParser.parseString(tag.getStringOr("petInfo", "{}")).getAsJsonObject();
+            String type = pi.get("type").getAsString();
+            String tier = pi.get("tier").getAsString();
+            int idx = List.of(Data.PET_TIERS).indexOf(tier);
+            if (idx >= 0) {
+               return type + ";" + idx;
+            }
+         } catch (Exception var6) {
+         }
+
+         return null;
+      } else {
+         if (id.equals("RUNE") || id.equals("UNIQUE_RUNE")) {
+            CompoundTag runes = tag.getCompoundOrEmpty("runes");
+            return runes.size() >= 1 ? "RUNE_" + ((String)runes.keySet().iterator().next()).toUpperCase(Locale.ROOT) : id;
+         }
+
+         if (id.equals("ENCHANTED_BOOK")) {
+            CompoundTag ench = tag.getCompoundOrEmpty("enchantments");
+            if (ench.size() == 1) {
+               String k = (String)ench.keySet().iterator().next();
+               return "ENCHANTMENT_" + k.toUpperCase(Locale.ROOT) + "_" + ench.getIntOr(k, 1);
+            } else {
+               return null;
+            }
+         } else {
+            return id;
+         }
+      }
+   }
+
+   private static void tooltip(ItemStack stack, TooltipContext ctx, TooltipFlag flag, List<Component> lines) {
+      if (Store.S.tooltips) {
+         String id = skyblockId(stack);
+         if (id != null) {
+            int n = Math.max(1, stack.getCount());
+            boolean shift = Minecraft.getInstance().hasShiftDown();
+            int mul = shift ? n : 1;
+            String suffix = n > 1 ? (shift ? " §8(×" + n + ")" : " §8(" + Fmt.tr("Shift: ×", "Shift: ×") + n + ")") : "";
+            Data.Bz bz = Data.bazaar.get(id);
+            Double lb = Data.lbin.get(id);
+            double npc = Data.npc(id);
+            boolean any = false;
+            if (bz != null && bz.buy() > 0.0) {
+               lines.add(
+                  Component.literal(
+                     "§6SkyNet §7Bazaar: §f"
+                        + Fmt.coins(bz.buy() * mul)
+                        + Fmt.tr(" Kauf", " buy")
+                        + " §8· §f"
+                        + Fmt.coins(bz.sell() * mul)
+                        + Fmt.tr(" Verkauf", " sell")
+                        + suffix
+                  )
+               );
+               any = true;
+            }
+
+            PriceStats.Stats ps = PriceStats.get(id);
+            if (lb != null && lb > 0.0) {
+               lines.add(Component.literal("§6SkyNet §7Lowest BIN: §e" + Fmt.coins(lb * mul) + suffix));
+               any = true;
+               if (ps == null) {
+                  if (PriceStats.supported(id)) {
+                     lines.add(Component.literal("§6SkyNet §8" + Fmt.tr("lädt AH-Statistik…", "loading AH stats…")));
+                  }
+               } else {
+                  StringBuilder avg = new StringBuilder();
+                  if (ps.avg1d > 0.0) {
+                     avg.append("§7Avg 1d: §f").append(Fmt.coins(ps.avg1d * mul));
+                  }
+
+                  if (ps.avg7d > 0.0) {
+                     avg.append(avg.length() > 0 ? " §8· " : "").append("§7Avg 7d: §f").append(Fmt.coins(ps.avg7d * mul));
+                  }
+
+                  if (avg.length() > 0) {
+                     lines.add(Component.literal("§6SkyNet " + avg + suffix));
+                  }
+
+                  StringBuilder ls = new StringBuilder();
+                  if (ps.last > 0.0) {
+                     ls.append("§7Last sold: §f").append(Fmt.coins(ps.last * mul));
+                  }
+
+                  if (ps.median1d > 0.0) {
+                     ls.append(ls.length() > 0 ? " §8· " : "").append("§7Median 1d: §f").append(Fmt.coins(ps.median1d * mul));
+                  }
+
+                  if (ps.vol1d > 0.0) {
+                     ls.append(" §8(").append((long)ps.vol1d).append(Fmt.tr(" verkauft/Tag)", " sold/day)"));
+                  }
+
+                  if (ls.length() > 0) {
+                     lines.add(Component.literal("§6SkyNet " + ls));
+                  }
+               }
+            }
+
+            if (npc > 0.0) {
+               lines.add(Component.literal("§6SkyNet §7NPC: §f" + Fmt.coins(npc * mul) + suffix));
+               any = true;
+            }
+
+            double est = EstimatedValue.of(stack);
+            if (est <= 0.0) {
+               CompoundTag ea = ((CustomData)stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY)).copyTag();
+               String sid = ea.getStringOr("id", "");
+               if (!sid.isEmpty()) {
+                  double w = ItemWorth.of(sid, ea);
+                  if (w > 0.0) {
+                     est = w;
+                  }
+               }
+            }
+
+            double base = lb != null && lb > 0.0 ? lb : (bz != null ? bz.buy() : 0.0);
+            if (est > 0.0 && (base <= 0.0 || Math.abs(est - base) / base > 0.01)) {
+               lines.add(Component.literal("§6SkyNet §7Estimated: §d" + Fmt.coins(est * mul) + suffix));
+               any = true;
+            }
+
+            if (ps != null && ps.recipe != null && !ps.recipe.isEmpty()) {
+               PriceStats.Cost c = PriceStats.craftCost(ps.recipe);
+               if (c != null) {
+                  double val = PriceStats.marketValue(id);
+                  String profit = "";
+                  if (val > 0.0) {
+                     double p = val - c.total();
+                     profit = " §8· §7Profit: " + (p >= 0.0 ? "§a+" : "§c") + Fmt.coins(p);
+                  }
+
+                  lines.add(
+                     Component.literal(
+                        "§6SkyNet §7Craft: §f" + Fmt.coins(c.total()) + (c.complete() ? "" : " §8(" + Fmt.tr("unvollständig", "incomplete") + ")") + profit
+                     )
+                  );
+                  any = true;
+               }
+            }
+
+            if (!any && Data.loading()) {
+               lines.add(Component.literal("§6SkyNet §8" + Fmt.tr("lädt Preise…", "loading prices…")));
+            }
+         }
+      }
+   }
+}

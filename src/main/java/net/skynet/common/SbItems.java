@@ -1,0 +1,119 @@
+package net.skynet.common;
+
+import java.lang.reflect.Method;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/**
+ * Echte SkyBlock-Items mit Original-Texturen: 1) Modelle aus Hypixels offiziellem Server-Ressourcenpaket
+ * (Namespace hypixel_skyblock, nur auf Hypixel geladen), 2) Skyblockers NEU-Item-Repo (Köpfe mit Original-Skin).
+ * null, wenn nichts passt.
+ */
+public final class SbItems {
+   private static final Map<String, Identifier> PACK = new HashMap<>();
+   private static final Map<String, ItemStack> CACHE = new HashMap<>();
+   private static final Map<String, Long> MISS = new HashMap<>();
+   private static final Map<String, String> ALIAS = Map.of("titanoboa_shed", "titanboa_shed");
+   private static long indexedAt;
+   private static Method repoGet;
+   private static boolean repoTried;
+
+   private SbItems() {
+   }
+
+   /** „Emperor's Skull“ → emperors_skull. */
+   static String key(String name) {
+      String l = name.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace("'", "").trim();
+      l = l.replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+      return ALIAS.getOrDefault(l, l);
+   }
+
+   private static void index() {
+      long now = System.currentTimeMillis();
+      if (!PACK.isEmpty() && now - indexedAt < 60_000L || now - indexedAt < 5_000L) {
+         return;
+      }
+      indexedAt = now;
+      try {
+         Map<String, Identifier> m = new HashMap<>();
+         for (Identifier id : Minecraft.getInstance().getResourceManager()
+            .listResources("items", i -> i.getNamespace().equals("hypixel_skyblock") && i.getPath().endsWith(".json")).keySet()) {
+            String p = id.getPath().substring("items/".length(), id.getPath().length() - 5);
+            String base = p.substring(p.lastIndexOf('/') + 1);
+            m.putIfAbsent(base, Identifier.fromNamespaceAndPath("hypixel_skyblock", p));
+         }
+         if (m.size() != PACK.size()) {
+            CACHE.clear();
+            MISS.clear();
+         }
+         PACK.clear();
+         PACK.putAll(m);
+      } catch (Throwable ignored) {
+      }
+   }
+
+   /** Item mit Original-Textur zum Drop-Namen, sonst null. */
+   public static ItemStack forName(String name) {
+      String k = key(name);
+      if (k.isEmpty()) {
+         return null;
+      }
+      index();
+      if (CACHE.containsKey(k)) {
+         return CACHE.get(k);
+      }
+      Long miss = MISS.get(k);
+      if (miss != null && System.currentTimeMillis() - miss < 10_000L) {
+         return null;
+      }
+      ItemStack st = null;
+      Identifier model = PACK.get(k);
+      if (model != null) {
+         st = new ItemStack(Items.PAPER);
+         st.set(DataComponents.ITEM_MODEL, model);
+      } else {
+         String up = k.toUpperCase(Locale.ROOT);
+         for (String id : new String[]{up, up + ";4", up + ";5", up + ";3", up + ";2"}) {
+            st = repo(id);
+            if (st != null) {
+               break;
+            }
+         }
+      }
+      // nur Treffer merken: das Repo/Paket kann später noch laden
+      if (st != null) {
+         CACHE.put(k, st);
+         MISS.remove(k);
+      } else {
+         MISS.put(k, System.currentTimeMillis());
+      }
+      return st;
+   }
+
+   /** Skyblocker-NEU-Repo per Reflection (kein harter Abhängigkeitsbruch, falls Skyblocker fehlt). */
+   private static ItemStack repo(String neuId) {
+      try {
+         if (!repoTried) {
+            repoTried = true;
+            repoGet = Class.forName("de.hysky.skyblocker.skyblock.itemlist.ItemRepository").getMethod("getItemStack", String.class);
+         }
+         if (repoGet == null) {
+            return null;
+         }
+         Object f = repoGet.invoke(null, neuId);
+         if (f == null) {
+            return null;
+         }
+         Object st = f.getClass().getMethod("getStackOrEmpty").invoke(f);
+         return st instanceof ItemStack s && !s.isEmpty() ? s.copy() : null;
+      } catch (Throwable e) {
+         return null;
+      }
+   }
+}

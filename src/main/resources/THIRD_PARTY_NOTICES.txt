@@ -1,0 +1,110 @@
+SkyNet - Hinweise zu Drittanbieter-Software / Third-party notices
+(zusammengefuehrt aus den frueheren Einzel-Mods)
+
+==================== aus SkyNet hollows ====================
+SkyNet Crystal Hollows bringt außerdem zwei fremde Mods unverändert als eigene Jar-Dateien mit
+(Fabric „Jar-in-Jar“, META-INF/jars/). Sie bleiben eigenständige Werke unter ihren Lizenzen:
+
+- Skyblocker 6.11.0+26.2 – LGPL-3.0-or-later. Lizenztext: LICENSE_skyblocker in der Skyblocker-Jar.
+  Quellcode: https://github.com/SkyblockerMod/Skyblocker
+  Du darfst die mitgelieferte Skyblocker-Jar durch eine eigene/neuere Version ersetzen
+  (einfach eine Skyblocker-Jar in den mods-Ordner legen – Fabric nimmt die neueste Version).
+- Fabric Language Kotlin 1.14.2 – Apache-2.0. https://github.com/FabricMC/fabric-language-kotlin
+
+SkyNet Crystal Hollows liest nur Skyblockers Liste bekannter Crystal-Hollows-Orte aus und schaltet
+Skyblockers doppelte Hollows-Anzeigen ab; mit Skyblockers Server spricht nur Skyblocker selbst.
+
+------------------------------------------------------------------------
+
+SkyNet Crystal Hollows enthält Teile aus „Crystal Nucleus Gamble“
+(Loot-Tabelle, Auswahl-Logik und Case-Opening-Animation, nach Java portiert und erweitert).
+
+Crystal Nucleus Gamble
+Copyright (c) Robert
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==================== aus SkyNet slayer ====================
+SkyNet Slayer enthält Teile aus „Crystal Nucleus Gamble“
+(Case-Opening-Animation, über SkyNet Crystal Hollows nach Java portiert und erweitert).
+
+Crystal Nucleus Gamble
+Copyright (c) Robert
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==================== aus SkyNet diana ====================
+SkyNet Diana enthält Teile aus „Crystal Nucleus Gamble“
+(Case-Opening-Animation, über SkyNet Crystal Hollows nach Java portiert und erweitert).
+
+Crystal Nucleus Gamble
+Copyright (c) Robert
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+==================== aus SkyNet music ====================
+SkyNet Music bundles the following libraries (Jar-in-Jar, unmodified):
+
+- JAAD 0.8.7 (de.sfuhrm:jaad) – AAC decoder and MP4 demultiplexer.
+  Public Domain. https://github.com/sfuhrm/JAADec
+
+- JLayer 1.0.1 (javazoom:jlayer) – MP3 decoder.
+  GNU Lesser General Public License v2.1. http://www.javazoom.net/javalayer/javalayer.html
+  The library is shipped as its own unmodified jar inside this mod and can be replaced.
+
+Spotify and SoundCloud are trademarks of their respective owners. This mod uses their
+public Web APIs with the user's own developer app and login; it is not affiliated with them.

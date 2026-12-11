@@ -1,0 +1,222 @@
+package net.skynet.fishing;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.phys.Vec3;
+import net.skynet.common.Chat;
+import net.skynet.common.Fx;
+import net.skynet.common.ItemSession;
+import net.skynet.common.Theme;
+import net.skynet.slayer.Markers;
+
+/** Fishing: Sea Creatures zählen (Session + Lebenszeit), „Fänge seit“, Double Hook, Bobber-Alarm, Strahl zu seltenen Mobs. */
+public final class Fishing {
+   static final Map<String, Long> SESSION = new LinkedHashMap<>();
+   static long sessionTotal = 0L;
+   static long activeMs = 0L;
+   static long lastCatch = 0L;
+   private static long lastTick = 0L;
+   private static boolean doubleHook = false;
+   private static long doubleAt = 0L;
+   static String group = "Water";
+   static SeaCreature last = null;
+   // Bobber
+   static long castAt = 0L;
+   private static FishingHook hook = null;
+   private static boolean bitten = false;
+   /** Seltene Sea Creatures in der Nähe: {x, y, z, Entfernung, SeaCreature} */
+   static final List<Object[]> RARE_NEAR = new ArrayList<>();
+   private static int ticks = 0;
+   static boolean debug = false;
+
+   private Fishing() {
+   }
+
+   public static boolean active() {
+      return lastCatch > 0L && System.currentTimeMillis() - lastCatch < 300_000L || castAt > 0L;
+   }
+
+   public static void reset() {
+      SESSION.clear();
+      sessionTotal = 0L;
+      activeMs = 0L;
+      lastCatch = 0L;
+   }
+
+   public static void onChat(Component msg) {
+      for (String raw : Theme.strip(msg.getString()).split("\n")) {
+         String l = raw.trim();
+         if (l.isEmpty() || Chat.isPlayer(l)) {
+            continue;
+         }
+         if (l.contains("Double Hook")) {
+            doubleHook = true;
+            doubleAt = System.currentTimeMillis();
+            continue;
+         }
+         SeaCreature c = SeaCreature.match(l);
+         if (c != null) {
+            int n = doubleHook && System.currentTimeMillis() - doubleAt < 3000L ? 2 : 1;
+            if (n == 2) {
+               FishingConfig.D.doubleHooks++;
+            }
+            doubleHook = false;
+            caught(c, n);
+         }
+      }
+   }
+
+   static void caught(SeaCreature c, int n) {
+      long now = System.currentTimeMillis();
+      if (lastCatch == 0L || now - lastCatch > 300_000L) {
+         lastTick = now;
+      }
+      lastCatch = now;
+      last = c;
+      group = c.group();
+      SESSION.merge(c.name(), (long)n, Long::sum);
+      sessionTotal += n;
+      FishingConfig.Data d = FishingConfig.D;
+      d.total += n;
+      d.caught.merge(c.name(), (long)n, Long::sum);
+      long since = d.since.getOrDefault(c.name(), 0L);
+      // „seit“-Zähler: alle anderen Sea Creatures derselben Gegend +n, dieser auf 0
+      for (SeaCreature o : SeaCreature.ALL) {
+         if (o.group().equals(c.group()) && o != c) {
+            d.since.merge(o.name(), (long)n, Long::sum);
+         }
+      }
+      d.since.put(c.name(), 0L);
+      FishingConfig.save();
+      if (debug) {
+         Fx.msg("§3[Fishing debug]", c.colored() + " §7x" + n + " · since " + since);
+      }
+      if (d.rareAlert && c.rarity() >= d.alertMinRarity) {
+         Fx.title(SeaCreature.COLOR[c.rarity()] + "§l" + c.name().toUpperCase(), SeaCreature.COLOR[c.rarity()] + SeaCreature.RARITY[c.rarity()]
+            + (since > 0 ? " §7· after " + since + " catches" : ""), 50);
+         Fx.sound("ui.toast.challenge_complete", 1.2F, 0.8F);
+      }
+      if (d.partyShare && c.rarity() >= d.alertMinRarity && net.skynet.common.Party.in) {
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.getConnection() != null) {
+            mc.getConnection().sendCommand("pc [SkyNet] Caught " + c.name() + (n > 1 ? " x" + n : "") + (since > 0 ? " (" + since + " catches since last)" : ""));
+         }
+      }
+   }
+
+   public static void tick(Minecraft mc) {
+      long now = System.currentTimeMillis();
+      if (lastTick > 0L && lastCatch > 0L && now - lastCatch < 180_000L) {
+         activeMs += Math.min(1000L, now - lastTick);
+      }
+      lastTick = now;
+      if (mc.player == null || mc.level == null) {
+         return;
+      }
+      FishingHook h = mc.player.fishing;
+      if (h != hook) {
+         hook = h;
+         bitten = false;
+         castAt = h == null ? 0L : now;
+      }
+      if (++ticks % 5 != 0) {
+         return;
+      }
+      RARE_NEAR.clear();
+      if (h == null && !active()) {
+         return; // nur beim Fischen scannen
+      }
+      for (Entity e : mc.level.entitiesForRendering()) {
+         if (e == mc.player) {
+            continue;
+         }
+         List<String> names = net.skynet.common.World.names(e);
+         if (names.isEmpty()) {
+            continue;
+         }
+         String n = names.get(0);
+         if (h != null && !bitten && n.equals("!!!") && e.distanceToSqr(h) < 4.0) {
+            bitten = true;
+            if (FishingConfig.D.bobberAlert) {
+               Fx.sound("block.note_block.pling", 2.0F, 1.0F);
+            }
+         }
+         if (FishingConfig.D.rareBeam && e.distanceToSqr(mc.player) < 64.0 * 64.0) {
+            for (SeaCreature c : SeaCreature.ALL) {
+               if (c.rarity() >= FishingConfig.D.beamMinRarity && n.contains(c.name()) && !n.contains("'s ")) {
+                  Vec3 p = e.position();
+                  RARE_NEAR.add(new Object[]{p.x, p.y - 1.0, p.z, Math.sqrt(e.distanceToSqr(mc.player)), c});
+                  break;
+               }
+            }
+         }
+      }
+   }
+
+   public static void drawWorld(GuiGraphicsExtractor g) {
+      Minecraft mc = Minecraft.getInstance();
+      if (RARE_NEAR.isEmpty() || mc.gui.screen() != null) {
+         return;
+      }
+      Markers.begin();
+      for (Object[] p : new ArrayList<>(RARE_NEAR)) {
+         SeaCreature c = (SeaCreature)p[4];
+         Markers.point(g, (Double)p[0], (Double)p[1], (Double)p[2], c.argb(), c.colored() + " §7" + Math.round((Double)p[3]) + "m", true, true);
+      }
+   }
+
+   static double perHour(double v) {
+      return activeMs < 20_000L ? Double.NaN : v * 3_600_000.0 / activeMs;
+   }
+
+   public static boolean idle() {
+      return lastCatch == 0L || System.currentTimeMillis() - lastCatch > 180_000L;
+   }
+
+   static List<String> lines(boolean preview) {
+      List<String> l = new ArrayList<>();
+      boolean idle = idle();
+      l.add("§3§l≈ Fishing" + (idle ? " §8(paused)" : " §a●") + " §7" + group);
+      l.add("§7Catches/h §b" + ItemSession.num(perHour(sessionTotal)) + "  §7Session §f" + sessionTotal + " §7· §f" + ItemSession.time(activeMs));
+      if (FishingConfig.D.showBobber && castAt > 0L) {
+         long s = (System.currentTimeMillis() - castAt) / 1000L;
+         l.add("§7Bobber §f" + s + "s" + (bitten ? " §c§l!!!" : ""));
+      }
+      if (last != null) {
+         l.add("§7Last: " + last.colored());
+      }
+      // „Fänge seit“: seltene Sea Creatures der aktuellen Gegend
+      List<String> since = new ArrayList<>();
+      for (SeaCreature c : SeaCreature.ALL) {
+         if (FishingConfig.D.showSince && c.group().equals(group) && c.rarity() >= FishingConfig.D.sinceMinRarity) {
+            since.add(c.colored() + " §7" + FishingConfig.D.since.getOrDefault(c.name(), 0L));
+         }
+      }
+      if (!since.isEmpty()) {
+         l.add("");
+         l.add("§8Catches since");
+         for (String s : since) {
+            l.add(s);
+         }
+      }
+      if (!SESSION.isEmpty()) {
+         l.add("");
+         List<Map.Entry<String, Long>> es = new ArrayList<>(SESSION.entrySet());
+         es.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
+         for (int i = 0; i < Math.min(FishingConfig.D.topCreatures, es.size()); i++) {
+            SeaCreature c = SeaCreature.byName(es.get(i).getKey());
+            l.add((c == null ? "§f" + es.get(i).getKey() : c.colored()) + " §7×" + es.get(i).getValue());
+         }
+      } else if (preview) {
+         l.add("§8Fish something to start…");
+      }
+      return l;
+   }
+}

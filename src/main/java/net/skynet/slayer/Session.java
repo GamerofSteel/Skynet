@@ -1,0 +1,132 @@
+package net.skynet.slayer;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/**
+ * Profit-Verlauf der laufenden Sitzung (seit Spielstart oder /skynets session).
+ * Gezählt wird nur aktive Slayer-Zeit (Pausen > 2 min zählen nicht) → ehrliche Coins/h.
+ * Profit = Summe der Ereignisse (Drops netto, Sack-Drops, − Quest-Kosten) seit Sitzungsbeginn.
+ */
+public final class Session {
+   private static final long SAMPLE_MS = 15000L;
+   private static final int MAX_POINTS = 240;
+   /** [aktive ms, Sitzungsprofit] */
+   private static final List<double[]> POINTS = new ArrayList<>();
+   private static double profit = 0.0;
+   private static long activeMs = 0L;
+   private static long lastTick = 0L;
+   private static long lastSample = 0L;
+   private static int killBase = -1;
+
+   private Session() {
+   }
+
+   public static synchronized void reset() {
+      POINTS.clear();
+      profit = 0.0;
+      activeMs = 0L;
+      lastSample = 0L;
+      killBase = Slayer.sessionKills;
+   }
+
+   /** Jeden Frame aus dem HUD; rechnet höchstens alle 15 s neu. */
+   public static synchronized void update() {
+      long now = System.currentTimeMillis();
+      boolean active = Slayer.recentlyActive() && !Slayer.idle();
+      long dt = lastTick == 0L ? 0L : now - lastTick;
+      lastTick = now;
+      // Nur echte Spielzeit: große Lücken (Pause, Alt-Tab-Freeze) nicht mitzählen.
+      if (active && dt > 0L && dt < 120000L) {
+         activeMs += dt;
+      }
+      if (killBase < 0) {
+         killBase = Slayer.sessionKills;
+      }
+      if (now - lastSample < SAMPLE_MS && !POINTS.isEmpty() || !active && !POINTS.isEmpty()) {
+         return;
+      }
+      lastSample = now;
+      sample();
+   }
+
+   /**
+    * Ereignis: + Drop-Wert (netto, zum Drop-Zeitpunkt) oder − Quest-Kosten.
+    * Ereignisbasiert statt „Gesamtprofit jetzt minus Start“: schwankende Preise und spät geladene Preislisten verfälschen so nichts.
+    */
+   public static synchronized void add(double coins) {
+      if (Double.isNaN(coins) || coins == 0.0) {
+         return;
+      }
+      profit += coins;
+      sample();
+   }
+
+   private static void sample() {
+      POINTS.add(new double[]{activeMs, profit});
+      if (POINTS.size() > MAX_POINTS) {
+         // Auflösung halbieren, Anfang und Ende bleiben.
+         for (int i = POINTS.size() - 2; i > 0; i -= 2) {
+            POINTS.remove(i);
+         }
+      }
+   }
+
+   public static double profit() {
+      return profit;
+   }
+
+   public static long activeMs() {
+      return activeMs;
+   }
+
+   public static int kills() {
+      return Math.max(0, Slayer.sessionKills - Math.max(0, killBase));
+   }
+
+   /** Pro Stunde, erst ab 2 min aktiver Zeit sinnvoll. */
+   public static double perHour(double v) {
+      return activeMs < 120000L ? Double.NaN : v * 3600000.0 / activeMs;
+   }
+
+   /** Flächen-Chart: grün über 0, rot darunter, Null-Linie grau. */
+   public static synchronized void draw(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      g.fill(x, y, x + w, y + h, Theme.alpha(-16777216, 90));
+      if (POINTS.size() < 2) {
+         return;
+      }
+      double tMax = Math.max(1.0, POINTS.get(POINTS.size() - 1)[0]);
+      double lo = 0.0;
+      double hi = 0.0;
+      for (double[] p : POINTS) {
+         lo = Math.min(lo, p[1]);
+         hi = Math.max(hi, p[1]);
+      }
+      if (hi - lo < 1.0) {
+         hi = lo + 1.0;
+      }
+      int zero = y + h - 1 - (int)((0.0 - lo) / (hi - lo) * (h - 2));
+      int idx = 0;
+      int prevY = -1;
+      for (int c = 0; c < w; c++) {
+         double tc = tMax * c / Math.max(1, w - 1);
+         while (idx < POINTS.size() - 2 && POINTS.get(idx + 1)[0] < tc) {
+            idx++;
+         }
+         double[] a = POINTS.get(idx);
+         double[] b = POINTS.get(idx + 1);
+         double k = b[0] > a[0] ? Math.max(0.0, Math.min(1.0, (tc - a[0]) / (b[0] - a[0]))) : 1.0;
+         double v = a[1] + (b[1] - a[1]) * k;
+         int py = y + h - 1 - (int)((v - lo) / (hi - lo) * (h - 2));
+         boolean pos = v >= 0.0;
+         int col = pos ? -13315175 : -43691;
+         g.fill(x + c, Math.min(py, zero), x + c + 1, Math.max(py, zero) + 1, Theme.alpha(col, 70));
+         int top = prevY < 0 ? py : Math.min(py, prevY);
+         int bot = prevY < 0 ? py : Math.max(py, prevY);
+         g.fill(x + c, top, x + c + 1, bot + 1, col);
+         prevY = py;
+      }
+      g.fill(x, zero, x + w, zero + 1, Theme.alpha(-1, 60));
+   }
+}
