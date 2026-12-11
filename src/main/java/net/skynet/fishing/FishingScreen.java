@@ -186,6 +186,9 @@ public class FishingScreen extends SkillScreen {
       o.stepper(Fmt.tr("Eigene Szene ab", "Own scene from"), Fmt.tr("Drops von Sea Creatures ab dieser Seltenheit bekommen ihre eigene Animation", "Drops from sea creatures of this rarity or higher get their own animation"), () -> RAR[d.slotMinRarity],
          () -> d.slotMinRarity = clampI(d.slotMinRarity - 1, 0, 5), () -> d.slotMinRarity = clampI(d.slotMinRarity + 1, 0, 5), save);
       o.toggle(Fmt.tr("Gamble-Töne", "Gamble sounds"), null, d.slotSound, () -> d.slotSound = !d.slotSound, save);
+      o.toggle(Fmt.tr("Jackpot = wertvollster Drop", "Jackpot = most valuable drop"),
+         Fmt.tr("An: der wertvollste Drop der Kreatur gibt den Jackpot. Aus: der seltenste.", "On: the creature's most valuable drop hits the jackpot. Off: the rarest one."),
+         d.jackpotValue, () -> d.jackpotValue = !d.jackpotValue, save);
       o.button(Fmt.tr("▶ Test: Case-Opening", "▶ Test: case opening"), Fmt.tr("Krasser Drop ohne eigene Szene", "Big drop without its own scene"), () -> testGamble(null));
       for (SeaCreature c : FishGamble.custom()) {
          o.button("▶ " + c.colored() + " §8· §7" + FishGamble.styleName(c), null, () -> testGamble(c));

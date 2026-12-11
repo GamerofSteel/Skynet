@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.98
+- Fishing: no slot reel anymore; the scene itself is the gamble and only the creature's main drop completes it (all 3 tiki masks turned, whole Titanoboa body shot off, 3 of 3 trials for the others)
+- Setting: jackpot = rarest or most valuable drop
+- Titanoboa: one head and 7 body segments with a uniform scale texture
+
 ## 5.0.97
 - Chat is hidden during every gambling animation (spin/reveal screens, HUD mini spin, fishing gamble)
 

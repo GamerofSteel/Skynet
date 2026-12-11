@@ -93,12 +93,8 @@ public final class FishGamble {
    private static final long HOLD = 2600L;
    /** Ausgang der Animation 0–3 (3 = Jackpot), folgt dem echten Drop-Tier. */
    static int level;
-   /** Mini-Slot nach der Animation: Dauer und Walze. */
-   static final long SLOT = 1800L;
-   private static final int STRIP_N = 30;
-   private static final int STRIP_WIN = 26;
-   private static ItemStack[] strip = new ItemStack[0];
-   private static int lastTick = -1;
+   /** Kein Slot mehr nach der Animation – die Szene selbst ist das Gambling. */
+   static final long SLOT = 0L;
    private static boolean registered;
    /** Anker der Welt-Szene (beim Start festgehalten, damit sie nicht mit dem Kopf mitwackelt). */
    private static Vec3 origin = Vec3.ZERO;
@@ -247,9 +243,7 @@ public final class FishGamble {
       tier = t;
       style = styleFor(c);
       dropStack = iconFor(drop, c);
-      level = levelOf(t);
-      buildStrip(c, drop, t);
-      lastTick = -1;
+      level = levelOf(c, drop, t);
       startAt = System.currentTimeMillis();
       seed = startAt;
       lastHalf = -1;
@@ -269,35 +263,41 @@ public final class FishGamble {
       snd("block.beacon.activate", 1.6F, 0.6F);
    }
 
-   static int levelOf(String t) {
-      return Math.max(0, Math.min(3, FishSpin.rankOf(t) - 1));
-   }
+   /**
+    * Haupt-Drop je Sea Creature: {Creature, seltenster Drop, wertvollster Drop} (Teilstring, klein).
+    * Nur der Haupt-Drop gibt den Jackpot (Szenario komplett), alles andere endet vorher.
+    */
+   static final String[][] MAIN = {
+      {"Wiki Tiki", "tiki mask", "tiki mask"}, {"Titanoboa", "titanoboa shed", "titanoboa shed"},
+      {"Thunder", "flash", "thunder shard"}, {"Lord Jawbus", "radioactive vial", "radioactive vial"},
+      {"Grim Reaper", "deep sea orb", "deep sea orb"}, {"Phantom Fisher", "phantom rod", "phantom rod"},
+      {"Great White Shark", "megalodon", "megalodon"}, {"Sea Emperor", "flying fish", "emperor's skull"},
+      {"Water Hydra", "hydra head", "hydra head"}, {"Yeti", "baby yeti", "baby yeti"}, {"Reindrake", "reindrake", "reindrake"},
+      {"Alligator", "alligator skin", "alligator skin"}, {"Ragnarok", "burnt text", "ragnarock"},
+      {"Plhlegblast", "plhlegblast", "plhlegblast"}, {"Fiery Scuttler", "scuttler shell", "scuttler shell"},
+      {"Blue Ringed Octopus", "octopus tendril", "octopus tendril"}
+   };
 
-   /** Walze: zufälliger Kram aus der Drop-Tabelle (gewichtet), an Stelle STRIP_WIN der echte Drop. */
-   private static void buildStrip(SeaCreature c, String drop, String t) {
-      List<FishSpin.FishDrop> tab = FishSpin.table(c, drop, FishSpin.rankOf(t));
-      int sum = 0;
-      for (FishSpin.FishDrop d : tab) {
-         sum += d.reelWeight();
-      }
-      Random r = new Random();
-      strip = new ItemStack[STRIP_N];
-      for (int i = 0; i < STRIP_N; i++) {
-         if (i == STRIP_WIN) {
-            strip[i] = dropStack;
-            continue;
-         }
-         int k = r.nextInt(Math.max(1, sum));
-         FishSpin.FishDrop pick = tab.get(0);
-         for (FishSpin.FishDrop d : tab) {
-            k -= d.reelWeight();
-            if (k < 0) {
-               pick = d;
-               break;
+   /** Haupt-Drop der Kreatur je nach Einstellung (seltenster oder wertvollster), sonst null. */
+   static String mainDrop(SeaCreature c, boolean byValue) {
+      if (c != null) {
+         for (String[] m : MAIN) {
+            if (m[0].equals(c.name())) {
+               return byValue ? m[2] : m[1];
             }
          }
-         strip[i] = iconFor(pick.name(), c);
       }
+      return null;
+   }
+
+   /** 3 = Jackpot (Haupt-Drop), sonst 0–2 nach Drop-Tier. Kreaturen ohne bekannten Haupt-Drop: RNGesus/Insane = Jackpot. */
+   static int levelOf(SeaCreature c, String drop, String t) {
+      int byTier = Math.max(0, Math.min(3, FishSpin.rankOf(t) - 1));
+      String main = mainDrop(c, FishingConfig.D != null && FishingConfig.D.jackpotValue);
+      if (main == null) {
+         return byTier;
+      }
+      return drop.toLowerCase(Locale.ROOT).contains(main) ? 3 : Math.min(2, byTier);
    }
 
    static ItemStack custom(String model) {
@@ -683,12 +683,12 @@ public final class FishGamble {
 
    /** Schüsse: Treffer von hinten nach vorne – 2/4/6 Schwanzteile, beim Jackpot alle 8 und dann der Kopf. */
    static int shots() {
-      return level >= 3 ? 9 : 2 + 2 * level;
+      return level >= 3 ? 8 : 2 + 2 * level;
    }
 
-   /** Zeitpunkt, zu dem Segment j (0 = Kopf, 8 = Schwanzende) getroffen wird, sonst -1. */
+   /** Zeitpunkt, zu dem Segment j (0 = Kopf, 7 = Schwanzende) getroffen wird, sonst -1. */
    static long hitAt(int j) {
-      int idx = 8 - j;
+      int idx = 7 - j;
       return idx < shots() ? SHOT + idx * SHOT_GAP : -1L;
    }
 
@@ -711,38 +711,38 @@ public final class FishGamble {
    private static void snipe(List<Pop3D.Actor> out, ClientLevel lv, long t) {
       ItemStack head = mob(custom("snake_head"));
       // Körper einheitlich: Schuppen-Block statt lauter Köpfe
-      ItemStack body = vanilla("moss_block");
+      ItemStack body = custom("boa_segment");
       if (t < SCOPE_AT) {
          double ts = t / 1000.0;
          for (int j = 7; j >= 0; j--) {
-            double tj = ts - j * 0.09;
+            double tj = ts - j * 0.07;
             if (tj < 0.0) {
                continue;
             }
             Vec3 p = boaWorld(lv, tj);
             Vec3 q = boaWorld(lv, tj + 0.03);
             float yaw = (float)Math.toDegrees(Math.atan2(-(q.x - p.x), q.z - p.z));
-            out.add(Pop3D.Actor.at(j == 0 ? head : body, p, yaw, 0.0F, 0.0F, j == 0 ? 1.5F : 1.05F - j * 0.05F));
+            out.add(Pop3D.Actor.at(j == 0 ? head : body, p, yaw, 0.0F, 0.0F, j == 0 ? 1.5F : 1.35F - j * 0.08F));
          }
          return;
       }
       double ts = Math.min(t - SCOPE_AT, lastShot() - SCOPE_AT) / 1000.0;
       double damp = t < SHOT - 900L ? 1.0 : Math.max(0.25, 1.0 - ease((t - (SHOT - 900.0)) / 800.0));
-      for (int j = 8; j >= 0; j--) {
+      for (int j = 7; j >= 0; j--) {
          long ha = hitAt(j);
          boolean shot = ha >= 0L && t >= ha;
          double blast = shot ? (t - ha) / 600.0 : 0.0;
          if (blast >= 1.0) {
             continue;
          }
-         double tj = ts - j * 0.11;
+         double tj = ts - j * 0.085;
          double[] p = snakePos(tj, damp);
          double[] p2 = snakePos(tj + 0.02, damp);
          float yaw = (float)Math.toDegrees(-Math.atan2(p2[0] - p[0], 0.012 + Math.abs(p2[1] - p[1]) * 0.2));
          float x = (float)p[0];
          float y = (float)p[1];
-         float z = -4.6F - j * 0.18F;
-         float sc = j == 0 ? 0.8F : 0.6F - j * 0.025F;
+         float z = -4.6F - j * 0.14F;
+         float sc = j == 0 ? 0.8F : 0.72F - j * 0.05F;
          if (shot) {
             Random r = new Random(seed + j);
             x += (float)((r.nextDouble() - 0.5) * 5.0 * blast);
@@ -1164,9 +1164,6 @@ public final class FishGamble {
       if (t < rv && style != Style.TIKI && style != Style.SNIPE) {
          luck(g, f, sw, t, rv);
       }
-      if (t >= rv && t < rv + SLOT + 400L) {
-         miniSlot(g, f, sw, sh, t - rv);
-      }
       // kleine Kopfzeile während des Gambles
       if (t < rv + SLOT) {
          int a = (int)(255 * Math.min(1.0, t / 300.0));
@@ -1176,8 +1173,32 @@ public final class FishGamble {
       }
    }
 
-   /** Glücks-Sterne: drei leuchten nacheinander auf – so viele, wie der Drop wert ist (alle drei = Jackpot). */
+   /** Szenario je Kreatur: {Symbol, Farbe, Aufgabe DE, Aufgabe EN}. Alle drei Versuche müssen klappen = Haupt-Drop. */
+   private static String[] scenario() {
+      return switch (style) {
+         case STORM -> new String[]{"⚡", "§b", "3 Blitze müssen die Rute treffen", "3 bolts must strike the rod"};
+         case JAWS -> new String[]{"☢", "§a", "Jawbus muss 3× auftauchen", "Jawbus must surface 3 times"};
+         case REAPER -> new String[]{"☠", "§5", "3 Sensenhiebe müssen sitzen", "3 scythe swings must land"};
+         case SHARK -> new String[]{"▼", "§c", "Der Hai muss 3× zubeißen", "The shark must bite 3 times"};
+         case TIDE -> new String[]{"≈", "§3", "3 Wellen müssen brechen", "3 waves must break"};
+         case ICE -> new String[]{"❄", "§f", "3 Eisblöcke müssen zerspringen", "3 ice blocks must shatter"};
+         case METEOR -> new String[]{"☄", "§6", "3 Meteore müssen einschlagen", "3 meteors must hit"};
+         case GATOR -> new String[]{"▲", "§2", "Der Alligator muss 3× schnappen", "The gator must snap 3 times"};
+         case GEYSER -> new String[]{"♨", "§c", "3 Geysire müssen ausbrechen", "3 geysers must erupt"};
+         case SCUTTLE -> new String[]{"✶", "§6", "3 Panzer müssen knacken", "3 shells must crack"};
+         case PHANTOM -> new String[]{"☽", "§d", "Der Phantom muss 3× erscheinen", "The phantom must appear 3 times"};
+         case INK -> new String[]{"●", "§9", "3 Tintenstöße müssen treffen", "3 ink bursts must hit"};
+         case HYDRA -> new String[]{"✿", "§b", "Alle 3 Köpfe müssen fallen", "All 3 heads must fall"};
+         case DRAKE -> new String[]{"✦", "§c", "3 Feuerstöße müssen treffen", "3 fire blasts must hit"};
+         default -> new String[]{"✦", "§6", "3 Sterne müssen leuchten", "3 stars must light up"};
+      };
+   }
+
+   /** Drei Versuche nacheinander: Treffer leuchten, Nieten werden zum ✖. So viele Treffer, wie der Drop wert ist – alle drei nur beim Haupt-Drop. */
    private static void luck(GuiGraphicsExtractor g, Font f, int sw, long t, long rv) {
+      String[] sc = scenario();
+      String task = sc[1] + net.skynet.Fmt.tr(sc[2], sc[3]);
+      g.text(f, task, sw / 2 - f.width(task) / 2, 44, Theme.alpha(-1, (int)(255 * Math.min(1.0, t / 400.0))), true);
       for (int i = 0; i < 3; i++) {
          long at = (long)(rv * (0.42 + 0.17 * i));
          boolean on = t >= at;
@@ -1189,63 +1210,13 @@ public final class FishGamble {
                snd("block.note_block.bass", 0.6F, 0.8F);
             }
          }
-         String st = on ? (win ? "§6§l✦" : "§8§l✧") : "§7✧";
+         String st = on ? (win ? sc[1] + "§l" + sc[0] : "§4§l✖") : "§8" + sc[0];
          float pop = on ? (float)(1.0 + 0.6 * Math.max(0.0, 1.0 - (t - at) / 220.0)) : 1.0F;
          g.pose().pushMatrix();
          g.pose().translate(sw / 2.0F + (i - 1) * 16.0F, 30.0F);
          g.pose().scale(1.4F * pop, 1.4F * pop);
          g.text(f, st, -f.width(st) / 2, -4, -1, true);
          g.pose().popMatrix();
-      }
-   }
-
-   /** Mini-Slot: kleine Walze mit Original-Texturen, läuft aus und landet auf dem echten Drop. */
-   private static void miniSlot(GuiGraphicsExtractor g, Font f, int sw, int sh, long st) {
-      if (strip.length == 0) {
-         return;
-      }
-      double k = Math.min(1.0, st / (double)(SLOT - 350L));
-      double pos = (STRIP_WIN - 2) * (1.0 - Math.pow(1.0 - k, 4.0)) + 2.0;
-      int tick = (int)Math.floor(pos + 0.5);
-      if (tick != lastTick) {
-         lastTick = tick;
-         snd(tick == STRIP_WIN && k >= 1.0 ? "entity.player.levelup" : "block.note_block.hat", 1.0F + 0.02F * tick, 0.5F);
-      }
-      double fade = st > SLOT ? Math.max(0.0, 1.0 - (st - SLOT) / 400.0) : Math.min(1.0, st / 150.0);
-      int a = (int)(255 * fade);
-      int cell = 22;
-      int half = 2;
-      int w = cell * (half * 2 + 1) + 8;
-      int h = cell + 10;
-      int x0 = sw / 2 - w / 2;
-      int y0 = (int)(sh * 0.64);
-      int col = net.skynet.slayer.SkyItems.rankColor(FishSpin.rankOf(tier));
-      g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, Theme.alpha(k >= 1.0 ? col : 0xFF3A3A4A, a));
-      g.fill(x0, y0, x0 + w, y0 + h, Theme.alpha(0xF0101018, a));
-      int cx = sw / 2;
-      for (int i = 0; i < strip.length; i++) {
-         double d = i - pos;
-         if (Math.abs(d) > half + 0.5) {
-            continue;
-         }
-         int ix = (int)Math.round(cx + d * cell) - 8;
-         g.pose().pushMatrix();
-         g.pose().translate(ix, y0 + 5 + (cell - 16) / 2.0F);
-         g.item(strip[i], 0, 0);
-         g.pose().popMatrix();
-         if (Math.abs(d) > half - 0.5) {
-            // Ränder abdunkeln statt hart abschneiden
-            g.fill(ix - 2, y0 + 2, ix + 18, y0 + h - 2, Theme.alpha(0xFF101018, (int)(a * Math.min(1.0, (Math.abs(d) - half + 0.5) * 1.2))));
-         }
-      }
-      int fc = Theme.alpha(k >= 1.0 ? col : 0xFFFFD700, a);
-      g.fill(cx - 12, y0 + 2, cx + 12, y0 + 3, fc);
-      g.fill(cx - 12, y0 + h - 3, cx + 12, y0 + h - 2, fc);
-      g.fill(cx - 12, y0 + 2, cx - 11, y0 + h - 2, fc);
-      g.fill(cx + 11, y0 + 2, cx + 12, y0 + h - 2, fc);
-      if (k >= 1.0) {
-         String n = net.skynet.common.DropLog.color(tier) + "§l" + item;
-         g.text(f, n, cx - f.width(n) / 2, y0 + h + 4, Theme.alpha(-1, a), true);
       }
    }
 
@@ -1276,7 +1247,7 @@ public final class FishGamble {
          String s = lock ? "§c§lLOCKED" : "§7tracking…";
          g.text(f, s, cx - f.width(s) / 2, cy + 22, Theme.alpha(-1, a), true);
          int hits = 0;
-         for (int j = 8; j >= 0; j--) {
+         for (int j = 7; j >= 0; j--) {
             long ha = hitAt(j);
             if (ha >= 0L && t >= ha) {
                hits++;
@@ -1287,7 +1258,7 @@ public final class FishGamble {
          }
          if (hits > 0) {
             boolean head = level >= 3 && t >= hitAt(0);
-            String hs = head ? "§c§lHEADSHOT!" : "§e§l" + Math.min(hits, 8) + "/8 §7Teile";
+            String hs = head ? "§c§lHEADSHOT!" : "§e§l" + Math.min(hits, 7) + "/7 §7Teile";
             g.text(f, hs, cx - f.width(hs) / 2, cy - 30, Theme.alpha(-1, a), true);
          }
       }
@@ -1414,10 +1385,10 @@ public final class FishGamble {
             if (at(t, SCOPE_AT, 1)) {
                snd("item.spyglass.use", 1.0F, 1.0F);
             }
-            for (int j = 8; j >= 0; j--) {
+            for (int j = 7; j >= 0; j--) {
                long ha = hitAt(j);
-               if (ha >= 0L && at(t, ha, 54 + (8 - j))) {
-                  snd("item.crossbow.shoot", 0.8F + 0.05F * (8 - j), 0.7F);
+               if (ha >= 0L && at(t, ha, 54 + (7 - j))) {
+                  snd("item.crossbow.shoot", 0.8F + 0.05F * (7 - j), 0.7F);
                   snd(j == 0 ? "entity.firework_rocket.large_blast" : "entity.arrow.hit_player", j == 0 ? 0.8F : 1.2F, 0.8F);
                }
             }

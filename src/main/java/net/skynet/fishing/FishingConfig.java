@@ -49,6 +49,8 @@ public final class FishingConfig {
       public boolean slot = true;
       /** Ab dieser Seltenheit gibt es die Slot-Animation (0 Common … 5 Mythic) */
       public int slotMinRarity = 3;
+      /** Jackpot der Szene: true = wertvollster Drop der Kreatur, false = seltenster */
+      public boolean jackpotValue = false;
       /** Großer Titel bei seltenen Fängen */
       public boolean rareAlert = true;
       public int alertMinRarity = 4;
