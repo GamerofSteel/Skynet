@@ -876,7 +876,7 @@ public class SlayerScreen extends Screen {
                   sy,
                   sw - 10,
                   Theme.tr("↳ Mystery-Spin (?)", "↳ Mystery spin (?)"),
-                  Theme.tr("„?“ als Köder neben dem Gewinn – gewonnen wird das echte Item", "\"?\" as bait around the win – you always win the real item"),
+                  Theme.tr("„?“-Felder bei jedem Spin; seltene Drops (RNGesus/Golden) sind selbst ein „?“", "\"?\" fields on every spin; rare drops (RNGesus/golden) are a \"?\" themselves"),
                   Config.D.mystery,
                   true,
                   mx,

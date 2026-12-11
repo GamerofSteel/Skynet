@@ -509,14 +509,15 @@ public abstract class SpinScreen extends Screen implements Cinematic {
    private void checkMystery() {
       if (!this.mysteryChecked) {
          this.mysteryChecked = true;
-         // „?“ nur bei PRAY TO RNGESUS (4) und GOLDEN DROP (5) – auch wenn ein Party-Sync etwas anderes schickt
-         if (this.mystery() && this.drop.rank() >= 4) {
-            this.mysteryOn = true;
-            this.glow = 3;
+         // Modus an → „?“-Felder bei JEDEM Roll (sonst verrät ihr Fehlen, dass nichts Seltenes kommt).
+         if (this.mystery()) {
             SpinScreen.Card q = new SpinScreen.Card("?", "???", -1);
             if (this.mysteryOnlyWin()) {
+               this.mysteryOn = true;
+               this.glow = 3;
                this.setWin(q);
             } else {
+               SpinScreen.Card c40 = this.cards[40], cw = this.wheel[this.wheelWin], cp = this.slots[this.plinkoWin];
                for (int i = 0; i < 50; i++) {
                   if (tease(this.cards[i], Math.abs(i - 40) == 1)) {
                      this.cards[i] = q;
@@ -535,9 +536,19 @@ public abstract class SpinScreen extends Screen implements Cinematic {
                   }
                }
 
-               // ? nur als Köder drumherum – gewonnen wird immer das echte Item (nie „?“).
-               this.mysteryOn = false;
-               this.glow = Math.max(0, Math.min(3, this.drop.rank() - 1));
+               // Gewinn-Felder: ein „?“-Drop (RNGesus/Golden) wird selbst zum „?“ (Auflösung danach),
+               // alles andere bleibt das echte Item.
+               if (this.drop.rank() >= 4) {
+                  this.mysteryOn = true;
+                  this.glow = 3;
+                  this.setWin(q);
+               } else {
+                  this.cards[40] = c40;
+                  this.wheel[this.wheelWin] = cw;
+                  this.slots[this.plinkoWin] = cp;
+                  this.mysteryOn = false;
+                  this.glow = Math.max(0, Math.min(3, this.drop.rank() - 1));
+               }
             }
          }
       }

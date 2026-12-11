@@ -71,7 +71,7 @@ public final class ChestVeil implements ClientModInitializer {
             return;
         }
         g.nextStratum();
-        g.fill(0, 0, cs.width, cs.height, 0xF2101018);
+        g.fill(0, 0, cs.width, cs.height, 0xFF0A0A0E); // voll deckend, sonst schimmert das Item durch
         String t = "Rolling...";
         g.text(mc.font, t, cs.width / 2 - t.length() * 3, cs.height / 2 - 4, 0xFFFFD45A, true);
     }
