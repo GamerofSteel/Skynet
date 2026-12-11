@@ -73,6 +73,27 @@ public final class Fishing {
       }
    }
 
+   /** Gruppen der letzten 30 Fänge: daraus ergibt sich, was du gerade huntest (z. B. Hai-Event + normales Wasser parallel). */
+   static final java.util.ArrayDeque<String> RECENT = new java.util.ArrayDeque<>();
+
+   /** Aktuell gefischte Gegenden, häufigste zuerst (mind. 3 der letzten 30 Fänge, sonst die letzte). */
+   static List<String> huntGroups() {
+      Map<String, Integer> cnt = new java.util.LinkedHashMap<>();
+      for (String g : RECENT) {
+         cnt.merge(g, 1, Integer::sum);
+      }
+      List<String> out = new ArrayList<>();
+      cnt.entrySet().stream().sorted((a, b) -> b.getValue() - a.getValue()).forEach(e -> {
+         if (e.getValue() >= 3 || e.getKey().equals(group)) {
+            out.add(e.getKey());
+         }
+      });
+      if (out.isEmpty() && group != null) {
+         out.add(group);
+      }
+      return out;
+   }
+
    static void caught(SeaCreature c, int n) {
       long now = System.currentTimeMillis();
       if (lastCatch == 0L || now - lastCatch > 300_000L) {
@@ -81,15 +102,21 @@ public final class Fishing {
       lastCatch = now;
       last = c;
       group = c.group();
+      for (int i = 0; i < n; i++) {
+         RECENT.addLast(group);
+         if (RECENT.size() > 30) {
+            RECENT.removeFirst();
+         }
+      }
       SESSION.merge(c.name(), (long)n, Long::sum);
       sessionTotal += n;
       FishingConfig.Data d = FishingConfig.D;
       d.total += n;
       d.caught.merge(c.name(), (long)n, Long::sum);
       long since = d.since.getOrDefault(c.name(), 0L);
-      // „seit“-Zähler: alle anderen Sea Creatures derselben Gegend +n, dieser auf 0
+      // „seit“-Zähler: jeder Fang zählt für ALLE anderen Sea Creatures (auch andere Gegenden), dieser auf 0
       for (SeaCreature o : SeaCreature.ALL) {
-         if (o.group().equals(c.group()) && o != c) {
+         if (o != c) {
             d.since.merge(o.name(), (long)n, Long::sum);
          }
       }
@@ -183,7 +210,8 @@ public final class Fishing {
    static List<String> lines(boolean preview) {
       List<String> l = new ArrayList<>();
       boolean idle = idle();
-      l.add("§3§l≈ Fishing" + (idle ? " §8(paused)" : " §a●") + " §7" + group);
+      List<String> hunt = huntGroups();
+      l.add("§3§l≈ Fishing" + (idle ? " §8(paused)" : " §a●") + " §7" + String.join(" + ", hunt));
       l.add("§7Catches/h §b" + ItemSession.num(perHour(sessionTotal)) + "  §7Session §f" + sessionTotal + " §7· §f" + ItemSession.time(activeMs));
       if (FishingConfig.D.showBobber && castAt > 0L) {
          long s = (System.currentTimeMillis() - castAt) / 1000L;
@@ -195,7 +223,7 @@ public final class Fishing {
       // „Fänge seit“: seltene Sea Creatures der aktuellen Gegend
       List<String> since = new ArrayList<>();
       for (SeaCreature c : SeaCreature.ALL) {
-         if (FishingConfig.D.showSince && c.group().equals(group) && c.rarity() >= FishingConfig.D.sinceMinRarity) {
+         if (FishingConfig.D.showSince && hunt.contains(c.group()) && c.rarity() >= FishingConfig.D.sinceMinRarity) {
             since.add(c.colored() + " §7" + FishingConfig.D.since.getOrDefault(c.name(), 0L));
          }
       }

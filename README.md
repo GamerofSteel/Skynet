@@ -7,11 +7,11 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.93-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.94-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fishing and more in one jar.
 
-[![Download](https://img.shields.io/badge/Download-SkyNet--5.0.93.jar-5865F2?style=for-the-badge&logo=github)](https://github.com/GamerofSteel/Skynet/raw/main/download/SkyNet-5.0.93.jar)
+[![Download](https://img.shields.io/github/v/release/GamerofSteel/Skynet?style=for-the-badge&label=Download&color=5865F2&logo=github)](https://github.com/GamerofSteel/Skynet/releases/latest)
 
 </div>
 

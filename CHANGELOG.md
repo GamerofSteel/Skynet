@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.94
+- Fishing gambling: spin over the creature's drops before the 3D reveal
+- Catches-since counts every catch for every creature; tracker shows all areas you fish at once
+- Download now via GitHub Releases
+
 ## 5.0.93
 - All item textures now come straight from the Hypixel SkyBlock Resource Pack, bundled in the jar (1560 items), so they are always correct, even off Hypixel
 - Head-type drops (Warden Heart, Sinful Dice, Tiki Mask and more) use their original skins

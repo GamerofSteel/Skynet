@@ -118,10 +118,30 @@ public final class FishGamble {
       }
       boolean big = isBig(dropTier);
       if (c != null && c.rarity() >= d.slotMinRarity && (big || dropTier.contains("RARE") || creatureFor(dropItem) != null)) {
-         start(c, dropItem, dropTier);
+         gamble(c, dropItem, dropTier);
       } else if (big) {
-         start(null, dropItem, dropTier);
+         gamble(null, dropItem, dropTier);
       }
+   }
+
+   /** Erst der Spin (echtes Gambling), dann die 3D-Szene als Reveal. Ist gerade ein Menü offen, direkt die Szene. */
+   static void gamble(SeaCreature c, String drop, String t) {
+      Minecraft mc = Minecraft.getInstance();
+      mc.execute(() -> {
+         if (mc.gui.screen() == null) {
+            mc.gui.setScreen(new FishSpin(c, drop, t));
+         } else {
+            start(c, drop, t);
+         }
+      });
+   }
+
+   static String[][] itemToCreature() {
+      return ITEM_TO_CREATURE;
+   }
+
+   static String[] filler() {
+      return FILLER;
    }
 
    static boolean isBig(String t) {
@@ -176,7 +196,7 @@ public final class FishGamble {
    /** Test-Animation für eine Sea Creature (Beispiel-Drop). */
    public static void test(SeaCreature c) {
       String drop = c == null ? "Enchanted Book" : SAMPLE.getOrDefault(c.name(), c.name() + " Trophy");
-      start(c, drop, c != null && c.rarity() >= 5 ? "CRAZY RARE DROP" : "VERY RARE DROP");
+      gamble(c, drop, c != null && c.rarity() >= 5 ? "CRAZY RARE DROP" : "VERY RARE DROP");
    }
 
    /** Creatures mit eigener Animation (für Test-Buttons). */
