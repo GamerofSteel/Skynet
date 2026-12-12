@@ -732,7 +732,7 @@ public final class FishGamble {
       J_GRASS = blk("short_grass"), J_LFERN_T = blk("large_fern_top"), J_LFERN_B = blk("large_fern_bottom"), J_FLOOR = blk("grass_block_top"),
       J_COCOA = blk("cocoa_stage2"), J_ROCK = blk("mossy_cobblestone"), J_MOSS = blk("moss_block"), J_ORCHID = blk("blue_orchid"),
       J_POPPY = blk("poppy"), J_BUSH = blk("azalea_leaves");
-   private static final int FOLIAGE = 0x2E9E12, GRASS = 0x5BA032;
+   private static final int FOLIAGE = 0x2E8A16, GRASS = 0x52902F;
 
    /** 16×16-Textur skaliert zeichnen, Farbe = Tönung (ARGB). */
    private static void tex(GuiGraphicsExtractor g, Identifier id, float x, float y, float w, float h, int argb) {
@@ -766,7 +766,7 @@ public final class FishGamble {
       float amp = sh * 0.06F;
 
       // --- Himmel durchs Blätterdach + ferne Hügel-Silhouetten
-      g.fillGradient(0, 0, sw, (int)floorTop, tint(0x7FB86A, A), tint(0x2F5E2A, A));
+      g.fillGradient(0, 0, sw, (int)floorTop, tint(0xB9CF8E, A), tint(0x4C7444, A)); // warmes Licht oben, satter zum Boden
       for (long k = (long)Math.floor(scroll * 0.12 / 60.0) - 1; k <= (long)((scroll * 0.12 + sw) / 60.0) + 1; k++) {
          Random r = boaRnd(0, k);
          float x = (float)(k * 60 - scroll * 0.12);
@@ -792,8 +792,7 @@ public final class FishGamble {
          long k0 = (long)Math.floor(scroll / ft) - 1;
          for (long k = k0; k <= (long)((scroll + sw) / ft) + 1; k++) {
             float x = (float)(k * ft - scroll);
-            boolean moss = boaRnd(5, k * 31 + (long)(y / ft)).nextInt(7) == 0;
-            tex(g, moss ? J_MOSS : J_FLOOR, x, y, ft + 1, ft + 1, tint(moss ? 0xFFFFFF : GRASS, A));
+            tex(g, J_FLOOR, x, y, ft + 1, ft + 1, tint(0x4A8030, A));
          }
       }
       g.fillGradient(0, (int)floorTop, sw, (int)(floorTop + sh * 0.14F), tint(0x0A1A08, A * 170 / 255), tint(0x0A1A08, 0));
@@ -831,7 +830,9 @@ public final class FishGamble {
          float taper = 1.0F - 0.6F * i / (n - 1.0F);
          c[i] = new float[]{x, boaPathY(scroll + x, midY, amp, lam) - bodyR * taper * 0.7F, bodyR * taper, 1 + i / (BOA_SEG * BOA_SUB)};
       }
-      for (int pass = 0; pass < 4; pass++) {
+      // Farben aus der Hypixel-Kopftextur, gedeckt: Rücken dunkel-oliv, Bauch als durchgehendes Band (eigener Pass,
+      // sonst entstehen Halbmonde), Teile durch dunklere Ringe zählbar.
+      for (int pass = 0; pass < 5; pass++) {
          for (int i = n - 1; i >= 0; i--) {
             int u = (int)c[i][3];
             long ha = hitAt(u);
@@ -842,24 +843,23 @@ public final class FishGamble {
             switch (pass) {
                case 0 -> {
                   boaDisc(g, x + r * 0.2F, y + r * 0.85F, r * 0.95F, tint(0x000000, A / 4)); // Schatten
-                  boaDisc(g, x, y, r + 1.4F, tint(0x0E2208, A));
+                  boaDisc(g, x, y, r + 1.4F, tint(0x13260A, A));
                }
                case 1 -> {
-                  int col = u % 2 == 0 ? 0x4E7A1B : 0x41691A; // Farben aus der Hypixel-Kopftextur
-                  boaDisc(g, x, y, r, tint(i % (BOA_SEG * BOA_SUB) == 0 ? mul(col, 0.72F) : col, A));
-                  boaDisc(g, x, y + r * 0.42F, r * 0.58F, tint(0xA6BE26, A)); // gelbgrüner Bauch
+                  int col = u % 2 == 0 ? 0x446E19 : 0x3A6115;
+                  boaDisc(g, x, y, r, tint(i % (BOA_SEG * BOA_SUB) == 0 ? mul(col, 0.8F) : col, A));
                }
-               case 2 -> {
+               case 2 -> boaDisc(g, x, y + r * 0.48F, r * 0.46F, tint(0x7D8E2C, A)); // Bauch
+               case 3 -> {
                   if (i % 4 == 1) {
-                     boaDisc(g, x, y - r * 0.15F, r * 0.5F, tint(0x2B4E10, A)); // dunkle Sattelflecken
-                     boaDisc(g, x, y - r * 0.15F, r * 0.28F, tint(0x7A8E1E, A));
+                     boaDisc(g, x, y - r * 0.2F, r * 0.42F, tint(0x24400D, A)); // Sattelflecken
+                     boaDisc(g, x, y - r * 0.2F, r * 0.2F, tint(0x5A6C1C, A));
                   }
                }
-               default -> boaDisc(g, x - r * 0.1F, y - r * 0.45F, r * 0.32F, tint(0xB6CF2A, A * 2 / 5)); // Glanz
+               default -> boaDisc(g, x - r * 0.1F, y - r * 0.52F, r * 0.2F, tint(0x8FAA3A, A * 3 / 10)); // Glanz
             }
          }
-      }
-      // Kopf im Profil mit Auge
+      }      // Kopf im Profil mit Auge
       long hh = hitAt(0);
       float hy = boaPathY(scroll + hx, midY, amp, lam) - headR * 0.7F;
       float slope = (boaPathY(scroll + hx + 2.0, midY, amp, lam) - boaPathY(scroll + hx - 2.0, midY, amp, lam)) / 4.0F;
@@ -1058,7 +1058,7 @@ public final class FishGamble {
             // Kakao
             if (r.nextBoolean()) {
                float cy = floorTop - T * (2.0F + r.nextFloat() * 2.5F);
-               tex(g, J_COCOA, x + wTiles * T - T * 0.1F, cy, T * 0.8F, T * 0.8F, tint(0xFFFFFF, A));
+               tex(g, J_COCOA, x + wTiles * T - T * 0.05F, cy, T * 0.5F, T * 0.5F, tint(0xFFFFFF, A));
             }
             // Lianen
             int vines = 1 + r.nextInt(3);
@@ -1537,8 +1537,8 @@ public final class FishGamble {
       // kleine Kopfzeile während des Gambles
       if (t < rv + SLOT) {
          int a = (int)(255 * Math.min(1.0, t / 300.0));
-         String head = (creature != null ? SeaCreature.COLOR[creature.rarity()] + "§l" + creature.name().toUpperCase(Locale.ROOT) : "§3§lFISHING DROP")
-            + " §8· " + net.skynet.common.DropLog.color(tier) + tier;
+         // nur die Kreatur – der Drop-Tier würde das Ergebnis vorab verraten
+         String head = creature != null ? SeaCreature.COLOR[creature.rarity()] + "§l" + creature.name().toUpperCase(Locale.ROOT) : "§3§lFISHING DROP";
          g.text(f, head, sw / 2 - f.width(head) / 2, 12, Theme.alpha(-1, a), true);
       }
    }
