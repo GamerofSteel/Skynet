@@ -492,11 +492,7 @@ public final class ItemTex {
    public void draw(GuiGraphicsExtractor g, String id, String name, int x, int y, int size, int color) {
       ItemStack pk = SbItems.pack(name, id);
       if (pk != null) {
-         g.pose().pushMatrix();
-         g.pose().translate(x, y);
-         g.pose().scale(size / 16.0F, size / 16.0F);
-         g.item(pk, 0, 0);
-         g.pose().popMatrix();
+         fitItem(g, pk, x, y, size);
          return;
       }
       if (name == null || !this.local.draw(g, name, x, y, size)) {
@@ -517,14 +513,42 @@ public final class ItemTex {
          }
 
          if (st != null) {
-            g.pose().pushMatrix();
-            g.pose().translate(x, y);
-            g.pose().scale(size / 16.0F, size / 16.0F);
-            g.item(st, 0, 0);
-            g.pose().popMatrix();
+            fitItem(g, st, x, y, size);
          } else {
             WebIcons.draw(g, id, x, y, size, color);
          }
+      }
+   }
+
+   private static final java.util.Map<ItemStack, Float> FIT = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+   /**
+    * Item so zeichnen, dass sein sichtbares Modell die Fläche gleich ausfüllt: Köpfe und 3D-Pack-Modelle sind im
+    * GUI sonst viel kleiner als flache Items. Maß = Modell-Umriss in GUI-Ansicht (1.0 = ganzer Slot).
+    */
+   public static void fitItem(GuiGraphicsExtractor g, ItemStack st, int x, int y, int size) {
+      float k = FIT.computeIfAbsent(st, ItemTex::measure);
+      g.pose().pushMatrix();
+      g.pose().translate(x + size / 2.0F, y + size / 2.0F);
+      g.pose().scale(size / 16.0F * k, size / 16.0F * k);
+      g.pose().translate(-8.0F, -8.0F);
+      g.item(st, 0, 0);
+      g.pose().popMatrix();
+   }
+
+   private static float measure(ItemStack st) {
+      try {
+         Minecraft mc = Minecraft.getInstance();
+         net.minecraft.client.renderer.item.ItemStackRenderState rs = new net.minecraft.client.renderer.item.ItemStackRenderState();
+         mc.getItemModelResolver().updateForTopItem(rs, st, net.minecraft.world.item.ItemDisplayContext.GUI, mc.level, mc.player, 0);
+         net.minecraft.world.phys.AABB b = rs.getModelBoundingBox();
+         double m = Math.max(b.getXsize(), b.getYsize());
+         if (!(m > 0.05) || Double.isInfinite(m)) {
+            return 1.0F;
+         }
+         return (float)Math.max(0.8, Math.min(2.6, 1.0 / m));
+      } catch (Throwable e) {
+         return 1.0F;
       }
    }
 }

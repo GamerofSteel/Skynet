@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.106
+- Item icons (spin wheel and everywhere ItemTex draws): 3D item models such as heads are now measured (model bounds in GUI view) and scaled so every item fills its box equally
+- Titanoboa sniper scope: the boa is now one continuous, tapering body (3 overlapping scale pieces per hit segment) that slithers in an S-wave diagonally across the scope
+
 ## 5.0.105
 - Spin wheel (and all spin views): item icons now all appear the same size - transparent borders of web/local icon images are trimmed and every icon gets the same margin; the mystery "?" matches the item size
 - Titanoboa sniper scope: the snake now lies diagonally across the scope (head top left, tail bottom right) so you can count how many segments get shot

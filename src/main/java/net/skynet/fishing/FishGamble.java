@@ -730,31 +730,42 @@ public final class FishGamble {
       double damp = t < SHOT - 900L ? 1.0 : Math.max(0.25, 1.0 - ease((t - (SHOT - 900.0)) / 800.0));
       // Schräg im Visier: Kopf oben links, Schwanz unten rechts, Teile nebeneinander statt hintereinander –
       // so sieht man, wie viele Teile abgeschossen werden. Der ganze Körper treibt leicht, jedes Teil wellt quer.
-      double[] base = snakePos(ts, damp * 0.35);
-      final double dx = 0.862, dy = -0.507, step = 0.5;
-      for (int j = 7; j >= 0; j--) {
+      // Durchgehender Körper: je Trefferteil PER überlappende Schuppen-Stücke entlang einer S-Welle, zum Schwanz dünner.
+      double[] base = snakePos(ts, damp * 0.3);
+      final double dx = 0.862, dy = -0.507, gap = 0.13, kw = 2.4;
+      final int per = 3, n = 8 * per;
+      final double len = (n - 1) * gap;
+      for (int i = n - 1; i >= 0; i--) {
+         int j = i / per;
          long ha = hitAt(j);
          boolean shot = ha >= 0L && t >= ha;
          double blast = shot ? (t - ha) / 600.0 : 0.0;
          if (blast >= 1.0) {
             continue;
          }
-         double u = j - 3.5;
-         double wave = Math.sin(ts * 4.0 - j * 0.9) * 0.22 * damp;
-         double wave2 = Math.sin(ts * 4.0 - j * 0.9 + 0.3) * 0.22 * damp;
-         float yaw = (float)Math.toDegrees(Math.atan2(wave2 - wave, 0.1)) * 0.6F;
-         float x = (float)(base[0] + u * step * dx - wave * dy);
-         float y = (float)(base[1] + u * step * dy + wave * dx);
-         float z = -4.6F - j * 0.05F;
-         float sc = j == 0 ? 0.8F : 0.66F - j * 0.025F;
+         double sa = i * gap;
+         double ph = ts * 5.0 - sa * kw;
+         double amp = 0.26 * damp * (0.35 + 0.65 * Math.min(1.0, sa / 0.8));
+         double off = Math.sin(ph) * amp;
+         double dOff = -kw * Math.cos(ph) * amp;
+         double tx = dx - dy * dOff;
+         double ty = dy + dx * dOff;
+         float roll = (float)Math.toDegrees(Math.atan2(ty, tx));
+         float yaw = i == 0 ? 30.0F : 0.0F;
+         double u = sa - len / 2.0;
+         float x = (float)(base[0] + u * dx - off * dy);
+         float y = (float)(base[1] + u * dy + off * dx);
+         float z = -4.6F - i * 0.01F;
+         float sc = i == 0 ? 0.78F : (float)(0.56 - 0.24 * i / (n - 1.0));
          if (shot) {
-            Random r = new Random(seed + j);
+            Random r = new Random(seed + i);
             x += (float)((r.nextDouble() - 0.5) * 5.0 * blast);
             y += (float)((r.nextDouble() - 0.3) * 4.0 * blast - 3.0 * blast * blast);
             yaw += (float)(720.0 * blast * (r.nextBoolean() ? 1 : -1));
             sc *= (float)Math.max(0.0, 1.0 - blast);
          }
-         out.add(new Pop3D.Actor(j == 0 ? head : body, x, y, z, yaw, 0.0F, 0.0F, sc));
+         // Pop3D dreht erst um Y+180° (Modell schaut zur Kamera) → Bildschirm-Drehung kehrt das Vorzeichen um
+         out.add(new Pop3D.Actor(i == 0 ? head : body, x, y, z, yaw, 0.0F, -roll, sc));
       }
    }
 
