@@ -701,7 +701,8 @@ public final class FishGamble {
       double r = 4.2 + Math.sin(ts * 2.3) * 0.6;
       Vec3 p = rel(Math.cos(a) * r + 1.5, Math.sin(a) * r, 0.0);
       double g = surface(lv, p.x, p.z);
-      return new Vec3(p.x, g - 0.35 + Math.max(0.0, Math.sin(ts * 5.0)) * 0.9, p.z);
+      // liegt auf den Blöcken (kein Springen durch die Luft)
+      return new Vec3(p.x, g, p.z);
    }
 
    private static double[] snakePos(double ts, double damp) {
@@ -713,16 +714,21 @@ public final class FishGamble {
       // Körper einheitlich: Schuppen-Block statt lauter Köpfe
       ItemStack body = custom("boa_segment");
       if (t < SCOPE_AT) {
+         // Durchgehender Körper aus Schuppen-Stücken, die dem Kopf auf seiner Bahn folgen und auf den Blöcken liegen
          double ts = t / 1000.0;
-         for (int j = 7; j >= 0; j--) {
-            double tj = ts - j * 0.07;
+         final int n = 24;
+         for (int i = n - 1; i >= 0; i--) {
+            double tj = ts - i * 0.036;
             if (tj < 0.0) {
                continue;
             }
             Vec3 p = boaWorld(lv, tj);
             Vec3 q = boaWorld(lv, tj + 0.03);
             float yaw = (float)Math.toDegrees(Math.atan2(-(q.x - p.x), q.z - p.z));
-            out.add(Pop3D.Actor.at(j == 0 ? head : body, p, yaw, 0.0F, 0.0F, j == 0 ? 1.5F : 1.35F - j * 0.08F));
+            float sc = i == 0 ? 1.1F : (float)(0.78 - 0.36 * i / (n - 1.0));
+            // Modell-Würfel ist 8/16 Block hoch → halbe Höhe über die Oberfläche, damit er aufliegt
+            Vec3 at = new Vec3(p.x, p.y + 0.25 * sc, p.z);
+            out.add(Pop3D.Actor.at(i == 0 ? head : body, at, yaw, 0.0F, 0.0F, sc));
          }
          return;
       }
@@ -1390,10 +1396,10 @@ public final class FishGamble {
          }
          case SNIPE -> {
             if (t < SCOPE_AT) {
-               // Boa gräbt sich durch die Blöcke: wo der Kopf im Boden steckt, fliegen Blockteile
+               // Boa schlängelt über die Blöcke: am Kopf fliegen ein paar Blockteile
                Vec3 h = boaWorld(lv, t / 1000.0);
                if (h.y < surface(lv, h.x, h.z) + 0.2) {
-                  dig(lv, h, 3);
+                  dig(lv, h, 1);
                   digSound(lv, h);
                }
             }

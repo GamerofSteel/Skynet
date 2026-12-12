@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.107
+- Titanoboa: body pieces use a new uniform scale texture and block-shaped segment (no more head-looking segments)
+- Titanoboa digging phase: a continuous tapering body that follows the head and rests on the actual blocks (no more jumping through the air)
+
 ## 5.0.106
 - Item icons (spin wheel and everywhere ItemTex draws): 3D item models such as heads are now measured (model bounds in GUI view) and scaled so every item fills its box equally
 - Titanoboa sniper scope: the boa is now one continuous, tapering body (3 overlapping scale pieces per hit segment) that slithers in an S-wave diagonally across the scope
