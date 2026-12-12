@@ -153,15 +153,50 @@ public final class WebIcons {
       }
    }
 
+   /**
+    * Durchsichtigen Rand wegschneiden und quadratisch mit festem Rand (1/16 je Seite, wie Vanilla-Items im Slot)
+    * neu setzen: Bilder mit viel Leerraum wirken sonst kleiner als andere (z. B. im Wheel).
+    */
+   public static BufferedImage trim(BufferedImage src) {
+      int w = src.getWidth(), h = src.getHeight();
+      int x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (int y = 0; y < h; y++) {
+         for (int x = 0; x < w; x++) {
+            if ((src.getRGB(x, y) >>> 24) > 16) {
+               if (x < x0) x0 = x;
+               if (x > x1) x1 = x;
+               if (y < y0) y0 = y;
+               if (y > y1) y1 = y;
+            }
+         }
+      }
+      if (x1 < 0) {
+         return src;
+      }
+      int bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      int side = Math.max(1, (int)Math.ceil(Math.max(bw, bh) * 16.0 / 14.0));
+      if (side >= w && side >= h && w == h && bw >= w - 2 && bh >= h - 2) {
+         return src;
+      }
+      BufferedImage out = new BufferedImage(side, side, 2);
+      Graphics2D g = out.createGraphics();
+      g.drawImage(src, (side - bw) / 2, (side - bh) / 2, (side - bw) / 2 + bw, (side - bh) / 2 + bh, x0, y0, x1 + 1, y1 + 1, null);
+      g.dispose();
+      return out;
+   }
+
    private static byte[] toPng(byte[] b) throws IOException {
       BufferedImage src = ImageIO.read(new ByteArrayInputStream(b));
       if (src == null) {
          throw new IOException("unknown image format");
       }
 
+      BufferedImage tr = trim(src);
+      boolean trimmed = tr != src;
+      src = tr;
       double sc = Math.min(1.0, 64.0 / Math.max(src.getWidth(), src.getHeight()));
       boolean png = b.length > 8 && (b[0] & 255) == 137 && b[1] == 80 && b[2] == 78 && b[3] == 71;
-      if (png && sc >= 1.0) {
+      if (png && sc >= 1.0 && !trimmed) {
          return b;
       }
 

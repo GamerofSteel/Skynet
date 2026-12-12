@@ -94,7 +94,7 @@ public final class LocalIcons {
             }
 
             try {
-               NativeImage img = NativeImage.read(bundled != null ? bundled : shrink(Files.readAllBytes(p)));
+               NativeImage img = NativeImage.read(shrink(bundled != null ? bundled : Files.readAllBytes(p)));
                Identifier id = Identifier.fromNamespaceAndPath("skynet", this.part + "_local/" + k);
                Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "skynet " + this.part + " local " + k, img));
                t = new LocalIcons.Tex(id, img.getWidth(), img.getHeight());
@@ -118,6 +118,7 @@ public final class LocalIcons {
          throw new IOException("unknown image format");
       }
 
+      src = WebIcons.trim(src);
       double sc = Math.min(1.0, 64.0 / Math.max(src.getWidth(), src.getHeight()));
       int w = Math.max(1, (int)Math.round(src.getWidth() * sc));
       int h = Math.max(1, (int)Math.round(src.getHeight() * sc));
