@@ -845,17 +845,17 @@ public final class FishGamble {
                   boaDisc(g, x, y, r + 1.4F, tint(0x0E2208, A));
                }
                case 1 -> {
-                  int col = u % 2 == 0 ? 0x4F8A22 : 0x447C1C;
+                  int col = u % 2 == 0 ? 0x4E7A1B : 0x41691A; // Farben aus der Hypixel-Kopftextur
                   boaDisc(g, x, y, r, tint(i % (BOA_SEG * BOA_SUB) == 0 ? mul(col, 0.72F) : col, A));
-                  boaDisc(g, x, y + r * 0.42F, r * 0.58F, tint(0xB4BE6A, A)); // heller Bauch
+                  boaDisc(g, x, y + r * 0.42F, r * 0.58F, tint(0xA6BE26, A)); // gelbgrüner Bauch
                }
                case 2 -> {
                   if (i % 4 == 1) {
-                     boaDisc(g, x, y - r * 0.15F, r * 0.5F, tint(0x1E3A0E, A)); // dunkle Sattelflecken
-                     boaDisc(g, x, y - r * 0.15F, r * 0.28F, tint(0x6A6A22, A));
+                     boaDisc(g, x, y - r * 0.15F, r * 0.5F, tint(0x2B4E10, A)); // dunkle Sattelflecken
+                     boaDisc(g, x, y - r * 0.15F, r * 0.28F, tint(0x7A8E1E, A));
                   }
                }
-               default -> boaDisc(g, x - r * 0.1F, y - r * 0.45F, r * 0.32F, tint(0xC8E07A, A * 2 / 5)); // Glanz
+               default -> boaDisc(g, x - r * 0.1F, y - r * 0.45F, r * 0.32F, tint(0xB6CF2A, A * 2 / 5)); // Glanz
             }
          }
       }
@@ -908,17 +908,15 @@ public final class FishGamble {
          }
       }
 
-      // --- Vordergrund: große Farne (schneller, dunkel, unscharf wirkend)
-      for (long k = (long)Math.floor(scroll * 1.6 / 90.0) - 1; k <= (long)((scroll * 1.6 + sw) / 90.0) + 1; k++) {
+      // --- Vordergrund: Farne nur am unteren Rand (schneller), verdecken die Boa nicht
+      for (long k = (long)Math.floor(scroll * 1.6 / 110.0) - 1; k <= (long)((scroll * 1.6 + sw) / 110.0) + 1; k++) {
          Random r = boaRnd(6, k);
          if (r.nextInt(3) != 0) {
             continue;
          }
-         float s = sh * (0.22F + r.nextFloat() * 0.12F);
-         float x = (float)(k * 90 - scroll * 1.6) + r.nextInt(40);
-         int col = mul(FOLIAGE, 0.45F + r.nextFloat() * 0.15F);
-         tex(g, J_LFERN_B, x, sh - s * 0.55F, s, s, tint(col, A));
-         tex(g, J_LFERN_T, x, sh - s * 1.5F, s, s, tint(col, A));
+         float s = sh * (0.13F + r.nextFloat() * 0.06F);
+         float x = (float)(k * 110 - scroll * 1.6) + r.nextInt(40);
+         tex(g, J_LFERN_T, x, sh - s * 0.8F, s, s, tint(mul(FOLIAGE, 0.75F + r.nextFloat() * 0.15F), A));
       }
       // schwebende Sporen im Licht
       Random sp = new Random(seed ^ 0x5EEDL);
@@ -1002,43 +1000,35 @@ public final class FishGamble {
       }
    }
 
-   /** Kopf der Boa im Profil (Schnauze nach rechts): Schädel, heller Unterkiefer, Maul, Nasenloch, gelbes Auge mit Schlitzpupille, Zunge. */
+   private static final Identifier BOA_TEX = Identifier.fromNamespaceAndPath("skynet", "textures/item/head/titanoboa.png");
+
+   /** 8×8-Fläche (u, v in Pixeln) der Kopf-Textur verzerrt auf w×h zeichnen. */
+   private static void headFace(GuiGraphicsExtractor g, int u, int v, float x, float y, float w, float h, int argb) {
+      g.blit(RenderPipelines.GUI_TEXTURED, BOA_TEX, Math.round(x), Math.round(y), (float)u, (float)v, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 8, 8, 64, 64, argb);
+   }
+
+   /** Kopf der Boa mit der Hypixel-Textur, Schnauze nach rechts, dazu Zunge. */
    private static void drawBoaHead(GuiGraphicsExtractor g, float x, float y, float R, float rot, long t, int A) {
       g.pose().pushMatrix();
       g.pose().translate(x, y);
       g.pose().rotate(rot);
       if ((t / 650L) % 3L == 0L && t % 650L < 220L) {
-         int tx0 = (int)(R * 1.45F), tl = (int)(R * 0.8F);
+         int tx0 = (int)(R * 1.6F), tl = (int)(R * 0.65F), ty0 = (int)(R * 0.46F);
          int red = tint(0xC8182A, A);
-         g.fill(tx0, (int)(R * 0.18F), tx0 + tl, (int)(R * 0.18F) + 2, red);
-         g.fill(tx0 + tl, (int)(R * 0.18F) - 3, tx0 + tl + 3, (int)(R * 0.18F), red);
-         g.fill(tx0 + tl, (int)(R * 0.18F) + 2, tx0 + tl + 3, (int)(R * 0.18F) + 5, red);
+         g.fill(tx0, ty0, tx0 + tl, ty0 + 2, red);
+         g.fill(tx0 + tl, ty0 - 3, tx0 + tl + 3, ty0, red);
+         g.fill(tx0 + tl, ty0 + 2, tx0 + tl + 3, ty0 + 5, red);
       }
-      float[][] sk = {{-0.35F, 0.0F, 0.95F}, {0.35F, 0.02F, 0.82F}, {0.95F, 0.1F, 0.55F}};
-      for (float[] s : sk) {
-         boaDisc(g, s[0] * R, s[1] * R, s[2] * R + 1.5F, tint(0x0E2208, A));
-      }
-      for (float[] s : sk) {
-         boaDisc(g, s[0] * R, s[1] * R, s[2] * R, tint(0x4F8A22, A));
-      }
-      // Unterkiefer hell, Oberkopf dunkler
-      boaDisc(g, 0.1F * R, 0.45F * R, 0.55F * R, tint(0xB4BE6A, A));
-      boaDisc(g, 0.85F * R, 0.38F * R, 0.35F * R, tint(0xB4BE6A, A));
-      boaDisc(g, -0.2F * R, -0.45F * R, 0.5F * R, tint(0x355F16, A));
-      boaDisc(g, 0.5F * R, -0.35F * R, 0.38F * R, tint(0x355F16, A));
-      // Maul
-      g.fill((int)(-0.3F * R), (int)(0.22F * R), (int)(1.42F * R), (int)(0.22F * R) + Math.max(1, (int)(R * 0.07F)), tint(0x1A1208, A));
-      // Nasenloch
-      g.fill((int)(1.2F * R), (int)(-0.08F * R), (int)(1.2F * R) + 2, (int)(-0.08F * R) + 2, tint(0x10200A, A));
-      // Auge
-      float ex = 0.45F * R, ey = -0.2F * R, er = Math.max(2.5F, R * 0.24F);
-      boaDisc(g, ex, ey, er + 1.2F, tint(0x10200A, A));
-      boaDisc(g, ex, ey, er, tint(0xF2C21A, A));
-      boaDisc(g, ex - er * 0.25F, ey - er * 0.25F, er * 0.45F, tint(0xFFE680, A));
-      int pw = Math.max(1, (int)(er * 0.28F));
-      g.fill((int)ex - pw / 2, (int)(ey - er * 0.8F), (int)ex - pw / 2 + pw, (int)(ey + er * 0.8F), tint(0x050505, A));
-      g.fill((int)(ex + er * 0.3F), (int)(ey - er * 0.5F), (int)(ex + er * 0.3F) + 1, (int)(ey - er * 0.5F) + 1, tint(0xFFFFFF, A));
-      g.pose().popMatrix();
+      // Hypixel-Textur der Titanoboa (Kopf-Skin 64×64) in Schrägansicht: rechte Seitenfläche (mit Auge) + schmale,
+      // dunklere Vorderseite (Nasenlöcher, Maul) – jeweils mit Hut-Ebene (Brauen, Fangzähne) leicht größer darüber.
+      float S = R * 2.1F;
+      float sx0 = -S * 0.62F, fw = S * 0.42F, sy0 = -S / 2.0F;
+      g.fill((int)(sx0 - 1.5F), (int)(sy0 - 1.5F), (int)(sx0 + S + fw + 1.5F), (int)(sy0 + S + 1.5F), tint(0x0E2208, A * 3 / 4));
+      headFace(g, 0, 8, sx0, sy0, S, S, tint(0xFFFFFF, A));
+      headFace(g, 8, 8, sx0 + S, sy0, fw, S, tint(0xCFCFCF, A));
+      float o = S * 0.06F;
+      headFace(g, 32, 8, sx0 - o, sy0 - o, S + o, S + 2 * o, tint(0xFFFFFF, A));
+      headFace(g, 40, 8, sx0 + S, sy0 - o, fw + o, S + 2 * o, tint(0xDADADA, A));      g.pose().popMatrix();
    }
 
    /** Dschungelbäume einer Ebene: Stämme aus Jungle-Log, Brettwurzeln, Kakao, Lianen und Blätterdach. */

@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.112
+- Titanoboa: head now uses the Hypixel Titanoboa head texture again, shown at an angle (side face with the eye + narrower shaded front with nostrils, plus the hat layer with brows and fangs); body colours taken from that texture
+- Titanoboa: foreground ferns are smaller and only at the bottom edge, so they no longer cover the boa or the crosshair
+
 ## 5.0.111
 - Titanoboa: jungle rebuilt from real Minecraft textures - jungle log trunks with buttress roots, moss and cocoa pods, hanging vines, layered jungle/azalea leaf canopy, hazy distant trees and hills, light rays, floating spores, moss/grass floor with depth shading, grass, ferns, flowers and mossy rocks in front of and behind the boa, big foreground ferns
 - Titanoboa: new profile head with a yellow slit-pupil eye, nostril, mouth and light lower jaw; body with light belly, dark saddle spots and shine
