@@ -675,18 +675,21 @@ public final class FishGamble {
       }
    }
 
-   // ---------- SNIPE: die Titanoboa (Original-Kopf, Kette aus Segmenten) gräbt sich erst durch die Blöcke um dich,
-   // dann siehst du sie im Spyglass-Zielfernrohr schlängeln – Schuss → zerplatzt.
+   // ---------- SNIPE: Titanoboa als 2D-Vollbild-Szene. Die Boa schlängelt in den Dschungel-Sumpf,
+   // dann erscheint das Fadenkreuz und schießt Teil für Teil vom Schwanz nach vorne ab (2/4/6 Teile, Jackpot: alle + Kopf).
    static final long SCOPE_AT = 1700L;
    static final long SHOT = 3300L;
    static final long SHOT_GAP = 240L;
+   private static final Identifier BOA_TEX = Identifier.fromNamespaceAndPath("skynet", "textures/item/head/titanoboa.png");
+   /** Körperteile (ohne Kopf), je 2 Stücke à 2 Kreise. Teil u = 1..7, Kopf = 0. */
+   private static final int BOA_UNITS = 7, BOA_SEG = 2, BOA_SUB = 2;
 
-   /** Schüsse: Treffer von hinten nach vorne – 2/4/6 Schwanzteile, beim Jackpot alle 8 und dann der Kopf. */
+   /** Schüsse: Treffer von hinten nach vorne – 2/4/6 Schwanzteile, beim Jackpot alle 7 und dann der Kopf. */
    static int shots() {
       return level >= 3 ? 8 : 2 + 2 * level;
    }
 
-   /** Zeitpunkt, zu dem Segment j (0 = Kopf, 7 = Schwanzende) getroffen wird, sonst -1. */
+   /** Zeitpunkt, zu dem Teil j (0 = Kopf, 7 = Schwanzende) getroffen wird, sonst -1. */
    static long hitAt(int j) {
       int idx = 7 - j;
       return idx < shots() ? SHOT + idx * SHOT_GAP : -1L;
@@ -696,184 +699,243 @@ public final class FishGamble {
       return SHOT + (shots() - 1) * SHOT_GAP;
    }
 
-   // Bahn der Boa (Bogen vor dem Spieler): wird je Animation einmal anhand der Blöcke ringsum gewählt –
-   // möglichst flach, mit freiem Raum darüber, ohne Wände, Höhlendecken oder Laub.
-   private static double boaA0 = -1.1, boaR = 4.2, boaCx = 1.5, boaDir = 1.0;
-   private static long boaPlanned = Long.MIN_VALUE;
-
-   private static Vec3 boaFlat(double ts, double a0, double r0, double cx, double dir) {
-      double a = a0 + dir * ts * 1.5;
-      double r = r0 + Math.sin(ts * 2.3) * 0.4;
-      return rel(Math.cos(a) * r + cx, Math.sin(a) * r, 0.0);
+   /** 3D gibt es für die Boa nicht mehr – alles läuft im Vollbild-Overlay. */
+   private static void snipe(List<Pop3D.Actor> out, ClientLevel lv, long t) {
    }
 
-   private static void planBoa(ClientLevel lv) {
-      if (boaPlanned == seed) {
+   private static void boaDisc(GuiGraphicsExtractor g, float cx, float cy, float r, int col) {
+      int ri = (int)Math.ceil(r);
+      for (int dy = -ri; dy <= ri; dy++) {
+         float hw = (float)Math.sqrt(Math.max(0.0F, r * r - dy * dy));
+         if (hw < 0.5F) {
+            continue;
+         }
+         g.fill(Math.round(cx - hw), Math.round(cy + dy), Math.round(cx + hw), Math.round(cy + dy) + 1, col);
+      }
+   }
+
+   /** Wirbelsäule der Boa: s = Abstand vom Kopf (px), Welle läuft den Körper entlang. {x, y, Steigung}. */
+   private static float[] boaSpine(float s, float hx, float cy, float amp, float len, double ts) {
+      double k = Math.PI * 2.0 / (len * 0.95);
+      double env = 0.35 + 0.65 * Math.min(1.0, s / (len * 0.3));
+      double ph = k * s - ts * 4.2;
+      float y = (float)(cy + amp * env * Math.sin(ph));
+      float slope = (float)(amp * env * k * Math.cos(ph));
+      return new float[]{hx - s, y, slope};
+   }
+
+   private static void boaScene(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
+      double fin = Math.min(1.0, t / 250.0);
+      double fout = t > lastShot() + 200L ? Math.max(0.0, 1.0 - (t - lastShot() - 200L) / Math.max(1.0, rv - lastShot() - 250.0)) : 1.0;
+      double vis = Math.max(0.0, Math.min(fin, fout));
+      if (vis <= 0.0) {
          return;
       }
-      boaPlanned = seed;
-      double best = Double.MAX_VALUE;
-      double oy = origin.y;
-      for (double cx : new double[]{1.5, 0.5, 2.5}) {
-         for (double r0 : new double[]{4.2, 3.4, 2.7, 5.0}) {
-            for (int k = -3; k <= 3; k++) {
-               for (double dir : new double[]{1.0, -1.0}) {
-                  double a0 = dir * (-1.1 + k * 0.3);
-                  double cost = Math.abs(k) * 0.3 + (r0 == 4.2 ? 0.0 : 0.4) + (cx == 1.5 ? 0.0 : 0.3) + (dir > 0 ? 0.0 : 0.2);
-                  double prev = Double.NaN;
-                  for (double ts = -0.6; ts <= SCOPE_AT / 1000.0 + 0.001 && cost < best; ts += 0.05) {
-                     Vec3 p = boaFlat(ts, a0, r0, cx, dir);
-                     double front = p.subtract(origin).dot(fwd);
-                     if (front < 1.0) {
-                        cost += 6.0; // hinter/neben dem Spieler: nicht sichtbar
-                     }
-                     double h = groundTop(lv, p.x, p.z); // Planung grob (schneller), Darstellung mit footTop
-                     if (Double.isNaN(h)) {
-                        cost += 25.0; // kein freier Boden (Wand, Decke, Abgrund)
-                        prev = Double.NaN;
-                        continue;
-                     }
-                     if (!Double.isNaN(prev)) {
-                        double dh = Math.abs(h - prev);
-                        cost += dh > 0.55 ? 12.0 : dh * 2.0; // Stufen über einen halben Block sehen nach Springen aus
-                     }
-                     cost += Math.abs(h - oy) * 0.4;
-                     prev = h;
-                  }
-                  if (cost < best) {
-                     best = cost;
-                     boaA0 = a0;
-                     boaR = r0;
-                     boaCx = cx;
-                     boaDir = dir;
-                  }
+      int A = (int)(255 * vis);
+      double ts = t / 1000.0;
+      Random rnd = new Random(seed);
+
+      // Hintergrund: Sumpf-Dschungel
+      g.fillGradient(0, 0, sw, sh, Theme.alpha(0xFF0C2A18, A), Theme.alpha(0xFF041208, A));
+      for (int i = 0; i < 9; i++) {
+         int vx = (int)(rnd.nextDouble() * sw);
+         int vw = 3 + rnd.nextInt(5);
+         int vh = (int)(sh * (0.2 + rnd.nextDouble() * 0.45));
+         g.fill(vx, 0, vx + vw, vh, Theme.alpha(0xFF0F3A1C, A));
+         for (int l = 12; l < vh; l += 14 + rnd.nextInt(10)) {
+            int side = rnd.nextBoolean() ? 1 : -1;
+            g.fill(vx + (side > 0 ? vw : -7), l, vx + (side > 0 ? vw + 7 : 0), l + 4, Theme.alpha(0xFF1E5A26, A));
+         }
+      }
+      int water = (int)(sh * 0.70);
+      g.fillGradient(0, water, sw, sh, Theme.alpha(0xFF123C38, A), Theme.alpha(0xFF06201C, A));
+      for (int i = 0; i < 14; i++) {
+         double px = (rnd.nextDouble() * sw + ts * (12 + rnd.nextInt(18))) % (sw + 40) - 20;
+         int py = water + 6 + (int)(rnd.nextDouble() * (sh - water - 10));
+         int w = 14 + rnd.nextInt(26);
+         g.fill((int)px, py, (int)px + w, py + 1, Theme.alpha(0xFF3F8C80, A * 2 / 3));
+      }
+
+      // Bildschirm wackelt kurz bei jedem Schuss
+      float shx = 0.0F, shy = 0.0F;
+      for (int j = 0; j <= 7; j++) {
+         long ha = hitAt(j);
+         if (ha >= 0L && t >= ha && t < ha + 140L) {
+            float k = (float)(1.0 - (t - ha) / 140.0) * (j == 0 ? 6.0F : 3.0F);
+            shx = (float)Math.sin(t * 1.7) * k;
+            shy = (float)Math.cos(t * 2.3) * k;
+         }
+      }
+      g.pose().pushMatrix();
+      g.pose().translate(shx, shy);
+
+      float len = Math.min(sh * 1.05F, sw * 0.62F);
+      float headR = sh * 0.075F;
+      float bodyR = sh * 0.052F;
+      float amp = sh * 0.10F;
+      float cy = sh * 0.50F;
+      double enter = ease(Math.min(1.0, t / 1500.0));
+      float hx = (float)(-0.05 * sw + (sw / 2.0 + len / 2.0 + 0.05 * sw) * enter + ts * sh * 0.025);
+      int n = BOA_UNITS * BOA_SEG * BOA_SUB;
+      float gap = (len - headR) / n;
+
+      // Kreise sammeln: {x, y, r, Teil}
+      float[][] c = new float[n][];
+      for (int i = 0; i < n; i++) {
+         float s = headR * 0.6F + (i + 0.5F) * gap;
+         float[] p = boaSpine(s, hx, cy, amp, len, ts);
+         float taper = 1.0F - 0.55F * i / (n - 1.0F);
+         c[i] = new float[]{p[0], p[1], bodyR * taper, 1 + i / (BOA_SEG * BOA_SUB)};
+      }
+      // Pass 1: Umriss, Pass 2: Schuppenfarbe je Teil (abwechselnd hell/dunkel → Teile zählbar), Pass 3: Glanz + Muster
+      for (int pass = 0; pass < 3; pass++) {
+         for (int i = n - 1; i >= 0; i--) {
+            int u = (int)c[i][3];
+            long ha = hitAt(u);
+            if (ha >= 0L && t >= ha) {
+               continue;
+            }
+            float x = c[i][0], y = c[i][1], r = c[i][2];
+            if (pass == 0) {
+               boaDisc(g, x, y, r + 1.6F, Theme.alpha(0xFF10260A, A));
+            } else if (pass == 1) {
+               boolean first = i % (BOA_SEG * BOA_SUB) == 0;
+               int col = u % 2 == 0 ? 0xFF4F8C1F : 0xFF3C7116;
+               boaDisc(g, x, y, r, Theme.alpha(first ? 0xFF2A5410 : col, A));
+            } else {
+               boaDisc(g, x, y - r * 0.38F, r * 0.42F, Theme.alpha(0xFF9CCB4C, A * 3 / 5));
+               if (i % 2 == 1) {
+                  int d = Math.max(1, (int)(r * 0.18F));
+                  g.fill((int)x - d, (int)(y + r * 0.25F) - d, (int)x + d, (int)(y + r * 0.25F) + d, Theme.alpha(0xFF1F420C, A));
                }
             }
          }
       }
-   }
 
-   /** Oberkante des begehbaren Bodens bei x/z mit Luft darüber (echte Kollisionshöhe, z. B. Stufen), sonst NaN. */
-   private static double groundTop(ClientLevel lv, double x, double z) {
-      int oy = (int)Math.floor(origin.y);
-      double best = Double.NaN;
-      int bestD = Integer.MAX_VALUE;
-      for (int y = oy + 3; y >= oy - 6; y--) {
-         BlockPos bp = BlockPos.containing(x, y, z);
-         BlockState st = lv.getBlockState(bp);
-         if (!ground(st)) {
-            continue;
+      // Kopf: Gesicht der Titanoboa-Textur, folgt der Neigung der Wirbelsäule
+      long hh = hitAt(0);
+      float[] hp = boaSpine(0.0F, hx, cy, amp, len, ts);
+      if (hh < 0L || t < hh) {
+         float sz = headR * 2.0F;
+         g.pose().pushMatrix();
+         g.pose().translate(hp[0], hp[1]);
+         g.pose().rotate((float)Math.atan(-hp[2]) * 0.6F);
+         // Zunge
+         if ((t / 650L) % 3L == 0L && t % 650L < 220L) {
+            int tl = (int)(headR * 0.9F);
+            g.fill((int)(headR * 0.9F), -1, (int)(headR * 0.9F) + tl, 1, Theme.alpha(0xFFD0202A, A));
+            g.fill((int)(headR * 0.9F) + tl, -4, (int)(headR * 0.9F) + tl + 3, -1, Theme.alpha(0xFFD0202A, A));
+            g.fill((int)(headR * 0.9F) + tl, 1, (int)(headR * 0.9F) + tl + 3, 4, Theme.alpha(0xFFD0202A, A));
          }
-         BlockState up = lv.getBlockState(bp.above());
-         if (ground(up) || up.is(net.minecraft.tags.BlockTags.LEAVES) || !up.getCollisionShape(lv, bp.above()).isEmpty()) {
-            continue;
-         }
-         int d = Math.abs(y + 1 - oy);
-         if (d < bestD) {
-            bestD = d;
-            double top;
-            if (!st.getFluidState().isEmpty()) {
-               top = 0.9;
-            } else {
-               net.minecraft.world.phys.shapes.VoxelShape s = st.getCollisionShape(lv, bp);
-               top = s.isEmpty() ? 1.0 : s.max(net.minecraft.core.Direction.Axis.Y);
-            }
-            best = y + top;
-         }
+         g.fill((int)(-sz / 2 - 2), (int)(-sz / 2 - 2), (int)(sz / 2 + 2), (int)(sz / 2 + 2), Theme.alpha(0xFF10260A, A));
+         g.blit(RenderPipelines.GUI_TEXTURED, BOA_TEX, (int)(-sz / 2), (int)(-sz / 2), 8.0F, 8.0F, (int)sz, (int)sz, 8, 8, 64, 64, Theme.alpha(-1, A));
+         g.pose().popMatrix();
       }
-      return best;
-   }
 
-   /** Höchster Boden unter der Grundfläche eines Körperstücks (Mitte + 4 Ecken), damit es nie in eine Kante sinkt. */
-   private static double footTop(ClientLevel lv, double x, double z) {
-      double h = groundTop(lv, x, z);
-      if (Double.isNaN(h)) {
-         return Double.NaN;
-      }
-      for (int i = 0; i < 4; i++) {
-         double c = groundTop(lv, x + ((i & 1) == 0 ? -0.2 : 0.2), z + ((i & 2) == 0 ? -0.2 : 0.2));
-         if (!Double.isNaN(c) && c > h && c - h <= 1.0) {
-            h = c;
-         }
-      }
-      return h;
-   }
-
-   private static Vec3 boaWorld(ClientLevel lv, double ts) {
-      planBoa(lv);
-      Vec3 p = boaFlat(ts, boaA0, boaR, boaCx, boaDir);
-      double g = footTop(lv, p.x, p.z);
-      // liegt auf den Blöcken (kein Springen durch die Luft)
-      return new Vec3(p.x, Double.isNaN(g) ? surface(lv, p.x, p.z) : g, p.z);
-   }
-
-   private static double[] snakePos(double ts, double damp) {
-      return new double[]{Math.sin(ts * 1.6) * 1.9 * damp, Math.sin(ts * 2.7) * 0.75 * damp - 0.05};
-   }
-
-   private static void snipe(List<Pop3D.Actor> out, ClientLevel lv, long t) {
-      ItemStack head = mob(custom("snake_head"));
-      // Körper einheitlich: Schuppen-Block statt lauter Köpfe
-      ItemStack body = custom("boa_segment");
-      if (t < SCOPE_AT) {
-         // Durchgehender Körper aus Schuppen-Stücken, die dem Kopf auf seiner Bahn folgen und auf den Blöcken liegen
-         double ts = t / 1000.0;
-         final int n = 14;
-         for (int i = n - 1; i >= 0; i--) {
-            double tj = ts - i * 0.036;
-            if (tj < 0.0) {
-               continue;
-            }
-            Vec3 p = boaWorld(lv, tj);
-            Vec3 q = boaWorld(lv, tj + 0.03);
-            float yaw = (float)Math.toDegrees(Math.atan2(-(q.x - p.x), q.z - p.z));
-            float sc = i == 0 ? 1.1F : (float)(0.78 - 0.36 * i / (n - 1.0));
-            // Modell-Würfel ist 8/16 Block hoch → halbe Höhe über die Oberfläche, damit er aufliegt
-            Vec3 at = new Vec3(p.x, p.y + 0.25 * sc, p.z);
-            out.add(Pop3D.Actor.at(i == 0 ? head : body, at, yaw, 0.0F, 0.0F, sc));
-         }
-         return;
-      }
-      double ts = Math.min(t - SCOPE_AT, lastShot() - SCOPE_AT) / 1000.0;
-      double damp = t < SHOT - 900L ? 1.0 : Math.max(0.25, 1.0 - ease((t - (SHOT - 900.0)) / 800.0));
-      // Schräg im Visier: Kopf oben links, Schwanz unten rechts, Teile nebeneinander statt hintereinander –
-      // so sieht man, wie viele Teile abgeschossen werden. Der ganze Körper treibt leicht, jedes Teil wellt quer.
-      // Durchgehender Körper: je Trefferteil PER überlappende Schuppen-Stücke entlang einer S-Welle, zum Schwanz dünner.
-      double[] base = snakePos(ts, damp * 0.3);
-      final double dx = 0.862, dy = -0.507, gap = 0.13, kw = 2.4;
-      final int per = 2, n = 8 * per;
-      final double len = (n - 1) * gap;
-      for (int i = n - 1; i >= 0; i--) {
-         int j = i / per;
+      // Trümmer getroffener Teile
+      for (int j = 0; j <= 7; j++) {
          long ha = hitAt(j);
-         boolean shot = ha >= 0L && t >= ha;
-         double blast = shot ? (t - ha) / 600.0 : 0.0;
-         if (blast >= 1.0) {
+         if (ha < 0L || t < ha || t > ha + 900L) {
             continue;
          }
-         double sa = i * gap;
-         double ph = ts * 5.0 - sa * kw;
-         double amp = 0.26 * damp * (0.35 + 0.65 * Math.min(1.0, sa / 0.8));
-         double off = Math.sin(ph) * amp;
-         double dOff = -kw * Math.cos(ph) * amp;
-         double tx = dx - dy * dOff;
-         double ty = dy + dx * dOff;
-         float roll = (float)Math.toDegrees(Math.atan2(ty, tx));
-         float yaw = i == 0 ? 30.0F : 0.0F;
-         double u = sa - len / 2.0;
-         float x = (float)(base[0] + u * dx - off * dy);
-         float y = (float)(base[1] + u * dy + off * dx);
-         float z = -4.6F - i * 0.01F;
-         float sc = i == 0 ? 0.78F : (float)(0.56 - 0.24 * i / (n - 1.0));
-         if (shot) {
-            Random r = new Random(seed + i);
-            x += (float)((r.nextDouble() - 0.5) * 5.0 * blast);
-            y += (float)((r.nextDouble() - 0.3) * 4.0 * blast - 3.0 * blast * blast);
-            yaw += (float)(720.0 * blast * (r.nextBoolean() ? 1 : -1));
-            sc *= (float)Math.max(0.0, 1.0 - blast);
+         double e = (t - ha) / 1000.0;
+         float ox, oy, rr;
+         if (j == 0) {
+            ox = hp[0];
+            oy = hp[1];
+            rr = headR;
+         } else {
+            int mid = (j - 1) * BOA_SEG * BOA_SUB + BOA_SEG * BOA_SUB / 2;
+            ox = c[mid][0];
+            oy = c[mid][1];
+            rr = c[mid][2];
          }
-         // Pop3D dreht erst um Y+180° (Modell schaut zur Kamera) → Bildschirm-Drehung kehrt das Vorzeichen um
-         out.add(new Pop3D.Actor(i == 0 ? head : body, x, y, z, yaw, 0.0F, -roll, sc));
+         Random dr = new Random(seed * 31 + j);
+         int pieces = j == 0 ? 26 : 14;
+         int fa = (int)(A * Math.max(0.0, 1.0 - (t - ha) / 900.0));
+         for (int k = 0; k < pieces; k++) {
+            double vx = (dr.nextDouble() - 0.5) * sh * 0.9;
+            double vy = -(0.2 + dr.nextDouble() * 0.7) * sh * 0.6;
+            float px = (float)(ox + vx * e);
+            float py = (float)(oy + vy * e + sh * 0.9 * e * e);
+            int s = 2 + dr.nextInt(j == 0 ? 5 : 4);
+            int col = k % 5 == 0 ? 0xFFB01818 : (k % 2 == 0 ? 0xFF4F8C1F : 0xFF2A5410);
+            g.fill((int)px - s, (int)py - s, (int)px + s, (int)py + s, Theme.alpha(col, fa));
+         }
+         if (t < ha + 120L) {
+            boaDisc(g, ox, oy, rr * (1.2F + (t - ha) / 40.0F), Theme.alpha(0xFFFFF2B0, (int)(A * (1.0 - (t - ha) / 120.0))));
+         }
+      }
+
+      // Fadenkreuz: taucht auf, fährt zum nächsten Ziel (Schwanz → Kopf), wird rot sobald es abdrückt
+      if (t >= SCOPE_AT) {
+         int ca = (int)(A * Math.min(1.0, (t - SCOPE_AT) / 300.0));
+         float tx = sw / 2.0F, ty = sh / 2.0F;
+         float px = tx, py = ty;
+         long from = SCOPE_AT;
+         for (int idx = 0; idx < shots(); idx++) {
+            int j = 7 - idx;
+            long ha = SHOT + idx * SHOT_GAP;
+            float nx, ny;
+            if (j == 0) {
+               nx = hp[0];
+               ny = hp[1];
+            } else {
+               int mid = (j - 1) * BOA_SEG * BOA_SUB + BOA_SEG * BOA_SUB / 2;
+               nx = c[mid][0];
+               ny = c[mid][1];
+            }
+            if (t < ha) {
+               double k = ease(Math.min(1.0, (t - from) / (double)Math.max(1L, (ha - from) * 7 / 10)));
+               tx = (float)(px + (nx - px) * k);
+               ty = (float)(py + (ny - py) * k);
+               break;
+            }
+            px = nx;
+            py = ny;
+            tx = nx;
+            ty = ny;
+            from = ha + 40L;
+         }
+         boolean lock = t > SHOT - 500L;
+         int cc = Theme.alpha(lock ? 0xFFFF3030 : 0xFFE8E8E8, ca);
+         int R = (int)(sh * 0.07F);
+         for (int k = 0; k < 48; k++) {
+            double an = k * Math.PI * 2.0 / 48.0;
+            int rx = (int)(tx + Math.cos(an) * R), ry = (int)(ty + Math.sin(an) * R);
+            g.fill(rx, ry, rx + 1, ry + 1, cc);
+         }
+         int ix = (int)tx, iy = (int)ty;
+         g.fill(ix - R - 6, iy, ix - 4, iy + 1, cc);
+         g.fill(ix + 5, iy, ix + R + 7, iy + 1, cc);
+         g.fill(ix, iy - R - 6, ix + 1, iy - 4, cc);
+         g.fill(ix, iy + 5, ix + 1, iy + R + 7, cc);
+         g.fill(ix - 1, iy - 1, ix + 2, iy + 2, cc);
+      }
+      g.pose().popMatrix();
+
+      // Schuss-Blitz
+      for (int j = 0; j <= 7; j++) {
+         long ha = hitAt(j);
+         if (ha >= 0L && t >= ha && t < ha + 90L) {
+            g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)((j == 0 ? 170 : 70) * (1.0 - (t - ha) / 90.0) * vis)));
+         }
+      }
+
+      // Zähler oben: abgeschossene Teile
+      int hits = 0;
+      for (int j = 1; j <= 7; j++) {
+         if (hitAt(j) >= 0L && t >= hitAt(j)) {
+            hits++;
+         }
+      }
+      String hs = hitAt(0) >= 0L && t >= hitAt(0) ? "§c§lHEADSHOT!" : (t >= SCOPE_AT ? "§e§l" + hits + "/7 §7" + net.skynet.Fmt.tr("Teile", "parts") : "");
+      if (!hs.isEmpty()) {
+         g.pose().pushMatrix();
+         g.pose().translate(sw / 2.0F, 30.0F);
+         g.pose().scale(1.5F, 1.5F);
+         g.text(f, hs, -f.width(hs) / 2, 0, Theme.alpha(-1, A), true);
+         g.pose().popMatrix();
       }
    }
 
@@ -1344,46 +1406,8 @@ public final class FishGamble {
    }
 
    private static void overlay(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
-      if (style == Style.SNIPE && t >= SCOPE_AT && t < lastShot() + 350L) {
-         // Spyglass-Zielfernrohr wie in Minecraft
-         double in = ease((t - SCOPE_AT) / 350.0);
-         double out = t > lastShot() ? (t - lastShot()) / 350.0 : 0.0;
-         int a = (int)(255 * Math.max(0.0, Math.min(in, 1.0 - out)));
-         int sz = (int)(Math.min(sw, sh) * (1.35 - 0.35 * in));
-         int x0 = (sw - sz) / 2;
-         int y0 = (sh - sz) / 2;
-         g.blit(RenderPipelines.GUI_TEXTURED, SCOPE, x0, y0, 0.0F, 0.0F, sz, sz, sz, sz, Theme.alpha(-1, a));
-         int black = Theme.alpha(0xFF000000, a);
-         g.fill(0, 0, sw, y0, black);
-         g.fill(0, y0 + sz, sw, sh, black);
-         g.fill(0, y0, x0, y0 + sz, black);
-         g.fill(x0 + sz, y0, sw, y0 + sz, black);
-         boolean lock = t > SHOT - 500L;
-         int cc = Theme.alpha(lock ? 0xFFFF3030 : 0xFFE0E0E0, a);
-         int cx = sw / 2;
-         int cy = sh / 2;
-         g.fill(cx - 14, cy, cx - 4, cy + 1, cc);
-         g.fill(cx + 5, cy, cx + 15, cy + 1, cc);
-         g.fill(cx, cy - 14, cx + 1, cy - 4, cc);
-         g.fill(cx, cy + 5, cx + 1, cy + 15, cc);
-         g.fill(cx - 1, cy - 1, cx + 2, cy + 2, cc);
-         String s = lock ? "§c§lLOCKED" : "§7tracking…";
-         g.text(f, s, cx - f.width(s) / 2, cy + 22, Theme.alpha(-1, a), true);
-         int hits = 0;
-         for (int j = 7; j >= 0; j--) {
-            long ha = hitAt(j);
-            if (ha >= 0L && t >= ha) {
-               hits++;
-               if (t < ha + 90L) {
-                  g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)((j == 0 ? 200 : 90) * (1.0 - (t - ha) / 90.0))));
-               }
-            }
-         }
-         if (hits > 0) {
-            boolean head = level >= 3 && t >= hitAt(0);
-            String hs = head ? "§c§lHEADSHOT!" : "§e§l" + Math.min(hits, 7) + "/7 §7Teile";
-            g.text(f, hs, cx - f.width(hs) / 2, cy - 30, Theme.alpha(-1, a), true);
-         }
+      if (style == Style.SNIPE) {
+         boaScene(g, f, sw, sh, t, rv);
       }
       if (style == Style.STORM) {
          for (long b : new long[]{400L, 1100L, 1800L, 2900L}) {
@@ -1497,13 +1521,8 @@ public final class FishGamble {
             }
          }
          case SNIPE -> {
-            if (t < SCOPE_AT) {
-               // Boa schlängelt über die Blöcke: am Kopf fliegen ein paar Blockteile
-               Vec3 h = boaWorld(lv, t / 1000.0);
-               if (h.y < surface(lv, h.x, h.z) + 0.2) {
-                  dig(lv, h, 1);
-                  digSound(lv, h);
-               }
+            if (at(t, 250L, 3)) {
+               snd("entity.cat.hiss", 0.55F, 0.9F);
             }
             if (at(t, SCOPE_AT, 1)) {
                snd("item.spyglass.use", 1.0F, 1.0F);
@@ -1518,10 +1537,6 @@ public final class FishGamble {
             if (at(t, SHOT, 2)) {
                snd("item.crossbow.shoot", 0.7F, 1.0F);
                snd("entity.firework_rocket.blast", 0.8F, 1.0F);
-               Vec3 c = p.getEyePosition().add(look.scale(4.0));
-               for (int i = 0; i < 30; i++) {
-                  lv.addParticle(ParticleTypes.CRIT, c.x, c.y, c.z, (r.nextDouble() - 0.5) * 0.8, (r.nextDouble() - 0.3) * 0.8, (r.nextDouble() - 0.5) * 0.8);
-               }
             }
          }
          case STORM -> {
