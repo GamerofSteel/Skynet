@@ -696,13 +696,115 @@ public final class FishGamble {
       return SHOT + (shots() - 1) * SHOT_GAP;
    }
 
+   // Bahn der Boa (Bogen vor dem Spieler): wird je Animation einmal anhand der Blöcke ringsum gewählt –
+   // möglichst flach, mit freiem Raum darüber, ohne Wände, Höhlendecken oder Laub.
+   private static double boaA0 = -1.1, boaR = 4.2, boaCx = 1.5, boaDir = 1.0;
+   private static long boaPlanned = Long.MIN_VALUE;
+
+   private static Vec3 boaFlat(double ts, double a0, double r0, double cx, double dir) {
+      double a = a0 + dir * ts * 1.5;
+      double r = r0 + Math.sin(ts * 2.3) * 0.4;
+      return rel(Math.cos(a) * r + cx, Math.sin(a) * r, 0.0);
+   }
+
+   private static void planBoa(ClientLevel lv) {
+      if (boaPlanned == seed) {
+         return;
+      }
+      boaPlanned = seed;
+      double best = Double.MAX_VALUE;
+      double oy = origin.y;
+      for (double cx : new double[]{1.5, 0.5, 2.5}) {
+         for (double r0 : new double[]{4.2, 3.4, 2.7, 5.0}) {
+            for (int k = -3; k <= 3; k++) {
+               for (double dir : new double[]{1.0, -1.0}) {
+                  double a0 = dir * (-1.1 + k * 0.3);
+                  double cost = Math.abs(k) * 0.3 + (r0 == 4.2 ? 0.0 : 0.4) + (cx == 1.5 ? 0.0 : 0.3) + (dir > 0 ? 0.0 : 0.2);
+                  double prev = Double.NaN;
+                  for (double ts = -0.6; ts <= SCOPE_AT / 1000.0 + 0.001 && cost < best; ts += 0.05) {
+                     Vec3 p = boaFlat(ts, a0, r0, cx, dir);
+                     double front = p.subtract(origin).dot(fwd);
+                     if (front < 1.0) {
+                        cost += 6.0; // hinter/neben dem Spieler: nicht sichtbar
+                     }
+                     double h = groundTop(lv, p.x, p.z); // Planung grob (schneller), Darstellung mit footTop
+                     if (Double.isNaN(h)) {
+                        cost += 25.0; // kein freier Boden (Wand, Decke, Abgrund)
+                        prev = Double.NaN;
+                        continue;
+                     }
+                     if (!Double.isNaN(prev)) {
+                        double dh = Math.abs(h - prev);
+                        cost += dh > 0.55 ? 12.0 : dh * 2.0; // Stufen über einen halben Block sehen nach Springen aus
+                     }
+                     cost += Math.abs(h - oy) * 0.4;
+                     prev = h;
+                  }
+                  if (cost < best) {
+                     best = cost;
+                     boaA0 = a0;
+                     boaR = r0;
+                     boaCx = cx;
+                     boaDir = dir;
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   /** Oberkante des begehbaren Bodens bei x/z mit Luft darüber (echte Kollisionshöhe, z. B. Stufen), sonst NaN. */
+   private static double groundTop(ClientLevel lv, double x, double z) {
+      int oy = (int)Math.floor(origin.y);
+      double best = Double.NaN;
+      int bestD = Integer.MAX_VALUE;
+      for (int y = oy + 3; y >= oy - 6; y--) {
+         BlockPos bp = BlockPos.containing(x, y, z);
+         BlockState st = lv.getBlockState(bp);
+         if (!ground(st)) {
+            continue;
+         }
+         BlockState up = lv.getBlockState(bp.above());
+         if (ground(up) || up.is(net.minecraft.tags.BlockTags.LEAVES) || !up.getCollisionShape(lv, bp.above()).isEmpty()) {
+            continue;
+         }
+         int d = Math.abs(y + 1 - oy);
+         if (d < bestD) {
+            bestD = d;
+            double top;
+            if (!st.getFluidState().isEmpty()) {
+               top = 0.9;
+            } else {
+               net.minecraft.world.phys.shapes.VoxelShape s = st.getCollisionShape(lv, bp);
+               top = s.isEmpty() ? 1.0 : s.max(net.minecraft.core.Direction.Axis.Y);
+            }
+            best = y + top;
+         }
+      }
+      return best;
+   }
+
+   /** Höchster Boden unter der Grundfläche eines Körperstücks (Mitte + 4 Ecken), damit es nie in eine Kante sinkt. */
+   private static double footTop(ClientLevel lv, double x, double z) {
+      double h = groundTop(lv, x, z);
+      if (Double.isNaN(h)) {
+         return Double.NaN;
+      }
+      for (int i = 0; i < 4; i++) {
+         double c = groundTop(lv, x + ((i & 1) == 0 ? -0.2 : 0.2), z + ((i & 2) == 0 ? -0.2 : 0.2));
+         if (!Double.isNaN(c) && c > h && c - h <= 1.0) {
+            h = c;
+         }
+      }
+      return h;
+   }
+
    private static Vec3 boaWorld(ClientLevel lv, double ts) {
-      double a = -1.1 + ts * 1.5;
-      double r = 4.2 + Math.sin(ts * 2.3) * 0.6;
-      Vec3 p = rel(Math.cos(a) * r + 1.5, Math.sin(a) * r, 0.0);
-      double g = surface(lv, p.x, p.z);
+      planBoa(lv);
+      Vec3 p = boaFlat(ts, boaA0, boaR, boaCx, boaDir);
+      double g = footTop(lv, p.x, p.z);
       // liegt auf den Blöcken (kein Springen durch die Luft)
-      return new Vec3(p.x, g, p.z);
+      return new Vec3(p.x, Double.isNaN(g) ? surface(lv, p.x, p.z) : g, p.z);
    }
 
    private static double[] snakePos(double ts, double damp) {
@@ -716,7 +818,7 @@ public final class FishGamble {
       if (t < SCOPE_AT) {
          // Durchgehender Körper aus Schuppen-Stücken, die dem Kopf auf seiner Bahn folgen und auf den Blöcken liegen
          double ts = t / 1000.0;
-         final int n = 24;
+         final int n = 14;
          for (int i = n - 1; i >= 0; i--) {
             double tj = ts - i * 0.036;
             if (tj < 0.0) {
@@ -739,7 +841,7 @@ public final class FishGamble {
       // Durchgehender Körper: je Trefferteil PER überlappende Schuppen-Stücke entlang einer S-Welle, zum Schwanz dünner.
       double[] base = snakePos(ts, damp * 0.3);
       final double dx = 0.862, dy = -0.507, gap = 0.13, kw = 2.4;
-      final int per = 3, n = 8 * per;
+      final int per = 2, n = 8 * per;
       final double len = (n - 1) * gap;
       for (int i = n - 1; i >= 0; i--) {
          int j = i / per;
