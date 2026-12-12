@@ -681,7 +681,6 @@ public final class FishGamble {
    static final long SHOT = 2000L;
    /** Schüsse nach und nach: Zeit zwischen zwei Treffern. */
    static final long SHOT_GAP = 450L;
-   private static final Identifier BOA_TEX = Identifier.fromNamespaceAndPath("skynet", "textures/item/head/titanoboa.png");
    /** Körperteile (ohne Kopf), je 2 Stücke à 2 Kreise. Teil u = 1..7, Kopf = 0. */
    private static final int BOA_UNITS = 7, BOA_SEG = 2, BOA_SUB = 2;
 
@@ -720,9 +719,34 @@ public final class FishGamble {
       return new Random(seed * 1_000_003L + layer * 7919L + k * 104_729L);
    }
 
-   /** Weg der Boa in Welt-Koordinaten (fest): sie schlängelt dort, der Körper folgt genau dem Kopf. */
-   private static float boaPathY(double wx, float groundY, float amp, float lam) {
-      return (float)(groundY + amp * Math.sin(wx * Math.PI * 2.0 / lam) + amp * 0.35 * Math.sin(wx * Math.PI * 2.0 / (lam * 2.7) + 1.3));
+   /** Weg der Boa auf dem Dschungelboden (Welt-Koordinaten, fest): der Körper folgt genau dem Kopf. */
+   private static float boaPathY(double wx, float midY, float amp, float lam) {
+      return (float)(midY + amp * Math.sin(wx * Math.PI * 2.0 / lam) + amp * 0.35 * Math.sin(wx * Math.PI * 2.0 / (lam * 2.7) + 1.3));
+   }
+
+   private static Identifier blk(String name) {
+      return Identifier.withDefaultNamespace("textures/block/" + name + ".png");
+   }
+
+   private static final Identifier J_LOG = blk("jungle_log"), J_LEAVES = blk("jungle_leaves"), J_VINE = blk("vine"), J_FERN = blk("fern"),
+      J_GRASS = blk("short_grass"), J_LFERN_T = blk("large_fern_top"), J_LFERN_B = blk("large_fern_bottom"), J_FLOOR = blk("grass_block_top"),
+      J_COCOA = blk("cocoa_stage2"), J_ROCK = blk("mossy_cobblestone"), J_MOSS = blk("moss_block"), J_ORCHID = blk("blue_orchid"),
+      J_POPPY = blk("poppy"), J_BUSH = blk("azalea_leaves");
+   private static final int FOLIAGE = 0x2E9E12, GRASS = 0x5BA032;
+
+   /** 16×16-Textur skaliert zeichnen, Farbe = Tönung (ARGB). */
+   private static void tex(GuiGraphicsExtractor g, Identifier id, float x, float y, float w, float h, int argb) {
+      g.blit(RenderPipelines.GUI_TEXTURED, id, Math.round(x), Math.round(y), 0.0F, 0.0F, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 16, 16, 16, 16, argb);
+   }
+
+   private static int tint(int rgb, int a) {
+      return (a & 0xFF) << 24 | rgb & 0xFFFFFF;
+   }
+
+   /** Farbe abdunkeln/aufhellen (Faktor), z. B. für Dunst in der Ferne. */
+   private static int mul(int rgb, float k) {
+      int r = Math.min(255, (int)((rgb >> 16 & 0xFF) * k)), gg = Math.min(255, (int)((rgb >> 8 & 0xFF) * k)), b = Math.min(255, (int)((rgb & 0xFF) * k));
+      return r << 16 | gg << 8 | b;
    }
 
    private static void boaScene(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
@@ -734,34 +758,52 @@ public final class FishGamble {
       }
       int A = (int)(255 * vis);
       double ts = t / 1000.0;
-      // Kamera folgt der Boa: die Welt scrollt nach links, die Boa kriecht nach rechts
-      double speed = sh * 0.42;
+      double speed = sh * 0.40;
       double scroll = ts * speed;
-      float groundY = sh * 0.60F;
+      float T = sh * 0.085F;            // Block-Kachel in der Ebene der Boa
+      float floorTop = sh * 0.56F;      // Hinterkante des Bodens
+      float midY = sh * 0.76F;          // Mitte des Weges der Boa
+      float amp = sh * 0.06F;
 
-      // --- Ebene 0: Himmel/Dunst und Lichtstrahlen
-      g.fillGradient(0, 0, sw, sh, Theme.alpha(0xFF173F22, A), Theme.alpha(0xFF06160B, A));
-      for (int i = 0; i < 5; i++) {
-         int bx = (int)((i * sw / 4.0 - scroll * 0.08) % (sw + 120) + sw + 120) % (sw + 120) - 60;
-         for (int y = 0; y < groundY; y += 4) {
-            int x = bx + y / 3;
-            g.fill(x, y, x + 18, y + 4, Theme.alpha(0xFFE8F5A0, A / 14));
+      // --- Himmel durchs Blätterdach + ferne Hügel-Silhouetten
+      g.fillGradient(0, 0, sw, (int)floorTop, tint(0x7FB86A, A), tint(0x2F5E2A, A));
+      for (long k = (long)Math.floor(scroll * 0.12 / 60.0) - 1; k <= (long)((scroll * 0.12 + sw) / 60.0) + 1; k++) {
+         Random r = boaRnd(0, k);
+         float x = (float)(k * 60 - scroll * 0.12);
+         boaDisc(g, x, floorTop - sh * 0.05F, sh * (0.10F + r.nextFloat() * 0.08F), tint(0x3E6E3A, A));
+      }
+      // --- ferne Bäume (0,35): dunstig
+      jungleTrees(g, sw, sh, floorTop, scroll * 0.35, 1, T * 0.55F, 2.4F, 0.62F, A, ts);
+      g.fill(0, 0, sw, (int)floorTop, tint(0x9CC894, A * 35 / 100)); // Dunst
+      // --- Lichtstrahlen
+      for (int i = 0; i < 4; i++) {
+         float bx = (float)(((i * sw / 3.0 + 40 - scroll * 0.05) % (sw + 160) + sw + 160) % (sw + 160) - 80);
+         for (int y = 0; y < floorTop; y += 4) {
+            int x = (int)(bx + y * 0.45F);
+            g.fill(x, y, x + 22 + y / 18, y + 4, tint(0xFFF6C8, A * (10 + (int)(6 * Math.sin(ts * 1.3 + i))) / 255));
          }
       }
-      // --- Ebene 1: ferne Bäume (langsam)
-      drawTrees(g, sw, sh, groundY, scroll * 0.35, 1, sh * 0.30, 0xFF0E2E17, 0xFF0B2613, 0.55F, A);
-      // --- Ebene 2: nahe Stämme mit Lianen (Ebene der Boa, laufen hinter ihr)
-      drawTrees(g, sw, sh, groundY, scroll, 2, sh * 0.55, 0xFF3A2A16, 0xFF1F5A20, 1.0F, A);
-      // Boden: Dschungelboden mit Gras
-      g.fillGradient(0, (int)groundY - (int)(sh * 0.06F), sw, sh, Theme.alpha(0xFF2B3A15, A), Theme.alpha(0xFF141C09, A));
-      for (int k = (int)Math.floor(scroll / 9.0); k < (scroll + sw) / 9.0 + 1; k++) {
-         Random r = boaRnd(3, k);
-         int x = (int)(k * 9 - scroll);
-         int top = (int)(groundY - sh * 0.06F) - 2 - r.nextInt(7);
-         g.fill(x, top, x + 2, (int)(groundY - sh * 0.06F) + 3, Theme.alpha(r.nextBoolean() ? 0xFF3E6B1C : 0xFF2F5716, A));
-      }
+      // --- nahe Bäume (Ebene der Boa): Stämme, Kakao, Lianen
+      jungleTrees(g, sw, sh, floorTop, scroll, 2, T, 3.2F, 1.0F, A, ts);
 
-      // Bildschirm wackelt kurz bei jedem Schuss
+      // --- Boden: Moos/Gras-Kacheln, hinten dunkler (Tiefe)
+      float ft = T * 0.75F;
+      for (float y = floorTop; y < sh; y += ft) {
+         long k0 = (long)Math.floor(scroll / ft) - 1;
+         for (long k = k0; k <= (long)((scroll + sw) / ft) + 1; k++) {
+            float x = (float)(k * ft - scroll);
+            boolean moss = boaRnd(5, k * 31 + (long)(y / ft)).nextInt(7) == 0;
+            tex(g, moss ? J_MOSS : J_FLOOR, x, y, ft + 1, ft + 1, tint(moss ? 0xFFFFFF : GRASS, A));
+         }
+      }
+      g.fillGradient(0, (int)floorTop, sw, (int)(floorTop + sh * 0.14F), tint(0x0A1A08, A * 170 / 255), tint(0x0A1A08, 0));
+      g.fillGradient(0, sh - (int)(sh * 0.08F), sw, sh, tint(0x000000, 0), tint(0x000000, A / 3));
+
+      // --- Boden-Pflanzen: je nach Tiefe hinter oder vor der Boa
+      List<float[]> front = new ArrayList<>();
+      floorPlants(g, sw, sh, floorTop, scroll, T, midY, amp, A, front);
+
+      // --- Bildschirm wackelt kurz bei jedem Schuss
       float shx = 0.0F, shy = 0.0F;
       for (int j = 0; j <= 7; j++) {
          long ha = hitAt(j);
@@ -776,21 +818,20 @@ public final class FishGamble {
 
       // --- Boa
       float len = Math.min(sh * 1.0F, sw * 0.55F);
-      float headR = sh * 0.07F;
-      float bodyR = sh * 0.05F;
-      float amp = sh * 0.085F;
+      float headR = sh * 0.058F;
+      float bodyR = sh * 0.047F;
       float lam = len * 0.85F;
       double enter = ease(Math.min(1.0, t / 1300.0));
-      float hx = (float)(-0.05 * sw + (sw * 0.66 + 0.05 * sw) * enter);
+      float hx = (float)(-0.05 * sw + (sw * 0.64 + 0.05 * sw) * enter);
       int n = BOA_UNITS * BOA_SEG * BOA_SUB;
-      float gap = (len - headR) / n;
+      float gap = (len - headR * 1.4F) / n;
       float[][] c = new float[n][];
       for (int i = 0; i < n; i++) {
-         float x = hx - headR * 0.6F - (i + 0.5F) * gap;
-         float taper = 1.0F - 0.55F * i / (n - 1.0F);
-         c[i] = new float[]{x, boaPathY(scroll + x, groundY, amp, lam) - bodyR * taper * 0.6F, bodyR * taper, 1 + i / (BOA_SEG * BOA_SUB)};
+         float x = hx - headR * 0.9F - (i + 0.5F) * gap;
+         float taper = 1.0F - 0.6F * i / (n - 1.0F);
+         c[i] = new float[]{x, boaPathY(scroll + x, midY, amp, lam) - bodyR * taper * 0.7F, bodyR * taper, 1 + i / (BOA_SEG * BOA_SUB)};
       }
-      for (int pass = 0; pass < 3; pass++) {
+      for (int pass = 0; pass < 4; pass++) {
          for (int i = n - 1; i >= 0; i--) {
             int u = (int)c[i][3];
             long ha = hitAt(u);
@@ -798,67 +839,43 @@ public final class FishGamble {
                continue;
             }
             float x = c[i][0], y = c[i][1], r = c[i][2];
-            if (pass == 0) {
-               boaDisc(g, x, y + r * 0.7F, r * 1.05F, Theme.alpha(0xFF000000, A / 4)); // Schatten am Boden
-               boaDisc(g, x, y, r + 1.6F, Theme.alpha(0xFF10260A, A));
-            } else if (pass == 1) {
-               boolean first = i % (BOA_SEG * BOA_SUB) == 0;
-               int col = u % 2 == 0 ? 0xFF4F8C1F : 0xFF3C7116;
-               boaDisc(g, x, y, r, Theme.alpha(first ? 0xFF2A5410 : col, A));
-            } else {
-               boaDisc(g, x, y - r * 0.38F, r * 0.42F, Theme.alpha(0xFF9CCB4C, A * 3 / 5));
-               if (i % 2 == 1) {
-                  int d = Math.max(1, (int)(r * 0.18F));
-                  g.fill((int)x - d, (int)(y + r * 0.25F) - d, (int)x + d, (int)(y + r * 0.25F) + d, Theme.alpha(0xFF1F420C, A));
+            switch (pass) {
+               case 0 -> {
+                  boaDisc(g, x + r * 0.2F, y + r * 0.85F, r * 0.95F, tint(0x000000, A / 4)); // Schatten
+                  boaDisc(g, x, y, r + 1.4F, tint(0x0E2208, A));
                }
+               case 1 -> {
+                  int col = u % 2 == 0 ? 0x4F8A22 : 0x447C1C;
+                  boaDisc(g, x, y, r, tint(i % (BOA_SEG * BOA_SUB) == 0 ? mul(col, 0.72F) : col, A));
+                  boaDisc(g, x, y + r * 0.42F, r * 0.58F, tint(0xB4BE6A, A)); // heller Bauch
+               }
+               case 2 -> {
+                  if (i % 4 == 1) {
+                     boaDisc(g, x, y - r * 0.15F, r * 0.5F, tint(0x1E3A0E, A)); // dunkle Sattelflecken
+                     boaDisc(g, x, y - r * 0.15F, r * 0.28F, tint(0x6A6A22, A));
+                  }
+               }
+               default -> boaDisc(g, x - r * 0.1F, y - r * 0.45F, r * 0.32F, tint(0xC8E07A, A * 2 / 5)); // Glanz
             }
          }
       }
-      // Kopf
+      // Kopf im Profil mit Auge
       long hh = hitAt(0);
-      float hy = boaPathY(scroll + hx, groundY, amp, lam) - headR * 0.6F;
-      float slope = (boaPathY(scroll + hx + 2.0, groundY, amp, lam) - boaPathY(scroll + hx - 2.0, groundY, amp, lam)) / 4.0F;
+      float hy = boaPathY(scroll + hx, midY, amp, lam) - headR * 0.7F;
+      float slope = (boaPathY(scroll + hx + 2.0, midY, amp, lam) - boaPathY(scroll + hx - 2.0, midY, amp, lam)) / 4.0F;
       if (hh < 0L || t < hh) {
-         float sz = headR * 2.0F;
-         g.pose().pushMatrix();
-         g.pose().translate(hx, hy);
-         g.pose().rotate((float)Math.atan(slope) * 0.7F);
-         if ((t / 650L) % 3L == 0L && t % 650L < 220L) {
-            int tx0 = (int)(headR * 0.95F), tl = (int)(headR * 0.9F);
-            g.fill(tx0, -1, tx0 + tl, 1, Theme.alpha(0xFFD0202A, A));
-            g.fill(tx0 + tl, -4, tx0 + tl + 3, -1, Theme.alpha(0xFFD0202A, A));
-            g.fill(tx0 + tl, 1, tx0 + tl + 3, 4, Theme.alpha(0xFFD0202A, A));
-         }
-         g.fill((int)(-sz / 2 - 2), (int)(-sz / 2 - 2), (int)(sz / 2 + 2), (int)(sz / 2 + 2), Theme.alpha(0xFF10260A, A));
-         g.blit(RenderPipelines.GUI_TEXTURED, BOA_TEX, (int)(-sz / 2), (int)(-sz / 2), 8.0F, 8.0F, (int)sz, (int)sz, 8, 8, 64, 64, Theme.alpha(-1, A));
-         g.pose().popMatrix();
+         drawBoaHead(g, hx, hy, headR, (float)Math.atan(slope) * 0.7F, t, A);
       }
 
-      // --- Ebene 4: Farne/Blätter vorne (schneller als die Boa, verdecken nur den Boden)
-      for (int k = (int)Math.floor(scroll * 1.5 / 70.0) - 1; k < (scroll * 1.5 + sw) / 70.0 + 1; k++) {
-         Random r = boaRnd(4, k);
-         if (r.nextInt(3) != 0) {
-            continue;
-         }
-         int x = (int)(k * 70 - scroll * 1.5) + r.nextInt(30);
-         int base = sh + 4;
-         int h = (int)(sh * (0.12 + r.nextDouble() * 0.10));
-         int col = r.nextBoolean() ? 0xFF1C4A14 : 0xFF245A18;
-         for (int l = 0; l < 6; l++) {
-            double an = -Math.PI / 2 + (l - 2.5) * 0.32;
-            for (int s = 0; s < h; s += 3) {
-               int px = x + (int)(Math.cos(an) * s * 0.9);
-               int py = base + (int)(Math.sin(an) * s) + (int)(s * s * 0.004);
-               int w = Math.max(1, 5 - s * 4 / h);
-               g.fill(px - w, py, px + w, py + 3, Theme.alpha(col, A));
-            }
-         }
+      // --- Pflanzen vor der Boa
+      for (float[] p : front) {
+         plant(g, (int)p[0], p[1], p[2], p[3], A);
       }
 
-      // Trümmer getroffener Teile (fallen mit der Welt nach links)
+      // --- Trümmer (liegen in der Welt und ziehen mit nach links)
       for (int j = 0; j <= 7; j++) {
          long ha = hitAt(j);
-         if (ha < 0L || t < ha || t > ha + 1000L) {
+         if (ha < 0L || t < ha || t > ha + 1100L) {
             continue;
          }
          double e = (t - ha) / 1000.0;
@@ -869,29 +886,49 @@ public final class FishGamble {
             rr = headR;
          } else {
             int mid = (j - 1) * BOA_SEG * BOA_SUB + BOA_SEG * BOA_SUB / 2;
-            ox = c[mid][0]; // Kamera folgt der Boa → Bildschirm-Ort des Teils bleibt gleich
+            ox = c[mid][0];
             oy = c[mid][1];
             rr = c[mid][2];
          }
-         ox -= (float)(e * speed); // liegt in der Welt, die weiterscrollt
+         ox -= (float)(e * speed);
          Random dr = new Random(seed * 31 + j);
-         int pieces = j == 0 ? 26 : 14;
-         int fa = (int)(A * Math.max(0.0, 1.0 - (t - ha) / 1000.0));
+         int pieces = j == 0 ? 28 : 16;
+         int fa = (int)(A * Math.max(0.0, 1.0 - (t - ha) / 1100.0));
          for (int k = 0; k < pieces; k++) {
             double vx = (dr.nextDouble() - 0.5) * sh * 0.8;
             double vy = -(0.2 + dr.nextDouble() * 0.7) * sh * 0.6;
             float px = (float)(ox + vx * e);
-            float py = (float)Math.min(groundY, oy + vy * e + sh * 1.1 * e * e);
-            int s = 2 + dr.nextInt(j == 0 ? 5 : 4);
-            int col = k % 5 == 0 ? 0xFFB01818 : (k % 2 == 0 ? 0xFF4F8C1F : 0xFF2A5410);
-            g.fill((int)px - s, (int)py - s, (int)px + s, (int)py + s, Theme.alpha(col, fa));
+            float py = (float)Math.min(oy + rr, oy + vy * e + sh * 1.2 * e * e);
+            int s = 1 + dr.nextInt(j == 0 ? 4 : 3);
+            int col = k % 4 == 0 ? 0x9E1414 : (k % 3 == 0 ? 0xB4BE6A : (k % 2 == 0 ? 0x4F8A22 : 0x2A5410));
+            g.fill((int)px - s, (int)py - s, (int)px + s, (int)py + s, tint(col, fa));
          }
          if (t < ha + 120L) {
-            boaDisc(g, ox, oy, rr * (1.2F + (t - ha) / 40.0F), Theme.alpha(0xFFFFF2B0, (int)(A * (1.0 - (t - ha) / 120.0))));
+            boaDisc(g, ox, oy, rr * (1.2F + (t - ha) / 40.0F), tint(0xFFF2B0, (int)(A * (1.0 - (t - ha) / 120.0))));
          }
       }
 
-      // Fadenkreuz: folgt dem nächsten Ziel (Schwanz → Kopf) und drückt nach und nach ab
+      // --- Vordergrund: große Farne (schneller, dunkel, unscharf wirkend)
+      for (long k = (long)Math.floor(scroll * 1.6 / 90.0) - 1; k <= (long)((scroll * 1.6 + sw) / 90.0) + 1; k++) {
+         Random r = boaRnd(6, k);
+         if (r.nextInt(3) != 0) {
+            continue;
+         }
+         float s = sh * (0.22F + r.nextFloat() * 0.12F);
+         float x = (float)(k * 90 - scroll * 1.6) + r.nextInt(40);
+         int col = mul(FOLIAGE, 0.45F + r.nextFloat() * 0.15F);
+         tex(g, J_LFERN_B, x, sh - s * 0.55F, s, s, tint(col, A));
+         tex(g, J_LFERN_T, x, sh - s * 1.5F, s, s, tint(col, A));
+      }
+      // schwebende Sporen im Licht
+      Random sp = new Random(seed ^ 0x5EEDL);
+      for (int i = 0; i < 26; i++) {
+         float px = (float)(((sp.nextFloat() * sw - scroll * (0.3 + sp.nextFloat() * 0.5)) % sw + sw) % sw);
+         float py = (float)(sp.nextFloat() * floorTop + Math.sin(ts * (0.8 + sp.nextFloat()) + i) * 6);
+         g.fill((int)px, (int)py, (int)px + 1, (int)py + 1, tint(0xFFF4B0, A * (120 + sp.nextInt(100)) / 255));
+      }
+
+      // --- Fadenkreuz: folgt dem nächsten Ziel (Schwanz → Kopf), drückt nach und nach ab
       if (t >= SCOPE_AT) {
          int ca = (int)(A * Math.min(1.0, (t - SCOPE_AT) / 300.0));
          float tx = sw / 2.0F, ty = sh / 2.0F;
@@ -923,7 +960,7 @@ public final class FishGamble {
             ty = ny;
             from = ha + 60L;
          }
-         int cc = Theme.alpha(armed ? 0xFFFF3030 : 0xFFE8E8E8, ca);
+         int cc = tint(armed ? 0xFF3030 : 0xE8E8E8, ca);
          int R = (int)(sh * 0.07F);
          for (int k = 0; k < 48; k++) {
             double an = k * Math.PI * 2.0 / 48.0;
@@ -939,10 +976,13 @@ public final class FishGamble {
       }
       g.pose().popMatrix();
 
+      // Vignette
+      int vg = sh / 5;
+      g.fillGradient(0, 0, sw, vg, tint(0x000000, A / 3), tint(0x000000, 0));
       for (int j = 0; j <= 7; j++) {
          long ha = hitAt(j);
          if (ha >= 0L && t >= ha && t < ha + 90L) {
-            g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)((j == 0 ? 170 : 60) * (1.0 - (t - ha) / 90.0) * vis)));
+            g.fill(0, 0, sw, sh, tint(0xFFFFFF, (int)((j == 0 ? 170 : 60) * (1.0 - (t - ha) / 90.0) * vis)));
          }
       }
 
@@ -957,49 +997,140 @@ public final class FishGamble {
          g.pose().pushMatrix();
          g.pose().translate(sw / 2.0F, 30.0F);
          g.pose().scale(1.5F, 1.5F);
-         g.text(f, hs, -f.width(hs) / 2, 0, Theme.alpha(-1, A), true);
+         g.text(f, hs, -f.width(hs) / 2, 0, tint(0xFFFFFF, A), true);
          g.pose().popMatrix();
       }
    }
 
-   /** Baumreihe einer Ebene: Stämme mit Rinde, Krone oben, Lianen (nur auf Ebene 2). */
-   private static void drawTrees(GuiGraphicsExtractor g, int sw, int sh, float groundY, double scroll, int layer, double spacing,
-                                 int trunk, int leaf, float scale, int A) {
-      int sp = (int)Math.max(20, spacing);
-      for (long k = (long)Math.floor(scroll / sp) - 1; k <= (long)((scroll + sw) / sp) + 1; k++) {
+   /** Kopf der Boa im Profil (Schnauze nach rechts): Schädel, heller Unterkiefer, Maul, Nasenloch, gelbes Auge mit Schlitzpupille, Zunge. */
+   private static void drawBoaHead(GuiGraphicsExtractor g, float x, float y, float R, float rot, long t, int A) {
+      g.pose().pushMatrix();
+      g.pose().translate(x, y);
+      g.pose().rotate(rot);
+      if ((t / 650L) % 3L == 0L && t % 650L < 220L) {
+         int tx0 = (int)(R * 1.45F), tl = (int)(R * 0.8F);
+         int red = tint(0xC8182A, A);
+         g.fill(tx0, (int)(R * 0.18F), tx0 + tl, (int)(R * 0.18F) + 2, red);
+         g.fill(tx0 + tl, (int)(R * 0.18F) - 3, tx0 + tl + 3, (int)(R * 0.18F), red);
+         g.fill(tx0 + tl, (int)(R * 0.18F) + 2, tx0 + tl + 3, (int)(R * 0.18F) + 5, red);
+      }
+      float[][] sk = {{-0.35F, 0.0F, 0.95F}, {0.35F, 0.02F, 0.82F}, {0.95F, 0.1F, 0.55F}};
+      for (float[] s : sk) {
+         boaDisc(g, s[0] * R, s[1] * R, s[2] * R + 1.5F, tint(0x0E2208, A));
+      }
+      for (float[] s : sk) {
+         boaDisc(g, s[0] * R, s[1] * R, s[2] * R, tint(0x4F8A22, A));
+      }
+      // Unterkiefer hell, Oberkopf dunkler
+      boaDisc(g, 0.1F * R, 0.45F * R, 0.55F * R, tint(0xB4BE6A, A));
+      boaDisc(g, 0.85F * R, 0.38F * R, 0.35F * R, tint(0xB4BE6A, A));
+      boaDisc(g, -0.2F * R, -0.45F * R, 0.5F * R, tint(0x355F16, A));
+      boaDisc(g, 0.5F * R, -0.35F * R, 0.38F * R, tint(0x355F16, A));
+      // Maul
+      g.fill((int)(-0.3F * R), (int)(0.22F * R), (int)(1.42F * R), (int)(0.22F * R) + Math.max(1, (int)(R * 0.07F)), tint(0x1A1208, A));
+      // Nasenloch
+      g.fill((int)(1.2F * R), (int)(-0.08F * R), (int)(1.2F * R) + 2, (int)(-0.08F * R) + 2, tint(0x10200A, A));
+      // Auge
+      float ex = 0.45F * R, ey = -0.2F * R, er = Math.max(2.5F, R * 0.24F);
+      boaDisc(g, ex, ey, er + 1.2F, tint(0x10200A, A));
+      boaDisc(g, ex, ey, er, tint(0xF2C21A, A));
+      boaDisc(g, ex - er * 0.25F, ey - er * 0.25F, er * 0.45F, tint(0xFFE680, A));
+      int pw = Math.max(1, (int)(er * 0.28F));
+      g.fill((int)ex - pw / 2, (int)(ey - er * 0.8F), (int)ex - pw / 2 + pw, (int)(ey + er * 0.8F), tint(0x050505, A));
+      g.fill((int)(ex + er * 0.3F), (int)(ey - er * 0.5F), (int)(ex + er * 0.3F) + 1, (int)(ey - er * 0.5F) + 1, tint(0xFFFFFF, A));
+      g.pose().popMatrix();
+   }
+
+   /** Dschungelbäume einer Ebene: Stämme aus Jungle-Log, Brettwurzeln, Kakao, Lianen und Blätterdach. */
+   private static void jungleTrees(GuiGraphicsExtractor g, int sw, int sh, float floorTop, double scroll, int layer, float T, float spacingTiles,
+                                   float light, int A, double ts) {
+      float sp = T * spacingTiles * 2.0F;
+      int logC = mul(0xFFFFFF, light), leafC = mul(FOLIAGE, light);
+      long k0 = (long)Math.floor(scroll / sp) - 1, k1 = (long)((scroll + sw) / sp) + 1;
+      for (long k = k0; k <= k1; k++) {
          Random r = boaRnd(layer, k);
-         int x = (int)(k * sp - scroll) + r.nextInt(Math.max(1, sp / 2));
-         int w = (int)((10 + r.nextInt(10)) * scale * sh / 240.0);
-         int bottom = (int)(groundY - (layer == 1 ? sh * 0.04 : 0));
-         g.fill(x, 0, x + w, bottom, Theme.alpha(trunk, A));
-         if (layer == 2) {
-            // Rinde
-            for (int y = r.nextInt(12); y < bottom; y += 9 + r.nextInt(8)) {
-               int bx = x + 2 + r.nextInt(Math.max(1, w - 4));
-               g.fill(bx, y, bx + 1, y + 6, Theme.alpha(0xFF241A0C, A));
+         float x = (float)(k * sp - scroll) + r.nextFloat() * sp * 0.4F;
+         int wTiles = layer == 2 ? 1 + r.nextInt(2) : 1;
+         float base = floorTop + (layer == 2 ? T * 0.25F : -T * 0.2F);
+         // Stamm
+         for (float y = base - T; y > -T; y -= T) {
+            for (int c = 0; c < wTiles; c++) {
+               int col = c == wTiles - 1 && wTiles > 1 ? mul(logC, 0.75F) : logC;
+               tex(g, J_LOG, x + c * T, y, T + 0.5F, T + 0.5F, tint(col, A));
             }
-            g.fill(x + w - Math.max(2, w / 4), 0, x + w, bottom, Theme.alpha(0xFF2A1E0F, A));
+         }
+         if (layer == 2) {
+            // Brettwurzeln
+            tex(g, J_LOG, x - T * 0.5F, base - T * 0.5F, T * 0.5F, T * 0.5F, tint(mul(logC, 0.8F), A));
+            tex(g, J_LOG, x + wTiles * T, base - T * 0.5F, T * 0.5F, T * 0.5F, tint(mul(logC, 0.65F), A));
+            // Moos am Stammfuß
+            tex(g, J_MOSS, x, base - T * 0.35F, wTiles * T, T * 0.35F, tint(0xFFFFFF, A));
+            // Kakao
+            if (r.nextBoolean()) {
+               float cy = floorTop - T * (2.0F + r.nextFloat() * 2.5F);
+               tex(g, J_COCOA, x + wTiles * T - T * 0.1F, cy, T * 0.8F, T * 0.8F, tint(0xFFFFFF, A));
+            }
             // Lianen
             int vines = 1 + r.nextInt(3);
             for (int v = 0; v < vines; v++) {
-               int vx = x + w + 6 + r.nextInt(sp / 2);
-               int vl = (int)(sh * (0.15 + r.nextDouble() * 0.3));
-               for (int y = 0; y < vl; y += 2) {
-                  int sx = vx + (int)(Math.sin(y * 0.08 + k) * 3);
-                  g.fill(sx, y, sx + 2, y + 2, Theme.alpha(leaf, A));
-                  if (y % 14 == 0) {
-                     g.fill(sx - 3, y, sx + 5, y + 3, Theme.alpha(0xFF2E7A2A, A));
-                  }
+               float vx = x + wTiles * T + T * 0.2F + r.nextFloat() * sp * 0.6F;
+               int tiles = 2 + r.nextInt(5);
+               float sway = (float)Math.sin(ts * 1.1 + k + v) * T * 0.08F;
+               for (int i = 0; i < tiles; i++) {
+                  tex(g, J_VINE, vx + sway * i / tiles, T * 0.2F + i * T * 0.9F, T * 0.9F, T * 0.9F, tint(mul(FOLIAGE, 0.9F), A));
                }
             }
          }
-         // Krone oben
-         for (int b = 0; b < 4; b++) {
-            int cx = x + w / 2 + (int)((r.nextDouble() - 0.5) * sp * 0.8);
-            int cy = (int)(r.nextDouble() * sh * 0.12);
-            int rr = (int)(sh * (0.06 + r.nextDouble() * 0.05) * scale);
-            boaDisc(g, cx, cy, rr, Theme.alpha(leaf, A));
+      }
+      // Blätterdach (Ebene oben, unregelmäßige Unterkante)
+      float lt = layer == 2 ? T * 0.9F : T;
+      long l0 = (long)Math.floor(scroll / lt) - 1, l1 = (long)((scroll + sw) / lt) + 1;
+      for (long k = l0; k <= l1; k++) {
+         Random r = boaRnd(layer + 10, k);
+         float x = (float)(k * lt - scroll);
+         int rows = (layer == 2 ? 1 : 2) + r.nextInt(3);
+         for (int i = 0; i < rows; i++) {
+            float y = (layer == 2 ? -lt * 0.3F : lt * 0.6F) + i * lt * 0.8F;
+            tex(g, layer == 2 && r.nextInt(5) == 0 ? J_BUSH : J_LEAVES, x, y, lt + 1, lt + 1, tint(mul(leafC, 1.0F - i * 0.12F), A));
          }
+      }
+   }
+
+   /** Boden-Pflanzen auf der Ebene der Boa. Hinter der Boa sofort zeichnen, davor gesammelt zurückgeben. */
+   private static void floorPlants(GuiGraphicsExtractor g, int sw, int sh, float floorTop, double scroll, float T, float midY, float amp, int A,
+                                   List<float[]> front) {
+      float cell = T * 0.55F;
+      for (long k = (long)Math.floor(scroll / cell) - 2; k <= (long)((scroll + sw) / cell) + 1; k++) {
+         Random r = boaRnd(7, k);
+         int n = r.nextInt(3);
+         for (int m = 0; m < n; m++) {
+            float x = (float)(k * cell - scroll) + r.nextFloat() * cell;
+            float depth = r.nextFloat();                         // 0 = hinten, 1 = vorne
+            float y = floorTop + depth * (sh - floorTop) * 0.95F; // Fußpunkt
+            float s = T * (0.45F + depth * 0.75F) * (0.8F + r.nextFloat() * 0.5F);
+            int kind = r.nextInt(20);
+            float pathY = boaPathY(scroll + x, midY, amp, (Math.min(sh * 1.0F, sw * 0.55F)) * 0.85F);
+            float[] p = {kind, x, y, s};
+            if (y > pathY + T * 0.15F) {
+               front.add(p);
+            } else {
+               plant(g, kind, x, y, s, A);
+            }
+         }
+      }
+   }
+
+   private static void plant(GuiGraphicsExtractor g, int kind, float x, float y, float s, int A) {
+      if (kind < 8) {
+         tex(g, J_GRASS, x - s / 2, y - s, s, s, tint(GRASS, A));
+      } else if (kind < 14) {
+         tex(g, J_FERN, x - s / 2, y - s, s, s, tint(mul(FOLIAGE, 1.1F), A));
+      } else if (kind < 16) {
+         tex(g, J_ROCK, x - s * 0.35F, y - s * 0.45F, s * 0.7F, s * 0.5F, tint(0xFFFFFF, A));
+      } else if (kind < 18) {
+         tex(g, J_BUSH, x - s * 0.5F, y - s * 0.75F, s, s * 0.8F, tint(0xFFFFFF, A));
+      } else {
+         tex(g, kind == 18 ? J_ORCHID : J_POPPY, x - s * 0.35F, y - s * 0.7F, s * 0.7F, s * 0.7F, tint(0xFFFFFF, A));
       }
    }
 

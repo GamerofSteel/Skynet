@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.111
+- Titanoboa: jungle rebuilt from real Minecraft textures - jungle log trunks with buttress roots, moss and cocoa pods, hanging vines, layered jungle/azalea leaf canopy, hazy distant trees and hills, light rays, floating spores, moss/grass floor with depth shading, grass, ferns, flowers and mossy rocks in front of and behind the boa, big foreground ferns
+- Titanoboa: new profile head with a yellow slit-pupil eye, nostril, mouth and light lower jaw; body with light belly, dark saddle spots and shine
+
 ## 5.0.110
 - Titanoboa: the camera now follows the boa as it slithers through a scrolling jungle (parallax: distant trees, trunks with bark and vines, light rays, grassy floor, ferns in front); the body follows the head's path exactly
 - Titanoboa: parts are shot one after another with more time in between (450 ms instead of 240 ms, scope from 1.2 s, first shot at 2 s); the crosshair tracks each target and turns red just before firing; debris stays in the world and scrolls away
