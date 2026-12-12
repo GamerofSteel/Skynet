@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.117
+- Fishing scenes: no more shooting at the sea creatures. Each one now tries its own action three times (Thunder calls lightning, Jawbus slams, Plhlegblast erupts geysers, Yeti throws chunks, Reaper swings, Phantom casts, Emperor fires arrows, Hydra slashes, Gator death rolls, etc.). A success gives a golden burst, a failure fizzles in smoke and the creature leaves. All three = golden jackpot light instead of a kill
+- Wiki Tiki: the three lower Tiki heads stand backwards and turn around to face you one by one like slot reels (fail = a head gets stuck sideways); heads no longer show their blank sides; torches next to the totem
+- Cleaner water: larger tiles, less transparency, less seabed clutter
+- HUD shows the creature's task and three attempt icons instead of health bar and damage numbers
+
 ## 5.0.116
 - Fishing: every rare sea creature now has its own full-screen 3D scene like the Titanoboa (`fishing/MobScene`), with Hypixel-accurate looks instead of generic skins: Thunder = Elder Guardian, Lord Jawbus = Iron Golem (cracks after hits), Plhlegblast = giant Squid, Reindrake = Ender Dragon, Loch Emperor = Guardian ridden by a skeleton with the Emperor skull, red leather armor and bow, Water Hydra = Zombie with the Hydra skull, blue leather armor and diamond sword (second Hydra at 50 %), Ragnarok = skeleton horse with rider; Reaper, Phantom Fisher, Yeti, Great White Shark and Alligator use their original Hypixel NPC skins, Fiery Scuttler and Blue Ringed Octopus are their head on an invisible armor stand
 - Each scene has its location (Crimson Isle lava, Spooky Festival night, Jerry's Workshop, ocean/hotspot, Moonglade Marsh, Hub, Backwater Bayou) and the creature's own attacks (lightning and eye laser, fireballs and fire sphere, lava geysers, fire waves, scythe sweeps, rod casts, thrown ice blocks, fire breath, ink clouds, arrows, death rolls)

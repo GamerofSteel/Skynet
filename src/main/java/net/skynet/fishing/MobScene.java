@@ -24,8 +24,8 @@ final class MobScene {
    static final long[] ATT = {2000L, 3300L, 4900L};
    static final long[] FLY = {240L, 280L, 780L};
    /** Eigene Angriffe der Kreatur zwischen den Versuchen. */
-   static final long[] ATK = {700L, 2350L, 3650L};
-   static final long ATK_LEN = 850L;
+   static final long[] ATK = {1300L, 2600L, 4000L};
+   static final long ATK_LEN = 900L;
 
    static int hits(int level) {
       return Math.max(0, Math.min(3, level));
@@ -38,7 +38,7 @@ final class MobScene {
 
    /** Ende der Szene (Tod bzw. Flucht vorbei). */
    static long endAt(int level) {
-      return level >= 3 ? ATT[2] + 1750L : ATT[hits(level)] + 1600L;
+      return level >= 3 ? ATT[2] + 1800L : ATT[hits(level)] + 1900L;
    }
 
    static long dieAt() {
@@ -200,6 +200,9 @@ final class MobScene {
       /** Angriff k: Fortschritt 0–1 oder -1, wenn er gerade nicht läuft (nach Flucht/Tod keine Angriffe). */
       double atk(int k) {
          long a = ATK[k];
+         if (miss >= 0 && t > miss) {
+            return -1.0;
+         }
          if (show || t < a || t > a + ATK_LEN || (miss >= 0 && a > miss) || (level >= 3 && a > dieAt())) {
             return -1.0;
          }
@@ -269,7 +272,7 @@ final class MobScene {
       env(c);
       creature(c);
       camera(r.cam, c);
-      shots(c);
+      outcome(c);
       fr.ops = r.render(m);
       // Bildschirm-Lage des Ziels (für Schadenszahlen); Blick +Z bei yaw 0, +X erscheint links
       double dx = c.tx - r.cam.x, dy = c.ty - r.cam.y, dz = c.tz - r.cam.z;
@@ -291,33 +294,10 @@ final class MobScene {
       c.hits = hits(c.level);
       c.miss = missAt(c.level);
       c.side = (c.seed & 1L) == 0L ? 1 : -1;
-      for (int k = 0; k < c.hits; k++) {
-         long a = ATT[k];
-         if (t >= a && t < a + 400L) {
-            c.hurt = Math.max(c.hurt, 1.0 - (t - a) / 400.0);
-         }
-         if (t >= a) {
-            double e = (t - a) / 1000.0;
-            c.oz += 0.7 * (e < 0.12 ? e / 0.12 : Math.exp(-(e - 0.12) * 3.2));
-            if (e < 0.35) {
-               c.shake = Math.max(c.shake, (k == 2 ? 0.9 : 0.5) * (1 - e / 0.35));
-            }
-         }
-      }
       if (c.miss >= 0) {
-         double d = smooth((t - (c.miss - FLY[c.hits] * 0.45)) / 200.0);
-         c.ox = c.side * 1.8 * d;
-         c.esc = smooth((t - c.miss - 500.0) / 1100.0);
+         c.esc = smooth((t - c.miss - 700.0) / 1100.0);
          if (c.s.esc == VANISH) {
-            c.fade = 1.0 - smooth((t - c.miss - 500.0) / 350.0);
-         }
-      }
-      if (c.level >= 3) {
-         long d = dieAt();
-         if (t >= d) {
-            c.die = Math.min(1.0, Math.sqrt((t - d) / 1000.0 * 1.6));
-            c.hurt = 1.0;
-            c.gone = t > d + 1000L;
+            c.fade = 1.0 - smooth((t - c.miss - 700.0) / 350.0);
          }
       }
    }
@@ -525,12 +505,12 @@ final class MobScene {
    static void water(Mesh m, long t, double x0, double x1, double z0, double z1, int tint, int alpha) {
       int f = (int)(t / 100L % 32L);
       for (double z = z0; z < z1; ) {
-         double b = z < 10 ? 1 : (z < 26 ? 2 : 4);
+         double b = z < 18 ? 2 : 4;
          // nur so breit, wie die Kamera sieht
          double hw = 6 + Math.max(0, z) * 1.15;
          double xa = Math.max(x0, Math.floor(-hw / b) * b), xb = Math.min(x1, Math.ceil(hw / b) * b);
          for (double x = xa; x < xb; x += b) {
-            m.color(Mesh.argb(alpha, tint));
+            m.color(Mesh.argb(Math.min(240, alpha + 22), tint));
             m.flat(x, 0, z, Math.min(b, xb - x), b, WATER, 0, f * 16, 16, f * 16 + 16, false);
          }
          z += b;
@@ -663,7 +643,7 @@ final class MobScene {
             Tex tx = tropic && n > 0.86 && z > 8 ? (n > 0.94 ? FIRE_CORAL : (n > 0.88 ? HORN : TUBE)) : SAND;
             m.color(0xFFFFFFFF);
             m.flat(x, -2.6 - n * 0.6, z, 2, 2, tx, 0, 0, 16, 16, false);
-            if (n < 0.18) {
+            if (n < 0.1 && z > 6) {
                m.color(0xFF3A8A3A);
                m.cross(x + 1, -2.6 - n * 0.6, z + 1, 1, 1.4, SEAGRASS, n * 9);
             }
@@ -1060,30 +1040,70 @@ final class MobScene {
       c.tz = p[2];
    }
 
-   /** Tod: Rauchwolke wie in Minecraft, dann glitzernder Drop-Funke. */
+   /** Ergebnis jedes Versuchs: gelungen = goldener Ring + Funken am Ziel, misslungen = Aktion verpufft in Rauch. */
+   static void outcome(C c) {
+      Mesh m = c.m;
+      long t = c.t;
+      for (int k = 0; k < 3; k++) {
+         double e = (t - ATT[k]) / 1000.0;
+         if (e < 0 || e > 0.9) {
+            continue;
+         }
+         if (k < c.hits) {
+            if (e < 0.1) {
+               c.fr.flash = Math.max(c.fr.flash, (k == 2 ? 0.3 : 0.18) * (1 - e / 0.1));
+               c.fr.flashRgb = 0xFFE9A0;
+            }
+            m.glow(true);
+            for (int i = 0; i < 24; i++) {
+               double a = i / 24.0 * Math.PI * 2 + e * 2;
+               double rr = 0.4 + e * 2.6;
+               m.color(Mesh.argb((int)(255 * (1 - e / 0.9)), i % 2 == 0 ? 0xFFE070 : 0xFFFFFF));
+               m.sprite(c.tx + Math.cos(a) * rr, c.ty + Math.sin(a * 3) * 0.3 + e * 0.8, c.tz + Math.sin(a) * rr * 0.6, 0.2, a, GLITTER[i % 8], 0, 0, 8, 8).bias = -1F;
+            }
+            m.color(Mesh.argb((int)(160 * (1 - e / 0.9)), 0xFFE9A0));
+            m.sprite(c.tx, c.ty, c.tz, 1.2 + e, 0, GLOW, 0, 0, 8, 8).bias = -1F;
+            m.glow(false);
+         } else if (k == c.hits && c.miss >= 0) {
+            Random r = new Random(k);
+            for (int i = 0; i < 14; i++) {
+               m.color(Mesh.argb((int)(200 * (1 - e / 0.9)), 0x5A5560));
+               m.sprite(c.tx + (r.nextDouble() - 0.5) * 2 * (0.3 + e), c.ty - 0.3 + r.nextDouble() * 1.2 + e * 0.6, c.tz + (r.nextDouble() - 0.5),
+                  0.5 + e * 0.8, i, SMOKE[Math.min(11, (int)(e * 13))], 0, 0, 16, 16);
+            }
+         }
+      }
+      m.color(0xFFFFFFFF);
+   }
+
+   /** Jackpot: goldene Lichtsäule und Funkenregen um die Kreatur. */
    static void deathFx(C c) {
       if (c.level < 3) {
          return;
       }
-      long d = dieAt() + 1000L;
-      double e = (c.t - d) / 1000.0;
-      if (e < 0 || e > 1.2) {
+      double e = (c.t - ATT[2] - 150L) / 1000.0;
+      if (e < 0 || e > 1.6) {
          return;
       }
       Mesh m = c.m;
+      double k = Math.min(1, e / 0.3) * Math.max(0, Math.min(1, (1.6 - e) / 0.5));
+      m.glow(true);
+      m.color(Mesh.argb((int)(120 * k), 0xFFE070));
+      m.sprite(c.tx, c.ty, c.tz, 4 + e * 2, 0, GLOW, 0, 0, 8, 8).bias = -0.5F;
+      for (int i = 0; i < 12; i++) {
+         double a = i / 12.0 * Math.PI * 2 + e;
+         m.color(Mesh.argb((int)(140 * k), 0xFFF0B0));
+         m.face(new double[]{c.tx, c.ty, c.tz}, new double[]{c.tx + 0.06, c.ty, c.tz}, new double[]{c.tx + Math.cos(a) * 5, c.ty + 6 + Math.sin(i) * 2, c.tz + Math.sin(a) * 3},
+            Tex.WHITE, 0, 0, 16, 16, true).bias = -0.4F;
+      }
       Random r = new Random(3);
-      for (int i = 0; i < 26; i++) {
-         double vx = (r.nextDouble() - 0.5) * 2.2, vy = 0.4 + r.nextDouble() * 1.4, vz = (r.nextDouble() - 0.5) * 2.2;
-         double k = Math.min(1, e / 0.9);
-         m.color(Mesh.argb((int)(230 * (1 - k)), 0xF0F0F0));
-         m.sprite(c.tx + vx * e, c.ty - 0.5 + vy * e + r.nextDouble() * 1.2, c.tz + vz * e, 0.35 + r.nextDouble() * 0.3, 0,
-            GENERIC[Math.min(7, (int)(k * 8))], 0, 0, 8, 8);
+      for (int i = 0; i < 40; i++) {
+         double vx = (r.nextDouble() - 0.5) * 4, vy = 3 + r.nextDouble() * 4, vz = (r.nextDouble() - 0.5) * 3;
+         double y = c.ty + vy * e - 5 * e * e;
+         m.color(Mesh.argb((int)(255 * k), i % 3 == 0 ? 0xFFFFFF : 0xFFD040));
+         m.sprite(c.tx + vx * e, y, c.tz + vz * e, 0.2, i, GLITTER[i % 8], 0, 0, 8, 8).bias = -1F;
       }
-      for (int i = 0; i < 16; i++) {
-         double a = i / 16.0 * Math.PI * 2 + e * 3;
-         m.color(Mesh.argb((int)(255 * (1 - e / 1.2)), 0xFFE070));
-         m.sprite(c.tx + Math.cos(a) * e * 2.2, c.ty + Math.sin(a * 2) * 0.4 + e, c.tz + Math.sin(a) * e * 2.2, 0.22, a, GLITTER[i % 8], 0, 0, 8, 8);
-      }
+      m.glow(false);
       m.color(0xFFFFFFFF);
    }
 
@@ -2194,66 +2214,65 @@ final class MobScene {
       double emerge = ease((t - 100.0) / 1300.0);
       double y = -3.2 + 3.4 * emerge;
       double s = 0.9;
-      // Treffer schlagen von oben je einen Kopf weg
-      int lost = 0;
-      for (int k = 0; k < c.hits; k++) {
-         if (t >= ATT[k]) {
-            lost++;
-         }
-      }
-      begin(c, 0, y, z, 0.25 * Math.sin(ts * 0.5));
+      begin(c, 0, y, z, 0.12 * Math.sin(ts * 0.5));
       for (int i = 0; i < 4; i++) {
-         if (i >= 4 - lost) {
-            continue;
-         }
          m.push();
-         m.translate(0.05 * Math.sin(ts * 2 + i), s * (i + 0.5), 0);
-         // jede Ebene zeigt eine andere Seite der Maske (wie bei Hypixel), dreht beim Angriff wie eine Walze
-         double spin = 0;
-         for (int k = 0; k < 3; k++) {
-            spin += smooth(Math.max(0, c.atk(k) * 1.3 - i * 0.1)) * Math.PI * 2;
+         m.translate(0.04 * Math.sin(ts * 2 + i), s * (i + 0.5), 0);
+         // die oberste Maske schaut dich an, die drei darunter stehen verkehrt herum und drehen sich je Versuch um
+         double rot = 0;
+         if (i < 3) {
+            int k = i;
+            rot = Math.PI;
+            if (c.show) {
+               rot = 0;
+            } else if (t >= ATK[k]) {
+               double p = Math.min(1, (t - ATK[k]) / (double)(ATT[k] - ATK[k]));
+               boolean ok = k < c.hits;
+               if (ok) {
+                  // dreht wie eine Walze, schießt über das Ziel und federt zurück
+                  rot = Math.PI * (1 - ease(p)) - 0.25 * Math.sin(Math.min(1, (t - ATT[k]) / 300.0) * Math.PI) * (t > ATT[k] ? 1 : 0);
+               } else if (c.miss >= 0 && k == c.hits) {
+                  // bleibt seitlich hängen und ruckelt
+                  rot = Math.PI - Math.PI / 2 * ease(p) + (t > ATT[k] ? 0.12 * Math.sin(t / 30.0) * Math.max(0, 1 - (t - ATT[k]) / 500.0) : 0);
+               }
+            }
          }
-         m.rotY(i * Math.PI / 2 + spin + 0.08 * Math.sin(ts * 1.5 + i));
+         m.rotY(rot);
+         if (i == 3 || rot < 0.4 && !c.show && (i < c.hits && t >= ATT[i])) {
+            m.glow(true);
+         }
          m.head(TIKI, s, true);
+         m.glow(false);
          m.pop();
       }
-      int top = 3 - lost;
-      double[] crown = m.at(0, s * (top + 1), 0);
-      target(c, 0, s * (Math.max(0, top) + 0.5), 0);
+      double[] crown = m.at(0, s * 4, 0);
+      int k = 0;
+      while (k < 3 && k < c.hits && t >= ATT[k]) {
+         k++;
+      }
+      target(c, 0, s * (Math.min(k, 2) + 0.5), 0.5);
       end(c);
-      lavaRing(c, 0, z + c.oz, 0.9, t);
-      // abgeschossene Köpfe fliegen weg
-      for (int k = 0; k < c.hits; k++) {
-         double e = (t - ATT[k]) / 1000.0;
-         if (e < 0 || e > 1.6) {
-            continue;
-         }
-         double hx = 1.8 * (k % 2 == 0 ? 1 : -1) * e, hy = y + s * (3 - k + 0.5) + 4 * e - 7 * e * e, hz = z + 1.5 * e;
-         if (hy < -1) {
-            continue;
-         }
-         m.push();
-         m.translate(hx, hy, hz);
-         m.rotX(e * 9);
-         m.rotZ(e * 6);
-         m.color(0xFFFFFFFF);
-         m.head(TIKI, s, true);
-         m.pop();
-      }
-      // Feuerring aus dem obersten Kopf bei Angriffen
-      for (int k = 0; k < 3; k++) {
-         double a = c.atk(k);
-         if (a < 0.3) {
-            continue;
-         }
-         double e = (a - 0.3) / 0.7;
+      lavaRing(c, 0, z, 0.9, t);
+      // Augen der richtig gedrehten Köpfe glühen, Jackpot: Feuerring aus der Krone
+      if (c.level >= 3 && t > ATT[2]) {
+         double e = ((t - ATT[2]) % 900L) / 900.0;
          m.glow(true);
          for (int i = 0; i < 30; i++) {
             double ang = i / 30.0 * Math.PI * 2;
-            double rr = 0.5 + e * 6;
+            double rr = 0.5 + e * 5;
             m.color(Mesh.argb((int)(255 * (1 - e)), 0xFFFFFF));
-            m.sprite(crown[0] + Math.cos(ang) * rr, crown[1] - e * 1.5, crown[2] + Math.sin(ang) * rr, 0.55, ang, FLAME, 0, 0, 8, 8);
+            m.sprite(crown[0] + Math.cos(ang) * rr, crown[1] - e * 1.2, crown[2] + Math.sin(ang) * rr, 0.5, ang, FLAME, 0, 0, 8, 8);
          }
+         m.glow(false);
+      }
+      // Fackeln links und rechts
+      for (int sd = -1; sd <= 1; sd += 2) {
+         double tx = sd * 1.8, ty = y + 0.4;
+         m.color(0xFF6A4A2A);
+         m.cube(tx - 0.07, Math.min(ty, 0) - 1, z - 0.07, 0.14, 1.6, 0.14, Tex.block("oak_log"), Tex.block("oak_log"), 0, 0, 16, 16, 31);
+         m.glow(true);
+         m.color(0xFFFFFFFF);
+         m.sprite(tx, Math.min(ty, 0) + 0.75 + 0.05 * Math.sin(ts * 9 + sd), z, 0.45, 0, FLAME, 0, 0, 8, 8);
          m.glow(false);
       }
       m.color(0xFFFFFFFF);

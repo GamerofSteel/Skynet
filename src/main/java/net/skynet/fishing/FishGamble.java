@@ -953,27 +953,13 @@ public final class FishGamble {
          if (runs && at(t, a + 120L, 101 + k)) {
             snd(s[1], 0.85F + 0.1F * k, 0.7F);
          }
-         // Schüsse: Abschuss, Herzschlag vor dem letzten, Treffer bzw. Fehlschuss
-         if (k > hits || k == hits && miss < 0L) {
-            continue;
-         }
-         long imp = MobScene.ATT[k], fly = MobScene.FLY[k];
-         if (at(t, imp - fly, 105 + k)) {
-            snd(k == 2 ? "item.trident.riptide_1" : "item.trident.throw", k == 2 ? 0.7F : 1.2F, 0.8F);
-         }
-         if (k == 2) {
-            for (int b = 1; b <= 2; b++) {
-               if (at(t, imp - fly - 300L * b, 108 + b)) {
-                  snd("block.note_block.basedrum", 0.6F, 0.9F);
-               }
-            }
-         }
+         long imp = MobScene.ATT[k];
          if (k < hits && at(t, imp, 111 + k)) {
-            snd("entity.player.attack.crit", 1.0F, 1.0F);
-            snd(s[2], 1.0F, 0.9F);
+            snd("block.note_block.chime", 0.9F + 0.2F * k, 0.9F);
+            snd("entity.experience_orb.pickup", 1.0F + 0.15F * k, 0.6F);
          }
-         if (k == hits && at(t, imp, 115)) {
-            snd("entity.player.attack.nodamage", 0.8F, 1.0F);
+         if (k == hits && miss >= 0L && at(t, imp, 115)) {
+            snd("block.fire.extinguish", 0.8F, 0.7F);
             snd("block.note_block.bass", 0.5F, 1.0F);
          }
       }
@@ -982,12 +968,9 @@ public final class FishGamble {
          snd(sp.esc() == MobScene.VANISH ? "entity.enderman.teleport" : sp.esc() == MobScene.FLYAWAY ? "entity.ender_dragon.flap" : "entity.player.splash.high_speed", 0.9F, 0.8F);
       }
       if (level >= 3) {
-         if (at(t, MobScene.dieAt(), 117)) {
-            snd(s[3], 1.0F, 0.9F);
-         }
-         if (at(t, MobScene.dieAt() + 1000L, 118)) {
-            snd("entity.generic.extinguish_fire", 1.4F, 0.5F);
-            snd("entity.player.levelup", 1.2F, 0.7F);
+         if (at(t, MobScene.ATT[2] + 150L, 117)) {
+            snd(s[0], 1.0F, 0.9F);
+            snd("ui.toast.challenge_complete", 1.0F, 0.6F);
          }
       }
    }
@@ -1023,49 +1006,20 @@ public final class FishGamble {
       MobScene.Spec sp = MobScene.spec(creature.name());
       int hits = MobScene.hits(level);
       long miss = MobScene.missAt(level);
-      int done = 0;
-      for (int k = 0; k < hits; k++) {
-         if (t >= MobScene.ATT[k]) {
-            done++;
-         }
-      }
-      boolean dead = level >= 3 && t >= MobScene.dieAt();
-      // Namensschild wie bei Hypixel: [Lv] Name  Leben❤ + Balken
-      double hp = dead ? 0.0 : 1.0 - done / 3.0;
-      String hpTxt = dead ? "§c0§f/§a" + sp.hp() + "§c❤" : "§a" + (done == 0 ? sp.hp() : String.format(Locale.ROOT, "%d%%", (int)Math.round(hp * 100))) + "§f/§a" + sp.hp() + "§c❤";
-      String plate = "§8[§7Lv" + sp.lv() + "§8] " + SeaCreature.COLOR[creature.rarity()] + sp.name() + " " + hpTxt;
-      int pw = f.width(plate);
-      g.text(f, plate, sw / 2 - pw / 2, 26, tint(0xFFFFFF, A), true);
-      int bw = Math.max(120, pw), bx = sw / 2 - bw / 2;
-      g.fill(bx - 1, 37, bx + bw + 1, 42, tint(0x000000, A * 2 / 3));
-      g.fill(bx, 38, bx + (int)(bw * hp), 41, tint(hp > 0.5 ? 0x55FF55 : hp > 0.2 ? 0xFFAA00 : 0xFF5555, A));
-      // drei Versuche
+      boolean dead = level >= 3 && t >= MobScene.ATT[2];
+      // Aufgabe der Kreatur + drei Versuche
+      String[] sc = scenario();
+      String task = sc[1] + net.skynet.Fmt.tr(sc[2], sc[3]);
+      g.text(f, task, sw / 2 - f.width(task) / 2, 26, tint(0xFFFFFF, A), true);
       for (int i = 0; i < 3; i++) {
          long at = MobScene.ATT[i];
          boolean on = t >= at && (i < hits || i == hits && miss >= 0L);
-         boolean cut = miss >= 0L && i > hits;
-         String st = !on ? (cut && t >= miss ? "§8✖" : "§8◆") : (i < hits ? "§a§l✔" : "§c§l✖");
+         String st = !on ? (miss >= 0L && i > hits && t >= miss ? "§8✖" : "§8" + sc[0]) : (i < hits ? sc[1] + "§l" + sc[0] : "§c§l✖");
          float pop = on ? (float)(1.0 + 0.7 * Math.max(0.0, 1.0 - (t - at) / 220.0)) : 1.0F;
          g.pose().pushMatrix();
-         g.pose().translate(sw / 2.0F + (i - 1) * 18.0F, 52.0F);
-         g.pose().scale(1.3F * pop, 1.3F * pop);
+         g.pose().translate(sw / 2.0F + (i - 1) * 18.0F, 44.0F);
+         g.pose().scale(1.4F * pop, 1.4F * pop);
          g.text(f, st, -f.width(st) / 2, -4, tint(0xFFFFFF, A), true);
-         g.pose().popMatrix();
-      }
-      // Schadenszahlen (Hypixel-Krit-Stil) am Ziel
-      for (int k = 0; k < hits; k++) {
-         double e = (t - MobScene.ATT[k]) / 1000.0;
-         if (e < 0 || e > 1.1) {
-            continue;
-         }
-         long dmg = 1_000_000L * (3 + k * 4) + (seed >>> 8) % 900_000L;
-         String num = crit(String.format(Locale.ROOT, "%,d", dmg));
-         float sc = (float)((k == 2 ? 2.2 : 1.6) * (1.0 + 0.5 * Math.max(0.0, 1.0 - e / 0.15)));
-         int a = (int)(A * Math.max(0.0, Math.min(1.0, (1.1 - e) / 0.3)));
-         g.pose().pushMatrix();
-         g.pose().translate((float)(fr.sx * sw) + (k - 1) * 22.0F, (float)(fr.sy * sh) - 18.0F - (float)(e * 22.0));
-         g.pose().scale(sc, sc);
-         g.text(f, num, -f.width(num) / 2, -4, tint(0xFFFFFF, a), true);
          g.pose().popMatrix();
       }
       // MISS / Tod
@@ -1073,7 +1027,7 @@ public final class FishGamble {
          double e = (t - miss) / 1000.0;
          float pop = (float)(1.0 + 1.2 * Math.max(0.0, 1.0 - e / 0.18));
          float shake = (float)(Math.sin(t / 22.0) * 3.0 * Math.max(0.0, 1.0 - e / 0.5));
-         String ms = "§c§lMISS!";
+         String ms = "§c§l✖ " + net.skynet.Fmt.tr("DANEBEN", "MISS");
          g.pose().pushMatrix();
          g.pose().translate(sw / 2.0F + shake, sh * 0.36F);
          g.pose().scale(3.2F * pop, 3.2F * pop);
@@ -1090,7 +1044,7 @@ public final class FishGamble {
          }
       } else if (dead && t > MobScene.dieAt() + 300L) {
          double e = (t - MobScene.dieAt() - 300L) / 1000.0;
-         String ks = "§6§l✦ " + net.skynet.Fmt.tr("BESIEGT", "SLAIN") + " ✦";
+         String ks = "§6§l✦ JACKPOT ✦";
          float pop = (float)(1.0 + 0.8 * Math.max(0.0, 1.0 - e / 0.2));
          g.pose().pushMatrix();
          g.pose().translate(sw / 2.0F, sh * 0.36F);
@@ -1701,20 +1655,21 @@ public final class FishGamble {
    /** Szenario je Kreatur: {Symbol, Farbe, Aufgabe DE, Aufgabe EN}. Alle drei Versuche müssen klappen = Haupt-Drop. */
    private static String[] scenario() {
       return switch (style) {
-         case STORM -> new String[]{"⚡", "§b", "3 Blitze müssen die Rute treffen", "3 bolts must strike the rod"};
-         case JAWS -> new String[]{"☢", "§a", "Jawbus muss 3× auftauchen", "Jawbus must surface 3 times"};
+         case STORM -> new String[]{"⚡", "§b", "Thunder muss 3 Blitze rufen", "Thunder must call 3 bolts"};
+         case JAWS -> new String[]{"☢", "§a", "Jawbus muss 3× zuschlagen", "Jawbus must strike 3 times"};
          case REAPER -> new String[]{"☠", "§5", "3 Sensenhiebe müssen sitzen", "3 scythe swings must land"};
-         case SHARK -> new String[]{"▼", "§c", "Der Hai muss 3× zubeißen", "The shark must bite 3 times"};
-         case TIDE -> new String[]{"≈", "§3", "3 Wellen müssen brechen", "3 waves must break"};
-         case ICE -> new String[]{"❄", "§f", "3 Eisblöcke müssen zerspringen", "3 ice blocks must shatter"};
-         case METEOR -> new String[]{"☄", "§6", "3 Meteore müssen einschlagen", "3 meteors must hit"};
-         case GATOR -> new String[]{"▲", "§2", "Der Alligator muss 3× schnappen", "The gator must snap 3 times"};
+         case SHARK -> new String[]{"▼", "§c", "Der Hai muss 3× springen", "The shark must leap 3 times"};
+         case TIDE -> new String[]{"≈", "§3", "Der Emperor muss 3 Pfeile schießen", "The Emperor must fire 3 arrows"};
+         case ICE -> new String[]{"❄", "§f", "Der Yeti muss 3 Brocken werfen", "The Yeti must throw 3 chunks"};
+         case METEOR -> new String[]{"☄", "§6", "Ragnarok muss 3× aufschlagen", "Ragnarok must slam 3 times"};
+         case GATOR -> new String[]{"▲", "§2", "3 Todesrollen müssen klappen", "3 death rolls must land"};
          case GEYSER -> new String[]{"♨", "§c", "3 Geysire müssen ausbrechen", "3 geysers must erupt"};
-         case SCUTTLE -> new String[]{"✶", "§6", "3 Panzer müssen knacken", "3 shells must crack"};
-         case PHANTOM -> new String[]{"☽", "§d", "Der Phantom muss 3× erscheinen", "The phantom must appear 3 times"};
+         case SCUTTLE -> new String[]{"✶", "§6", "Der Scuttler muss 3× Lava spucken", "The Scuttler must spit lava 3 times"};
+         case PHANTOM -> new String[]{"☽", "§d", "Die Phantom-Angel muss 3× auswerfen", "The phantom rod must cast 3 times"};
          case INK -> new String[]{"●", "§9", "3 Tintenstöße müssen treffen", "3 ink bursts must hit"};
-         case HYDRA -> new String[]{"✿", "§b", "Alle 3 Köpfe müssen fallen", "All 3 heads must fall"};
+         case HYDRA -> new String[]{"✿", "§b", "3 Schwerthiebe müssen sitzen", "3 sword slashes must land"};
          case DRAKE -> new String[]{"✦", "§c", "3 Feuerstöße müssen treffen", "3 fire blasts must hit"};
+         case TIKI -> new String[]{"☺", "§6", "Alle Tiki-Köpfe müssen sich umdrehen", "All Tiki heads must turn around"};
          default -> new String[]{"✦", "§6", "3 Sterne müssen leuchten", "3 stars must light up"};
       };
    }
