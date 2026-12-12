@@ -682,7 +682,7 @@ public final class FishGamble {
    /** Schüsse nach und nach: Zeit zwischen zwei Treffern. */
    static final long SHOT_GAP = 450L;
    /** Körperteile (ohne Kopf), je 2 Stücke à 2 Kreise. Teil u = 1..7, Kopf = 0. */
-   private static final int BOA_UNITS = 7, BOA_SEG = 2, BOA_SUB = 2;
+   private static final int BOA_UNITS = 7, BOA_SEG = 2, BOA_SUB = 1;
 
    /** Schüsse: Treffer von hinten nach vorne – 2/4/6 Schwanzteile, beim Jackpot alle 7 und dann der Kopf. */
    static int shots() {
@@ -830,41 +830,27 @@ public final class FishGamble {
          float taper = 1.0F - 0.6F * i / (n - 1.0F);
          c[i] = new float[]{x, boaPathY(scroll + x, midY, amp, lam) - bodyR * taper * 0.7F, bodyR * taper, 1 + i / (BOA_SEG * BOA_SUB)};
       }
-      // Farben aus der Hypixel-Kopftextur, gedeckt: Rücken dunkel-oliv, Bauch als durchgehendes Band (eigener Pass,
-      // sonst entstehen Halbmonde), Teile durch dunklere Ringe zählbar.
-      for (int pass = 0; pass < 5; pass++) {
-         for (int i = n - 1; i >= 0; i--) {
-            int u = (int)c[i][3];
-            long ha = hitAt(u);
-            if (ha >= 0L && t >= ha) {
-               continue;
-            }
-            float x = c[i][0], y = c[i][1], r = c[i][2];
-            switch (pass) {
-               case 0 -> {
-                  boaDisc(g, x + r * 0.2F, y + r * 0.85F, r * 0.95F, tint(0x000000, A / 4)); // Schatten
-                  boaDisc(g, x, y, r + 1.4F, tint(0x13260A, A));
-               }
-               case 1 -> {
-                  int col = u % 2 == 0 ? 0x446E19 : 0x3A6115;
-                  boaDisc(g, x, y, r, tint(i % (BOA_SEG * BOA_SUB) == 0 ? mul(col, 0.8F) : col, A));
-               }
-               case 2 -> boaDisc(g, x, y + r * 0.48F, r * 0.46F, tint(0x7D8E2C, A)); // Bauch
-               case 3 -> {
-                  if (i % 4 == 1) {
-                     boaDisc(g, x, y - r * 0.2F, r * 0.42F, tint(0x24400D, A)); // Sattelflecken
-                     boaDisc(g, x, y - r * 0.2F, r * 0.2F, tint(0x5A6C1C, A));
-                  }
-               }
-               default -> boaDisc(g, x - r * 0.1F, y - r * 0.52F, r * 0.2F, tint(0x8FAA3A, A * 3 / 10)); // Glanz
-            }
+      // Minecraft-Look: Körper als Kette aus Blöcken mit der Hypixel-Kopftextur (Rückseite = Schuppen, Oberseite als
+      // Deckfläche), achsparallel wie Blöcke; Teile abwechselnd heller/dunkler getönt, damit man sie zählen kann.
+      for (int i = n - 1; i >= 0; i--) {
+         int u = (int)c[i][3];
+         long ha = hitAt(u);
+         if (ha >= 0L && t >= ha) {
+            continue;
          }
+         float bs = Math.max(gap * 1.1F, c[i][2] * 2.0F);
+         float x0 = c[i][0] - bs / 2.0F, y0 = c[i][1] - bs / 2.0F, top = bs * 0.28F;
+         int shade = u % 2 == 0 ? 0xFFFFFF : 0xC8C8C8;
+         g.fill(Math.round(x0 + bs * 0.15F), Math.round(y0 + bs), Math.round(x0 + bs * 1.1F), Math.round(y0 + bs + bs * 0.18F), tint(0x000000, A / 4));
+         g.fill(Math.round(x0 - 1), Math.round(y0 - top - 1), Math.round(x0 + bs + 1), Math.round(y0 + bs + 1), tint(0x13260A, A));
+         headFace(g, 8, 0, x0, y0 - top, bs, top, tint(mul(shade, 1.0F), A));
+         headFace(g, 24, 8, x0, y0, bs, bs, tint(mul(shade, 0.82F), A));
       }      // Kopf im Profil mit Auge
       long hh = hitAt(0);
       float hy = boaPathY(scroll + hx, midY, amp, lam) - headR * 0.7F;
       float slope = (boaPathY(scroll + hx + 2.0, midY, amp, lam) - boaPathY(scroll + hx - 2.0, midY, amp, lam)) / 4.0F;
       if (hh < 0L || t < hh) {
-         drawBoaHead(g, hx, hy, headR, (float)Math.atan(slope) * 0.7F, t, A);
+         drawBoaHead(g, hx, hy, headR, 0.0F, t, A); // achsparallel wie die Körper-Blöcke
       }
 
       // --- Pflanzen vor der Boa
@@ -1023,7 +1009,9 @@ public final class FishGamble {
       // dunklere Vorderseite (Nasenlöcher, Maul) – jeweils mit Hut-Ebene (Brauen, Fangzähne) leicht größer darüber.
       float S = R * 2.1F;
       float sx0 = -S * 0.62F, fw = S * 0.42F, sy0 = -S / 2.0F;
-      g.fill((int)(sx0 - 1.5F), (int)(sy0 - 1.5F), (int)(sx0 + S + fw + 1.5F), (int)(sy0 + S + 1.5F), tint(0x0E2208, A * 3 / 4));
+      float tp = S * 0.28F;
+      g.fill((int)(sx0 - 1.5F), (int)(sy0 - tp - 1.5F), (int)(sx0 + S + fw + 1.5F), (int)(sy0 + S + 1.5F), tint(0x13260A, A));
+      headFace(g, 8, 0, sx0, sy0 - tp, S + fw, tp, tint(0xFFFFFF, A));
       headFace(g, 0, 8, sx0, sy0, S, S, tint(0xFFFFFF, A));
       headFace(g, 8, 8, sx0 + S, sy0, fw, S, tint(0xCFCFCF, A));
       float o = S * 0.06F;
