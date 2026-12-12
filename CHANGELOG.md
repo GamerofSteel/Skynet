@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.113
+- Fishing gambling: the header during the animation only shows the sea creature, no longer the drop tier (it gave the result away, e.g. "CRAZY RARE DROP")
+- Titanoboa: reworked colours - muted olive body matching the Hypixel head, belly drawn as one continuous band (no more yellow crescents), subtler spots and shine; warmer sky light, calmer floor without moss patches, slightly darker foliage/grass, smaller cocoa pods
+
 ## 5.0.112
 - Titanoboa: head now uses the Hypixel Titanoboa head texture again, shown at an angle (side face with the eye + narrower shaded front with nostrils, plus the hat layer with brows and fangs); body colours taken from that texture
 - Titanoboa: foreground ferns are smaller and only at the bottom edge, so they no longer cover the boa or the crosshair
