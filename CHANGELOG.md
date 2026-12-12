@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.109
+- Titanoboa: completely new full-screen 2D animation instead of the 3D one - a swamp jungle scene, the boa slithers in as one continuous tapering body (7 alternately shaded parts, countable) with the Titanoboa face as head and a flicking tongue; a crosshair appears, moves from the tail towards the head and shoots part by part (debris, flash, screen shake), counter "x/7 parts" / HEADSHOT at the top
+
 ## 5.0.108
 - Titanoboa: the route is planned once per animation from the blocks around you (flat ground with free space above, no walls, ceilings or leaves; picks among several arcs in front of you), pieces rest on the real collision height and never sink into step edges
 - Titanoboa: shorter body (14 pieces while slithering, 2 pieces per hit segment in the scope)
