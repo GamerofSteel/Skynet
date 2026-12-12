@@ -33,6 +33,9 @@ final class BoaScene {
       long[] hit = new long[8];
       long scopeAt = 1200L;
       long lastShot;
+      /** Fehlschuss: Zeit (-1 = keiner) und verfehltes Teil (0 = Kopf) */
+      long missAt = -1L;
+      int missPart = -1;
       long end;
       int sw;
       int sh;
@@ -91,7 +94,7 @@ final class BoaScene {
    }
 
    // ---------------------------------------------------------------- Weg der Boa (Catmull-Rom, nach Bogenlänge)
-   private static final double[][] CTRL = {{-1.0, 46}, {-2.0, 40}, {-3.5, 33}, {-3.6, 26}, {3.2, 21.5}, {-3.6, 17.5}, {-1.0, 13.8}, {2.4, 12.4}, {3.8, 12.1}, {4.2, 12.0}};
+   private static final double[][] CTRL = {{1.6, -6}, {1.2, 0}, {0.6, 6}, {0.1, 12}, {-0.3, 18}, {0.1, 24}, {0.4, 30}, {0.1, 36}, {0, 42}, {0, 48}, {0, 54}};
    private static final int SAMPLES = 900;
    private static final double[] PX = new double[SAMPLES], PZ = new double[SAMPLES], PS = new double[SAMPLES];
 
@@ -146,7 +149,21 @@ final class BoaScene {
 
    /** Bogenlänge des Kopfes zur Zeit t. */
    static double headS(long t) {
-      return Math.min(pathLen() - 0.4, 13.0 + 27.5 * ease(t / 2700.0) + 0.55 * t / 1000.0);
+      double s = 17.0 + 13.5 * ease(t / 2100.0) + 0.22 * t / 1000.0;
+      // nach dem Fehlschuss: schnell davon
+      if (missAt >= 0 && t > missAt) {
+         s += 5.0 * smooth((t - missAt - 200.0) / 1400.0);
+      }
+      return Math.min(pathLen() - 0.4, s);
+   }
+
+   /** Fehlschuss-Zeit dieses Frames (-1 = keiner): die Boa weicht aus und taucht ab. */
+   static long missAt = -1L;
+   static int missPart = -1;
+
+   /** Schlängel-Stärke: am Anfang weite S-Kurven, ab dem Zielfernrohr fast eine gerade Linie. */
+   static double amp(long t) {
+      return 0.95 - 0.72 * smooth((t - 900.0) / 1000.0);
    }
 
    /** Lage eines Würfels (0 = Kopf) zur Zeit t: {x, y, z, yaw, pitch}. */
@@ -155,33 +172,41 @@ final class BoaScene {
       double s = headS(t) - OFF[i];
       double[] p = path(s);
       // wandernde Schlängelwelle quer zum Weg (Kopf ruhiger)
-      double wave = 0.42 * Math.sin(1.25 * s - 6.2 * ts) * (i == 0 ? 0.35 : Math.min(1.0, 0.45 + i * 0.12));
+      double a = amp(t);
+      double wave = a * Math.sin(1.25 * s - 6.2 * ts) * (i == 0 ? 0.35 : Math.min(1.0, 0.45 + i * 0.12));
       double x = p[0] - p[3] * wave;
       double z = p[1] + p[2] * wave;
       double size = SIZE[i];
-      // Auftauchen von vorne nach hinten
+      // Auftauchen vom Kopf nach hinten
       double rise = ease((t - 90.0 * i) / 650.0);
-      // Seeschlangen-Buckel: der Körper wölbt sich in wandernden Bögen aus dem Wasser
+      // Seeschlangen-Buckel: in der Linie flacher, damit jedes Teil sichtbar bleibt
       double hump = Math.max(0.0, Math.sin(0.62 * s - 3.4 * ts));
-      double y = size * (0.12 + 0.62 * hump * hump);
+      double hk = 0.62 - 0.3 * smooth((t - 900.0) / 1000.0);
+      double y = size * (0.2 + hk * hump * hump);
       if (i == 0) {
          // Kopf hebt sich, wenn das Zielfernrohr kommt
-         y = size * 0.3 + 1.3 * smooth((t - 1500.0) / 800.0) + 0.06 * Math.sin(ts * 3.1);
+         y = size * 0.3 + 1.1 * smooth((t - 1500.0) / 800.0) + 0.06 * Math.sin(ts * 3.1);
       }
       y = -size * 1.1 + (y + size * 1.1) * rise;
+      // Fehlschuss: der ganze Körper zuckt zur Seite, dann taucht die Boa ab
+      if (missAt >= 0 && t > missAt) {
+         double dodge = smooth((t - missAt) / 200.0) * (1 - smooth((t - missAt - 500.0) / 700.0));
+         x += (i == 0 ? 1.7 : 1.1) * dodge * Math.sin(i * 0.5 + 1.0);
+         y -= (size * 1.6 + 1.0) * smooth((t - missAt - 350.0 - 40.0 * (CUBES - i)) / 900.0);
+      }
       // Richtung aus dem Weg (mit Welle)
       double[] q = path(s + 0.3);
-      double wq = 0.42 * Math.sin(1.25 * (s + 0.3) - 6.2 * ts) * (i == 0 ? 0.35 : Math.min(1.0, 0.45 + i * 0.12));
+      double wq = a * Math.sin(1.25 * (s + 0.3) - 6.2 * ts) * (i == 0 ? 0.35 : Math.min(1.0, 0.45 + i * 0.12));
       double qx = q[0] - q[3] * wq, qz = q[1] + q[2] * wq;
       double yaw = Math.atan2(qx - x, qz - z);
       if (i == 0) {
-         // Kopf dreht sich etwas zur Kamera
-         double toCam = Math.atan2(0.0 - x, 0.0 - z);
+         // Kopf schaut über die Schulter zurück zum Schützen – je später der Schuss, desto mehr
+         double toCam = Math.atan2(0.0 - x, -1.5 - z);
          double d = Math.atan2(Math.sin(toCam - yaw), Math.cos(toCam - yaw));
-         yaw += d * 0.4 * smooth((t - 1300.0) / 900.0);
+         yaw += d * (0.25 * smooth((t - 1300.0) / 900.0) + 0.45 * smooth((t - 4800.0) / 1500.0));
       }
       // Neigung entlang der Buckel
-      double slope = size * 0.62 * 2 * hump * Math.cos(0.62 * s - 3.4 * ts) * 0.62 * (hump > 0 ? 1 : 0);
+      double slope = size * hk * 2 * hump * Math.cos(0.62 * s - 3.4 * ts) * 0.62 * (hump > 0 ? 1 : 0);
       double pitch = i == 0 ? -0.18 * smooth((t - 1500.0) / 800.0) : -Math.atan(slope) * 0.8;
       return new double[]{x, y, z, yaw, pitch};
    }
@@ -190,6 +215,8 @@ final class BoaScene {
 
    static Frame frame(In in) {
       long t = in.t;
+      missAt = in.missAt;
+      missPart = in.missPart;
       Frame fr = new Frame();
       Mesh m = new Mesh();
       Raster r = new Raster();
@@ -216,70 +243,79 @@ final class BoaScene {
       return fr;
    }
 
-   /** Weit: über dem Fluss, folgt der Boa. Zielfernrohr: zoomt heran und zielt nacheinander auf die Teile. */
+   /**
+    * Weit: hinter dem Schwanz, Blick den Fluss hinauf. Zielfernrohr: zielt nacheinander vom nahen Schwanz bis zum
+    * fernen Kopf; der Zoom passt sich der Entfernung an, damit jedes Teil gleich groß im Fadenkreuz liegt.
+    */
    static void camera(Raster.Cam c, In in, Frame fr) {
       long t = in.t;
       double ts = t / 1000.0;
       double dolly = smooth(t / 3000.0);
-      c.x = 0.5 - 0.3 * dolly + 0.08 * Math.sin(ts * 0.7);
-      c.y = 3.3 - 0.3 * dolly + 0.05 * Math.sin(ts * 1.1);
-      c.z = -1.5 + 1.0 * dolly;
-      // Blick in der Totalen: auf die Mitte der Boa
-      double[] mid = seg(6, t);
-      double[] head = seg(0, t);
-      double wx = (mid[0] * 0.6 + head[0] * 0.4), wy = 0.4, wz = (mid[2] * 0.6 + head[2] * 0.4);
-      // Ziel im Zielfernrohr
-      int idx = -1;
-      int shots = 0;
-      for (int j = 0; j <= 7; j++) {
+      c.x = 0.6 - 0.2 * dolly + 0.06 * Math.sin(ts * 0.7);
+      c.y = 3.6 - 0.2 * dolly + 0.04 * Math.sin(ts * 1.1);
+      c.z = -1.5 - 0.6 * dolly;
+      // Blick in der Totalen: Mitte des Körpers
+      double[] mid = seg(7, t);
+      double wx = mid[0], wy = 0.6, wz = mid[2] + 2.0;
+      // Schussliste: Treffer (Schwanz → Kopf), dann evtl. der Fehlschuss
+      List<long[]> shots = new java.util.ArrayList<>();
+      for (int j = 7; j >= 0; j--) {
          if (in.hit[j] >= 0) {
-            shots++;
+            shots.add(new long[]{j, in.hit[j]});
          }
+      }
+      if (in.missAt >= 0 && in.missPart >= 0) {
+         shots.add(new long[]{in.missPart, in.missAt});
       }
       double ax = wx, ay = wy, az = wz;
       long from = in.scopeAt;
       double[] prev = null;
       boolean armed = false;
-      for (int k = 0; k < shots; k++) {
-         int j = 7 - k;
-         long ha = in.hit[j];
+      for (long[] sh : shots) {
+         int j = (int)sh[0];
+         long ha = sh[1];
          double[] tp = target(j, Math.min(t, ha));
          if (t < ha) {
             double[] start = prev != null ? prev : new double[]{wx, wy, wz};
-            double e = smooth((t - from) / (double)Math.max(1L, (ha - from) * 7 / 10));
+            double e = smooth((t - from) / (double)Math.max(1L, (ha - from) * 6 / 10));
             ax = start[0] + (tp[0] - start[0]) * e;
             ay = start[1] + (tp[1] - start[1]) * e;
             az = start[2] + (tp[2] - start[2]) * e;
-            armed = ha - t < 170L && t >= in.scopeAt;
-            idx = k;
+            armed = ha - t < 200L && t >= in.scopeAt;
             break;
          }
          prev = tp;
-         from = ha + 70L;
+         from = ha + 80L;
          ax = tp[0];
          ay = tp[1];
          az = tp[2];
       }
-      // Zoom
+      // Zoom: rein ab scopeAt, nach dem letzten Schuss (bzw. Fehlschuss) wieder raus
+      long end = Math.max(in.lastShot, in.missAt);
       double zin = smooth((t - in.scopeAt) / 420.0);
-      double zout = smooth((t - in.lastShot - 320.0) / 520.0);
+      double zout = smooth((t - end - (in.missAt >= 0 ? 380.0 : 320.0)) / 520.0);
       double scope = t < in.scopeAt ? 0.0 : zin * (1.0 - zout);
       fr.scope = scope;
       fr.armed = armed && scope > 0.5;
       double lx = wx + (ax - wx) * scope, ly = wy + (ay - wy) * scope, lz = wz + (az - wz) * scope;
-      c.fov = 66.0 - 22.0 * scope;
+      // Sichtfeld je nach Entfernung des Ziels (fern = stärker gezoomt)
+      double dist = Math.max(4.0, Math.sqrt((ax - c.x) * (ax - c.x) + (ay - c.y) * (ay - c.y) + (az - c.z) * (az - c.z)));
+      double zoomFov = Math.toDegrees(2.0 * Math.atan(3.4 / dist));
+      c.fov = 66.0 + (Math.max(11.0, Math.min(40.0, zoomFov)) - 66.0) * scope;
       c.yaw = Math.atan2(lx - c.x, lz - c.z);
       c.pitch = Math.atan2(c.y - ly, Math.hypot(lx - c.x, lz - c.z));
       // Rückstoß + Wackeln bei jedem Schuss
-      for (int j = 0; j <= 7; j++) {
-         long ha = in.hit[j];
-         if (ha >= 0 && t >= ha && t < ha + 420L) {
+      for (long[] sh : shots) {
+         long ha = sh[1];
+         int j = (int)sh[0];
+         if (t >= ha && t < ha + 420L) {
             double k = 1.0 - (t - ha) / 420.0;
-            double kick = (j == 0 ? 0.09 : 0.05) * k * k;
+            double kick = (j == 0 ? 0.07 : 0.035) * k * k * (c.fov / 30.0);
             c.pitch -= kick;
             c.roll += kick * 0.4 * Math.sin(ha);
-            c.yaw += 0.012 * k * Math.sin(t * 1.7);
-            if (t < ha + 90L) {
+            c.yaw += 0.006 * k * Math.sin(t * 1.7);
+            boolean miss = ha == in.missAt;
+            if (t < ha + 90L && !miss) {
                fr.flash = Math.max(fr.flash, (j == 0 ? 0.65 : 0.25) * (1.0 - (t - ha) / 90.0));
             }
          }
@@ -519,6 +555,22 @@ final class BoaScene {
             m.color(Mesh.argb((int)(230 * (1 - e)), 0xE6F2EE));
             m.sprite(s[0] + Math.cos(a) * sp * e, y, s[2] + Math.sin(a) * sp * e, 0.35 + 0.3 * e, 0, SPLASH[(int)(e * 3.99)], 0, 0, 8, 8);
          }
+      }
+      // Fehlschuss: die Kugel schlägt neben dem Ziel ins Wasser – Fontäne
+      if (missAt >= 0 && t >= missAt && t < missAt + 900L) {
+         double e = (t - missAt) / 900.0;
+         double[] tp = target(Math.max(0, missPart), missAt);
+         Random rm = new Random(99);
+         for (int k = 0; k < 14; k++) {
+            double a = rm.nextDouble() * Math.PI * 2, sp = 0.4 + rm.nextDouble() * 1.2, vy = 3.0 + rm.nextDouble() * 4.5;
+            double y = vy * e * 0.9 - 7.0 * e * e;
+            if (y < 0) {
+               continue;
+            }
+            m.color(Mesh.argb((int)(235 * (1 - e)), 0xE6F2EE));
+            m.sprite(tp[0] - 0.4 + Math.cos(a) * sp * e, y, tp[2] + 0.8 + Math.sin(a) * sp * e, 0.35 + 0.5 * e, 0, SPLASH[(int)(e * 3.99)], 0, 0, 8, 8);
+         }
+         m.color(0xFFFFFFFF);
       }
       // Glühwürmchen über dem Wasser und am Ufer
       Random r = new Random(4242);

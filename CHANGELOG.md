@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.116
+- Fishing: every rare sea creature now has its own full-screen 3D scene like the Titanoboa (`fishing/MobScene`), with Hypixel-accurate looks instead of generic skins: Thunder = Elder Guardian, Lord Jawbus = Iron Golem (cracks after hits), Plhlegblast = giant Squid, Reindrake = Ender Dragon, Loch Emperor = Guardian ridden by a skeleton with the Emperor skull, red leather armor and bow, Water Hydra = Zombie with the Hydra skull, blue leather armor and diamond sword (second Hydra at 50 %), Ragnarok = skeleton horse with rider; Reaper, Phantom Fisher, Yeti, Great White Shark and Alligator use their original Hypixel NPC skins, Fiery Scuttler and Blue Ringed Octopus are their head on an invisible armor stand
+- Each scene has its location (Crimson Isle lava, Spooky Festival night, Jerry's Workshop, ocean/hotspot, Moonglade Marsh, Hub, Backwater Bayou) and the creature's own attacks (lightning and eye laser, fireballs and fire sphere, lava geysers, fire waves, scythe sweeps, rod casts, thrown ice blocks, fire breath, ink clouds, arrows, death rolls)
+- Three attempts per scene: hits turn the creature red with knockback, Hypixel-style crit damage numbers and a nameplate health bar; the last attempt is slower with a heartbeat. A miss shows "MISS!" and the creature dodges and dives, vanishes or flies away; three hits = Minecraft death animation and the main drop
+- Exact vanilla entity models (`common/mesh/McModel`, exported geometry in `assets/skynet/mcmodels`) with poses, attachments (held items, skull helmets) and armor layers
+- Titanoboa: the boa swims away in a straight line, so every part is visible and shot one after another from the tail to the head (no more shooting through parts); the last three shots get slower; without the jackpot a shot misses ("MISS!"), the boa dodges and dives and there is no Titanoboa Shed
+- Wiki Tiki: correct Tiki Mask head texture on all four stacked heads (was the Cheeky/Shrieky/Sneaky Tiki heads)
+- Bestiary in the fishing menu shows the new accurate models
+
 ## 5.0.115
 - New 3D engine (`common/mesh`: Mesh, Raster, Figure, MeshGui): skinned full-body models from 64×64 player skins (legacy 64×32 mirroring), box-UV cubes, painter's sort with perspective subdivision; world rendering via `Pop3D.addMesh` (custom geometry, cutout/translucent), with ground clipping so creatures rise out of the floor
 - Fishing drop animations: all rare sea creatures are now animated 3D models with their Hypixel skins instead of spinning heads (`fishing/CreatureFx`); props (scythe, trident, rod) held in the hand; old head animations stay as fallback if mesh rendering fails

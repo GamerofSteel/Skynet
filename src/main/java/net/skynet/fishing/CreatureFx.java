@@ -661,6 +661,28 @@ final class CreatureFx {
       return SHOW.containsKey(name);
    }
 
+   private static final java.util.Map<String, double[]> SIZE = new java.util.HashMap<>();
+
+   /** {Höhe, Breite} des Vitrinen-Modells (gemessen, zwischengespeichert). */
+   static double[] showSize(String name) {
+      return SIZE.computeIfAbsent(name, n -> {
+         Mesh m = new Mesh();
+         if (!showcase(m, n, 0L, 0.0) || m.quads.isEmpty()) {
+            return new double[]{showHeight(n), 1.0};
+         }
+         double lo = 1e9, hi = -1e9, xl = 1e9, xh = -1e9;
+         for (Mesh.Quad q : m.quads) {
+            for (int i = 0; i < 12; i += 3) {
+               xl = Math.min(xl, q.p[i]);
+               xh = Math.max(xh, q.p[i]);
+               lo = Math.min(lo, q.p[i + 1]);
+               hi = Math.max(hi, q.p[i + 1]);
+            }
+         }
+         return new double[]{Math.max(0.5, hi), Math.max(0.5, 2 * Math.max(Math.abs(xl), Math.abs(xh)))};
+      });
+   }
+
    /** Höhe des Modells in Blöcken (für die Kamera). */
    static double showHeight(String name) {
       return switch (name) {
@@ -676,6 +698,14 @@ final class CreatureFx {
 
    /** Kreatur im Ursprung, dreht sich langsam; Blick nach -Z bei spin 0. false = kein Modell. */
    static boolean showcase(Mesh m, String name, long t, double spin) {
+      if (MobScene.covers(name)) {
+         // gleiche Hypixel-Modelle wie in der Vollbild-Szene
+         m.push();
+         m.rotY(Math.toRadians(-spin));
+         MobScene.showcase(m, name, t);
+         m.pop();
+         return true;
+      }
       String key = SHOW.get(name);
       if (key == null) {
          return false;
@@ -728,11 +758,12 @@ final class CreatureFx {
       r.sh = h;
       r.fogLayers = 0;
       r.ambient = 0.6;
-      double H = showHeight(name);
+      double[] size = showSize(name);
+      double H = size[0];
       double fov = 38;
       double half = Math.toRadians(fov / 2);
-      // passt die Höhe (und bei schmalem Feld die Breite) hinein
-      double fit = Math.max(H * 0.56, 0.95 * h / (double)w);
+      // passt Höhe und Breite (z. B. Drachenflügel) ins Feld
+      double fit = Math.max(H * 0.56, Math.max(size[1] * 0.56 * h / (double)w, 0.95 * h / (double)w));
       r.cam.fov = fov;
       r.cam.x = 0;
       r.cam.y = H * 0.5 + 0.15;
@@ -774,7 +805,7 @@ final class CreatureFx {
 
    static final Tex T_WOOD = Tex.sky("item/tiki_wood", 16, 16), T_BAND = Tex.sky("item/tiki_band_gold", 16, 16), T_TOP = Tex.sky("item/tiki_top", 16, 16),
       T_FEATHER = Tex.sky("item/tiki_feathers", 16, 16), T_MASK = Tex.head("tiki_mask");
-   static final Tex[] T_HEADS = {Tex.head("cheeky_tiki"), Tex.head("shrieky_tiki"), Tex.head("sneaky_tiki")};
+   static final Tex[] T_HEADS = {Tex.head("tiki_mask"), Tex.head("tiki_mask"), Tex.head("tiki_mask")};
    static final Tex FLAME = new Tex("minecraft:textures/particle/flame.png", 8, 8);
 
    /**

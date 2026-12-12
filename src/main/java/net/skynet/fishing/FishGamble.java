@@ -66,7 +66,7 @@ public final class FishGamble {
    private static final String[] FILLER = {"Lily Pad", "Sponge", "Prismarine Shard", "Ink Sac", "Raw Salmon", "Clay", "Nautilus Shell",
       "Sea Lantern", "Enchanted Book", "Fishing Rod", "Pufferfish", "Tropical Fish", "Bone", "Magma Cream", "Ice"};
    /** Die drei Tiki-Totems aus dem Wiki-Tiki-Kampf (Original-Köpfe) + Ersatzmodelle, falls das Repo fehlt. */
-   private static final String[] TIKI_HEADS = {"cheeky_tiki", "shrieky_tiki", "sneaky_tiki"};
+   private static final String[] TIKI_HEADS = {"tiki_mask", "tiki_mask", "tiki_mask"};
    /** Mitgelieferte Original-Köpfe (Skins 1:1 von Hypixel, assets/skynet/textures/item/head). */
    private static final java.util.Set<String> HEADS = java.util.Set.of("tiki_mask", "cheeky_tiki", "shrieky_tiki", "sneaky_tiki", "titanoboa",
       "great_white_shark", "lord_jawbus", "thunder", "grim_reaper", "phantom_fisher", "yeti", "the_loch_emperor", "water_hydra", "ragnarok",
@@ -85,7 +85,7 @@ public final class FishGamble {
    private static ItemStack dropStack;
    private static long startAt;
    private static long seed;
-   private static final boolean[] cue = new boolean[64];
+   private static final boolean[] cue = new boolean[160];
    private static final List<Entity> SPAWNED = new ArrayList<>();
    private static long removeAt;
    private static int nextId = -0x5C0000;
@@ -419,9 +419,8 @@ public final class FishGamble {
    private static long revealAt() {
       boolean tease = tier != null && (tier.startsWith("CRAZY") || tier.startsWith("INSANE") || tier.contains("RNGESUS"));
       return switch (style) {
-         case TIKI -> 4300L;
-         case SNIPE -> SHOT + (shots() - 1) * SHOT_GAP + 1500L;
-         case SHARK -> 3700L;
+         case TIKI, STORM, JAWS, REAPER, SHARK, TIDE, ICE, METEOR, GATOR, GEYSER, SCUTTLE, PHANTOM, INK, HYDRA, DRAKE -> full() ? MobScene.endAt(level) + 300L : (style == Style.TIKI ? 4300L : 3600L);
+         case SNIPE -> lastShot() + 1800L;
          case CASE -> tease ? 4300L : 3500L;
          default -> 3600L;
       };
@@ -579,6 +578,9 @@ public final class FishGamble {
          }
          return;
       }
+      if (full()) {
+         return;
+      }
       ClientLevel lv = Minecraft.getInstance().level;
       if (lv == null) {
          return;
@@ -619,7 +621,7 @@ public final class FishGamble {
 
    /** Welt-Geometrie: die Kreatur als animierte Figur mit ihrem Hypixel-Skin (ersetzt die alten Dreh-Köpfe). */
    static void meshes(Mesh m) {
-      if (style == null || origin == null) {
+      if (style == null || origin == null || full()) {
          return;
       }
       long t = now();
@@ -908,26 +910,243 @@ public final class FishGamble {
       }
    }
 
-   // ---------- SNIPE: Titanoboa als 3D-Vollbild-Szene (BoaScene): Bayou-Fluss, die Boa taucht auf und schlängelt heran,
-   // dann erscheint das Fadenkreuz und schießt Teil für Teil vom Schwanz nach vorne ab (2/4/6 Teile, Jackpot: alle + Kopf).
+   // ---------- Vollbild-Szenen für alle anderen Sea Creatures (MobScene): Hypixel-Looks, eigene Umgebung, 3 Versuche.
+
+   /** Läuft diese Animation als Vollbild-Szene? */
+   static boolean full() {
+      return style != null && style != Style.SNIPE && style != Style.CASE && creature != null && MobScene.covers(creature.name());
+   }
+
+   /** Sounds je Kreatur: {Auftauchen, Angriff, Treffer, Tod}. */
+   private static String[] mobSounds() {
+      return switch (creature.name()) {
+         case "Thunder" -> new String[]{"entity.elder_guardian.curse", "entity.lightning_bolt.thunder", "entity.elder_guardian.hurt", "entity.elder_guardian.death"};
+         case "Lord Jawbus" -> new String[]{"block.lava.extinguish", "entity.blaze.shoot", "entity.iron_golem.hurt", "entity.iron_golem.death"};
+         case "Plhlegblast" -> new String[]{"block.lava.extinguish", "entity.squid.squirt", "entity.squid.hurt", "entity.squid.death"};
+         case "Ragnarok" -> new String[]{"entity.skeleton_horse.ambient", "entity.generic.explode", "entity.skeleton_horse.hurt", "entity.skeleton_horse.death"};
+         case "Fiery Scuttler" -> new String[]{"block.lava.pop", "entity.blaze.shoot", "entity.magma_cube.hurt", "entity.magma_cube.death"};
+         case "Grim Reaper" -> new String[]{"entity.wither.ambient", "entity.player.attack.sweep", "entity.player.hurt", "entity.wither_skeleton.death"};
+         case "Phantom Fisher" -> new String[]{"entity.phantom.ambient", "entity.fishing_bobber.throw", "entity.phantom.hurt", "entity.phantom.death"};
+         case "Yeti" -> new String[]{"entity.polar_bear.warning", "entity.snow_golem.shoot", "entity.polar_bear.hurt", "entity.polar_bear.death"};
+         case "Reindrake" -> new String[]{"entity.ender_dragon.growl", "entity.ender_dragon.shoot", "entity.ender_dragon.hurt", "entity.ender_dragon.growl"};
+         case "Great White Shark" -> new String[]{"entity.player.splash.high_speed", "entity.dolphin.attack", "entity.player.hurt", "entity.player.death"};
+         case "Blue Ringed Octopus" -> new String[]{"entity.glow_squid.ambient", "entity.squid.squirt", "entity.glow_squid.hurt", "entity.glow_squid.death"};
+         case "Sea Emperor" -> new String[]{"entity.guardian.ambient", "entity.skeleton.shoot", "entity.skeleton.hurt", "entity.guardian.death"};
+         case "Water Hydra" -> new String[]{"entity.zombie.ambient", "entity.player.attack.sweep", "entity.zombie.hurt", "entity.zombie.death"};
+         case "Alligator" -> new String[]{"entity.player.splash", "entity.player.attack.strong", "entity.player.hurt", "entity.player.death"};
+         default -> new String[]{"entity.armor_stand.place", "item.firecharge.use", "entity.armor_stand.hit", "entity.armor_stand.break"};
+      };
+   }
+
+   /** Ton-Spur der Szene (Cue-Nummern ab 100). */
+   private static void mobCues(long t) {
+      String[] s = mobSounds();
+      int hits = MobScene.hits(level);
+      long miss = MobScene.missAt(level);
+      if (at(t, 150L, 100)) {
+         snd(s[0], 0.9F, 0.9F);
+         snd(MobScene.spec(creature.name()).env() == MobScene.LAVA ? "block.lava.pop" : "entity.player.splash.high_speed", 0.8F, 0.7F);
+      }
+      for (int k = 0; k < 3; k++) {
+         long a = MobScene.ATK[k];
+         boolean runs = (miss < 0L || a < miss) && (level < 3 || a < MobScene.dieAt());
+         if (runs && at(t, a + 120L, 101 + k)) {
+            snd(s[1], 0.85F + 0.1F * k, 0.7F);
+         }
+         // Schüsse: Abschuss, Herzschlag vor dem letzten, Treffer bzw. Fehlschuss
+         if (k > hits || k == hits && miss < 0L) {
+            continue;
+         }
+         long imp = MobScene.ATT[k], fly = MobScene.FLY[k];
+         if (at(t, imp - fly, 105 + k)) {
+            snd(k == 2 ? "item.trident.riptide_1" : "item.trident.throw", k == 2 ? 0.7F : 1.2F, 0.8F);
+         }
+         if (k == 2) {
+            for (int b = 1; b <= 2; b++) {
+               if (at(t, imp - fly - 300L * b, 108 + b)) {
+                  snd("block.note_block.basedrum", 0.6F, 0.9F);
+               }
+            }
+         }
+         if (k < hits && at(t, imp, 111 + k)) {
+            snd("entity.player.attack.crit", 1.0F, 1.0F);
+            snd(s[2], 1.0F, 0.9F);
+         }
+         if (k == hits && at(t, imp, 115)) {
+            snd("entity.player.attack.nodamage", 0.8F, 1.0F);
+            snd("block.note_block.bass", 0.5F, 1.0F);
+         }
+      }
+      if (miss >= 0L && at(t, miss + 500L, 116)) {
+         MobScene.Spec sp = MobScene.spec(creature.name());
+         snd(sp.esc() == MobScene.VANISH ? "entity.enderman.teleport" : sp.esc() == MobScene.FLYAWAY ? "entity.ender_dragon.flap" : "entity.player.splash.high_speed", 0.9F, 0.8F);
+      }
+      if (level >= 3) {
+         if (at(t, MobScene.dieAt(), 117)) {
+            snd(s[3], 1.0F, 0.9F);
+         }
+         if (at(t, MobScene.dieAt() + 1000L, 118)) {
+            snd("entity.generic.extinguish_fire", 1.4F, 0.5F);
+            snd("entity.player.levelup", 1.2F, 0.7F);
+         }
+      }
+   }
+
+   /** Vollbild: Himmel, 3D-Szene, Namensschild mit Lebensbalken, Versuche, Schadenszahlen, HIT/MISS. */
+   private static void mobScene(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
+      long end = MobScene.endAt(level);
+      double fin = Math.min(1.0, t / 250.0);
+      double fout = t > end - 150L ? Math.max(0.0, 1.0 - (t - end + 150L) / Math.max(1.0, rv - end + 150.0)) : 1.0;
+      double vis = Math.max(0.0, Math.min(fin, fout));
+      if (vis <= 0.0) {
+         return;
+      }
+      int A = (int)(255 * vis);
+      MobScene.In in = new MobScene.In();
+      in.t = t;
+      in.seed = seed;
+      in.sw = sw;
+      in.sh = sh;
+      in.alpha = A;
+      in.mob = creature.name();
+      in.level = level;
+      MobScene.Frame fr = MobScene.frame(in);
+      g.fillGradient(0, 0, sw, sh * 11 / 20, tint(fr.sky0, A), tint(fr.sky1, A));
+      g.fill(0, sh * 11 / 20, sw, sh, tint(fr.fog, A));
+      net.skynet.common.mesh.MeshGui.draw(g, fr.ops);
+      if (fr.flash > 0.0) {
+         g.fill(0, 0, sw, sh, tint(fr.flashRgb, (int)(255 * Math.min(1.0, fr.flash) * vis)));
+      }
+      // Vignette
+      g.fillGradient(0, 0, sw, sh / 4, tint(0x000000, A / 2), tint(0x000000, 0));
+      g.fillGradient(0, sh * 3 / 4, sw, sh, tint(0x000000, 0), tint(0x000000, A / 2));
+      MobScene.Spec sp = MobScene.spec(creature.name());
+      int hits = MobScene.hits(level);
+      long miss = MobScene.missAt(level);
+      int done = 0;
+      for (int k = 0; k < hits; k++) {
+         if (t >= MobScene.ATT[k]) {
+            done++;
+         }
+      }
+      boolean dead = level >= 3 && t >= MobScene.dieAt();
+      // Namensschild wie bei Hypixel: [Lv] Name  Leben❤ + Balken
+      double hp = dead ? 0.0 : 1.0 - done / 3.0;
+      String hpTxt = dead ? "§c0§f/§a" + sp.hp() + "§c❤" : "§a" + (done == 0 ? sp.hp() : String.format(Locale.ROOT, "%d%%", (int)Math.round(hp * 100))) + "§f/§a" + sp.hp() + "§c❤";
+      String plate = "§8[§7Lv" + sp.lv() + "§8] " + SeaCreature.COLOR[creature.rarity()] + sp.name() + " " + hpTxt;
+      int pw = f.width(plate);
+      g.text(f, plate, sw / 2 - pw / 2, 26, tint(0xFFFFFF, A), true);
+      int bw = Math.max(120, pw), bx = sw / 2 - bw / 2;
+      g.fill(bx - 1, 37, bx + bw + 1, 42, tint(0x000000, A * 2 / 3));
+      g.fill(bx, 38, bx + (int)(bw * hp), 41, tint(hp > 0.5 ? 0x55FF55 : hp > 0.2 ? 0xFFAA00 : 0xFF5555, A));
+      // drei Versuche
+      for (int i = 0; i < 3; i++) {
+         long at = MobScene.ATT[i];
+         boolean on = t >= at && (i < hits || i == hits && miss >= 0L);
+         boolean cut = miss >= 0L && i > hits;
+         String st = !on ? (cut && t >= miss ? "§8✖" : "§8◆") : (i < hits ? "§a§l✔" : "§c§l✖");
+         float pop = on ? (float)(1.0 + 0.7 * Math.max(0.0, 1.0 - (t - at) / 220.0)) : 1.0F;
+         g.pose().pushMatrix();
+         g.pose().translate(sw / 2.0F + (i - 1) * 18.0F, 52.0F);
+         g.pose().scale(1.3F * pop, 1.3F * pop);
+         g.text(f, st, -f.width(st) / 2, -4, tint(0xFFFFFF, A), true);
+         g.pose().popMatrix();
+      }
+      // Schadenszahlen (Hypixel-Krit-Stil) am Ziel
+      for (int k = 0; k < hits; k++) {
+         double e = (t - MobScene.ATT[k]) / 1000.0;
+         if (e < 0 || e > 1.1) {
+            continue;
+         }
+         long dmg = 1_000_000L * (3 + k * 4) + (seed >>> 8) % 900_000L;
+         String num = crit(String.format(Locale.ROOT, "%,d", dmg));
+         float sc = (float)((k == 2 ? 2.2 : 1.6) * (1.0 + 0.5 * Math.max(0.0, 1.0 - e / 0.15)));
+         int a = (int)(A * Math.max(0.0, Math.min(1.0, (1.1 - e) / 0.3)));
+         g.pose().pushMatrix();
+         g.pose().translate((float)(fr.sx * sw) + (k - 1) * 22.0F, (float)(fr.sy * sh) - 18.0F - (float)(e * 22.0));
+         g.pose().scale(sc, sc);
+         g.text(f, num, -f.width(num) / 2, -4, tint(0xFFFFFF, a), true);
+         g.pose().popMatrix();
+      }
+      // MISS / Tod
+      if (miss >= 0L && t >= miss) {
+         double e = (t - miss) / 1000.0;
+         float pop = (float)(1.0 + 1.2 * Math.max(0.0, 1.0 - e / 0.18));
+         float shake = (float)(Math.sin(t / 22.0) * 3.0 * Math.max(0.0, 1.0 - e / 0.5));
+         String ms = "§c§lMISS!";
+         g.pose().pushMatrix();
+         g.pose().translate(sw / 2.0F + shake, sh * 0.36F);
+         g.pose().scale(3.2F * pop, 3.2F * pop);
+         g.text(f, ms, -f.width(ms) / 2, -4, tint(0xFFFFFF, A), true);
+         g.pose().popMatrix();
+         if (e > 0.35) {
+            String what = switch (sp.esc()) {
+               case MobScene.VANISH -> net.skynet.Fmt.tr("ist verschwunden", "vanished");
+               case MobScene.FLYAWAY -> net.skynet.Fmt.tr("ist davongeflogen", "flew away");
+               default -> net.skynet.Fmt.tr("ist abgetaucht", "got away");
+            };
+            String sub = "§7" + sp.name() + " " + what;
+            g.text(f, sub, sw / 2 - f.width(sub) / 2, (int)(sh * 0.36F) + 22, tint(0xFFFFFF, (int)(A * Math.min(1.0, (e - 0.35) / 0.3))), true);
+         }
+      } else if (dead && t > MobScene.dieAt() + 300L) {
+         double e = (t - MobScene.dieAt() - 300L) / 1000.0;
+         String ks = "§6§l✦ " + net.skynet.Fmt.tr("BESIEGT", "SLAIN") + " ✦";
+         float pop = (float)(1.0 + 0.8 * Math.max(0.0, 1.0 - e / 0.2));
+         g.pose().pushMatrix();
+         g.pose().translate(sw / 2.0F, sh * 0.36F);
+         g.pose().scale(2.6F * pop, 2.6F * pop);
+         g.text(f, ks, -f.width(ks) / 2, -4, tint(0xFFFFFF, A), true);
+         g.pose().popMatrix();
+      }
+   }
+
+   /** Hypixel-Krit-Zahl: ✧, Ziffern im Farbverlauf weiß → gelb → gold → rot. */
+   private static String crit(String n) {
+      String[] cols = {"§f", "§f", "§e", "§6", "§c", "§c"};
+      StringBuilder b = new StringBuilder("§f✧");
+      int d = 0;
+      for (char ch : n.toCharArray()) {
+         b.append(cols[Math.min(cols.length - 1, d * cols.length / Math.max(1, n.length()))]).append(ch);
+         d++;
+      }
+      return b.append("§c✧").toString();
+   }
+
+   // ---------- SNIPE: Titanoboa als 3D-Vollbild-Szene (BoaScene): Bayou-Fluss, die Boa taucht auf und schwimmt von dir weg,
+   // liegt dann wie eine Linie im Fluss; das Fadenkreuz schießt Teil für Teil vom nahen Schwanz bis zum fernen Kopf –
+   // die letzten drei Schüsse immer langsamer. Kein Jackpot = irgendwann ein Fehlschuss („MISS“), die Boa taucht ab.
    static final long SCOPE_AT = 1200L;
    static final long SHOT = 2000L;
-   /** Schüsse nach und nach: Zeit zwischen zwei Treffern. */
-   static final long SHOT_GAP = 450L;
+   /** Schusszeitpunkte (Schwanz → Kopf); die letzten drei mit wachsender Pause zum Mitfiebern. */
+   static final long[] SHOT_T = {2000L, 2450L, 2900L, 3350L, 3800L, 4550L, 5500L, 6750L};
 
-   /** Schüsse: Treffer von hinten nach vorne – 2/4/6 Schwanzteile, beim Jackpot alle 7 und dann der Kopf. */
+   /** Treffer vor dem Fehlschuss: Jackpot alle 8 (7 Teile + Kopf), sonst 7 (Kopf verfehlt), 5 oder 3. */
+   static int boaHits() {
+      return level >= 3 ? 8 : level == 2 ? 7 : level == 1 ? 5 : 3;
+   }
+
+   /** Schüsse insgesamt (Treffer + evtl. der Fehlschuss). */
    static int shots() {
-      return level >= 3 ? 8 : 2 + 2 * level;
+      return Math.min(8, boaHits() + 1);
    }
 
    /** Zeitpunkt, zu dem Teil j (0 = Kopf, 7 = Schwanzende) getroffen wird, sonst -1. */
    static long hitAt(int j) {
       int idx = 7 - j;
-      return idx < shots() ? SHOT + idx * SHOT_GAP : -1L;
+      return idx < boaHits() ? SHOT_T[idx] : -1L;
+   }
+
+   /** Fehlschuss: Zeitpunkt (-1 = keiner) und verfehltes Teil. */
+   static long missAt() {
+      return boaHits() >= 8 ? -1L : SHOT_T[boaHits()];
+   }
+
+   static int missPart() {
+      return 7 - boaHits();
    }
 
    static long lastShot() {
-      return SHOT + (shots() - 1) * SHOT_GAP;
+      return SHOT_T[shots() - 1];
    }
 
    /** 3D gibt es für die Boa nicht mehr – alles läuft im Vollbild-Overlay. */
@@ -937,7 +1156,8 @@ public final class FishGamble {
    /** Titanoboa: echte 3D-Szene (BoaScene) im Vollbild, darüber Zielfernrohr, Zähler und Blitz. */
    private static void boaScene(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
       double fin = Math.min(1.0, t / 250.0);
-      double fout = t > lastShot() + 1000L ? Math.max(0.0, 1.0 - (t - lastShot() - 1000L) / Math.max(1.0, rv - lastShot() - 1000.0)) : 1.0;
+      long endShot = lastShot() + (missAt() >= 0L ? 1300L : 1000L);
+      double fout = t > endShot ? Math.max(0.0, 1.0 - (t - endShot) / Math.max(1.0, rv - endShot)) : 1.0;
       double vis = Math.max(0.0, Math.min(fin, fout));
       if (vis <= 0.0) {
          return;
@@ -951,6 +1171,8 @@ public final class FishGamble {
       in.alpha = A;
       in.scopeAt = SCOPE_AT;
       in.lastShot = lastShot();
+      in.missAt = missAt();
+      in.missPart = missPart();
       for (int j = 0; j <= 7; j++) {
          in.hit[j] = hitAt(j);
       }
@@ -998,11 +1220,31 @@ public final class FishGamble {
             g.fill(cx - 1, cy - 1, cx + 2, cy + 2, tint(0xFF3030, sa));
          }
       }
+      // Leuchtspur jedes Schusses: vom Gewehr unten rechts zur Bildmitte (beim Fehlschuss knapp daneben)
+      for (int k = 0; k < shots(); k++) {
+         long st = SHOT_T[k];
+         if (t >= st && t < st + 90L) {
+            boolean miss = st == missAt();
+            float e = (t - st) / 90.0F;
+            float x0 = sw * 0.78F, y0 = sh * 1.02F, x1 = sw / 2.0F + (miss ? sh * 0.11F : 0), y1 = sh / 2.0F - (miss ? sh * 0.06F : 0);
+            for (int s = 0; s < 14; s++) {
+               float q = s / 14.0F;
+               if (q > e + 0.35F || q < e - 0.35F) {
+                  continue;
+               }
+               int x = (int)(x0 + (x1 - x0) * q), y = (int)(y0 + (y1 - y0) * q);
+               int sz = Math.max(1, (int)(3 * (1 - q)) + 1);
+               g.fill(x - sz, y - sz, x + sz, y + sz, tint(0xFFF2B0, (int)(A * (1 - Math.abs(q - e) / 0.35F))));
+            }
+         }
+      }
       if (fr.flash > 0.0) {
          g.fill(0, 0, sw, sh, tint(0xFFFFFF, (int)(255 * fr.flash * vis)));
       }
       // Vignette oben
       g.fillGradient(0, 0, sw, sh / 5, tint(0x000000, A / 3), tint(0x000000, 0));
+      long ma = missAt();
+      boolean missed = ma >= 0L && t >= ma;
       String hs = fr.headshot ? "§c§lHEADSHOT!" : (t >= SCOPE_AT ? "§e§l" + fr.hits + "/7 §7" + net.skynet.Fmt.tr("Teile", "parts") : "");
       if (!hs.isEmpty()) {
          g.pose().pushMatrix();
@@ -1010,6 +1252,25 @@ public final class FishGamble {
          g.pose().scale(1.5F, 1.5F);
          g.text(f, hs, -f.width(hs) / 2, 0, tint(0xFFFFFF, A), true);
          g.pose().popMatrix();
+      }
+      // Fehlschuss: großes „MISS“ mit Wackeln, darunter was es bedeutet
+      if (missed) {
+         double e = (t - ma) / 1000.0;
+         float pop = (float)(1.0 + 1.2 * Math.max(0.0, 1.0 - e / 0.18));
+         float shake = (float)(Math.sin(t / 22.0) * 3.0 * Math.max(0.0, 1.0 - e / 0.5));
+         String ms = "§c§lMISS!";
+         g.pose().pushMatrix();
+         g.pose().translate(sw / 2.0F + shake, sh * 0.34F);
+         g.pose().scale(3.2F * pop, 3.2F * pop);
+         g.text(f, ms, -f.width(ms) / 2, -4, tint(0xFFFFFF, A), true);
+         g.pose().popMatrix();
+         if (e > 0.35) {
+            String sub = net.skynet.Fmt.tr("§7Die Titanoboa ist abgetaucht – kein Titanoboa Shed", "§7The Titanoboa got away – no Titanoboa Shed");
+            g.text(f, sub, sw / 2 - f.width(sub) / 2, (int)(sh * 0.34F) + 22, tint(0xFFFFFF, (int)(A * Math.min(1.0, (e - 0.35) / 0.3))), true);
+         }
+      } else if (fr.headshot && t - hitAt(0) > 300L) {
+         String sub = "§6§l✦ Titanoboa Shed ✦";
+         g.text(f, sub, sw / 2 - f.width(sub) / 2, 52, tint(0xFFFFFF, A), true);
       }
    }
 
@@ -1425,7 +1686,7 @@ public final class FishGamble {
       Font f = mc.font;
       world(mc, t, rv);
       overlay(g, f, sw, sh, t, rv);
-      if (t < rv && style != Style.TIKI && style != Style.SNIPE) {
+      if (t < rv && style != Style.TIKI && style != Style.SNIPE && !full()) {
          luck(g, f, sw, t, rv);
       }
       // kleine Kopfzeile während des Gambles
@@ -1485,6 +1746,10 @@ public final class FishGamble {
    }
 
    private static void overlay(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
+      if (full()) {
+         mobScene(g, f, sw, sh, t, rv);
+         return;
+      }
       if (style == Style.SNIPE) {
          boaScene(g, f, sw, sh, t, rv);
       }
@@ -1573,6 +1838,10 @@ public final class FishGamble {
       if (at(t, 0L, 0)) {
          mc.particleEngine.createTrackingEmitter(p, ParticleTypes.TOTEM_OF_UNDYING, 12);
       }
+      if (full()) {
+         mobCues(t);
+         return;
+      }
       switch (style) {
          case TIKI -> {
             // Turm bricht vor dir aus dem Boden
@@ -1632,6 +1901,24 @@ public final class FishGamble {
             if (at(t, SHOT, 2)) {
                snd("item.crossbow.shoot", 0.7F, 1.0F);
                snd("entity.firework_rocket.blast", 0.8F, 1.0F);
+            }
+            // Spannung vor den letzten drei Schüssen: Herzschlag
+            for (int k = 5; k < shots(); k++) {
+               for (int b = 1; b <= 2; b++) {
+                  if (at(t, SHOT_T[k] - 260L * b, 70 + k * 2 + b)) {
+                     snd("block.note_block.basedrum", 0.6F, 0.9F);
+                  }
+               }
+            }
+            long ma = missAt();
+            if (ma >= 0L && at(t, ma, 66)) {
+               snd("item.crossbow.shoot", 0.8F, 0.8F);
+               snd("entity.arrow.hit", 1.6F, 0.6F);
+               snd("block.note_block.bass", 0.5F, 1.0F);
+            }
+            if (ma >= 0L && at(t, ma + 450L, 67)) {
+               snd("entity.player.splash.high_speed", 0.6F, 1.0F);
+               snd("entity.cat.hiss", 0.4F, 0.9F);
             }
          }
          case STORM -> {
