@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.115
+- New 3D engine (`common/mesh`: Mesh, Raster, Figure, MeshGui): skinned full-body models from 64×64 player skins (legacy 64×32 mirroring), box-UV cubes, painter's sort with perspective subdivision; world rendering via `Pop3D.addMesh` (custom geometry, cutout/translucent), with ground clipping so creatures rise out of the floor
+- Fishing drop animations: all rare sea creatures are now animated 3D models with their Hypixel skins instead of spinning heads (`fishing/CreatureFx`); props (scythe, trident, rod) held in the hand; old head animations stay as fallback if mesh rendering fails
+- Wiki Tiki: 3D totem pole with spinning Tiki heads, gold bands, feather crown and torches
+- Titanoboa: rebuilt as a full-screen 3D scene (`fishing/BoaScene`): bayou river with animated water, mangroves, lily pads, fog, fireflies; the boa rises out of the river with sea-serpent humps, opens its jaw, tongue flicks; scope shots blow the body apart into debris
+- New: 3D bestiary in the fishing menu (hover a creature in the catalog → it spins as a 3D model with caught / since / share and a test button)
+
+
 ## 5.0.114
 - Titanoboa: Minecraft-style body - a chain of axis-aligned blocks textured with the Hypixel Titanoboa head skin (scale back face plus top face), shrinking towards the tail, parts alternately shaded so they can be counted; the head is axis-aligned too and got a top face
 

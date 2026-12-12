@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.114-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.115-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fishing and more in one jar.
 
@@ -50,17 +50,17 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 - 60 sea creatures with catch message, rarity and area
 - Double Hook, "catches since", bobber sound on "!!!"
 - Beam to rare mobs
-- **Totem-style drop animations** with original SkyBlock textures, played in the world around you. Every rare creature has its own:
-  - Wiki Tiki: tower of the three original Tiki totems
-  - Titanoboa: burrows through the blocks, then in a spyglass scope
-  - Great White Shark: fin follows the terrain (prefers water within 4 blocks), leaps over steps, then bites
-  - Lord Jawbus: ground breaks open, evoker fangs
-  - Thunder: lightning storm · Ragnarok: meteor impact
-  - Alligator: death roll · Plhlegblast: lava geyser · Fiery Scuttler: scuttles and burrows
-  - Grim Reaper: scythe · Phantom Fisher: haunting teleports
-  - Blue Ringed Octopus: ink splash · Water Hydra: three heads
-  - Sea Emperor: tide · Yeti: ice block · Reindrake: dive from the sky
-  - Everything else: 3D reel
+- **Drop animations with real 3D sea creatures**: each rare creature appears in the world as an animated full-body model with its original Hypixel skin (head, body, arms, legs, overlay layer) instead of a spinning head:
+  - Wiki Tiki: carved totem pole (Tiki heads spin like slot reels, gold bands, feather crown, torches)
+  - Titanoboa: full-screen 3D bayou (river, mangroves, fog), the boa rises out of the water, then spyglass scope
+  - Thunder: rises from the ground and calls down lightning · Lord Jawbus: 3× giant, roars, slams, leaps
+  - Great White Shark: fin circles the terrain, then the shark dives at you · Grim Reaper: floats in with a scythe
+  - Sea Emperor: rides a water column with a trident · Yeti: frozen in a cracking ice block, breaks free
+  - Ragnarok: meteor impact, climbs out of the crater · Alligator: swims flat, death roll, snaps
+  - Plhlegblast: hurled up by a lava geyser · Fiery Scuttler: magma crab with 6 legs and pincers
+  - Phantom Fisher: flickers closer with a rod · Blue Ringed Octopus: 8 tentacles · Water Hydra: body with 3 heads on necks
+  - Reindrake: winged reindeer-dragon dives from the sky · Everything else: 3D reel
+- **3D bestiary** in the fishing menu: the creature you hover in the catalog spins as a 3D model, with caught/since/share and a test button
 - Sea creature catalog with a test button per animation
 
 </details>

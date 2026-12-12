@@ -114,6 +114,7 @@ public class FishingScreen extends SkillScreen {
       if (shown == null || !groups.contains(shown)) {
          shown = groups.contains(Fishing.group) ? Fishing.group : "Water";
       }
+      y += bestiary(g, x, y, w) + 8;
       int gx = x;
       for (String gr : groups) {
          int gw = this.font.width(gr) + 12;
@@ -146,6 +147,10 @@ public class FishingScreen extends SkillScreen {
             g.fill(x - 4, y - 3, x + w + 4, y + 15, Theme.alpha(col, (int)(14 + 10 * Math.sin(now / 300.0))));
          }
          if (hov) {
+            if (CreatureFx.hasModel(c.name()) && focus != c) {
+               focus = c;
+               focusAt = now;
+            }
             g.fill(x - 4, y - 3, x + w + 4, y + 15, Theme.alpha(accent(), 30));
             this.tip = List.of(
                Component.literal(c.name()).withColor(col),
@@ -167,6 +172,64 @@ public class FishingScreen extends SkillScreen {
          y += 18;
       }
       return y - y0 + 4;
+   }
+
+   /** Bestiarium: zuletzt angezeigte Kreatur (Hover im Katalog wählt sie). */
+   private static SeaCreature focus;
+   private static long focusAt;
+
+   /** 3D-Vitrine: die gewählte Sea Creature dreht sich mit ihrem Hypixel-Skin, daneben ihre Werte. Liefert die Höhe. */
+   private int bestiary(GuiGraphicsExtractor g, int x, int y, int w) {
+      if (focus == null) {
+         focus = Fishing.last != null && CreatureFx.hasModel(Fishing.last.name()) ? Fishing.last : SeaCreature.byName("Thunder");
+         focusAt = System.currentTimeMillis();
+      }
+      SeaCreature c = focus;
+      if (c == null) {
+         return 0;
+      }
+      int h = 112;
+      int col = SeaCreature.ARGB[c.rarity()];
+      long now = System.currentTimeMillis();
+      Theme.box(g, x - 4, y, w + 8, h, -15393746, Theme.alpha(col, 150));
+      int bw = Math.min(124, w / 2);
+      // Bühne: Verlauf + Lichtkegel in Seltenheitsfarbe
+      g.fillGradient(x - 3, y + 1, x - 3 + bw, y + h - 1, Theme.alpha(col, 26), Theme.alpha(col, 70));
+      g.fill(x - 3 + bw / 2 - 30, y + h - 12, x - 3 + bw / 2 + 30, y + h - 8, Theme.alpha(0x000000, 80));
+      try {
+         // Auftritt: einmal schnell herumwirbeln, dann langsam drehen
+         double in = Math.min(1.0, (now - focusAt) / 500.0);
+         double spin = now / 1000.0 * 40.0 + 360.0 * (1.0 - in) * (1.0 - in);
+         List<net.skynet.common.mesh.Raster.Op> ops = CreatureFx.showOps(c.name(), now, bw, h - 2, spin % 360.0);
+         if (ops != null) {
+            g.enableScissor(x - 3, y + 1, x - 3 + bw, y + h - 1);
+            g.pose().pushMatrix();
+            g.pose().translate(x - 3, y + 1);
+            net.skynet.common.mesh.MeshGui.draw(g, ops);
+            g.pose().popMatrix();
+            g.disableScissor();
+         }
+      } catch (Throwable ignored) {
+         // Vitrine darf das Menü nie kaputt machen
+      }
+      int tx = x + bw + 6, tw = w - bw - 6;
+      g.text(this.font, Fmt.tr("§7BESTIARIUM", "§7BESTIARY"), tx, y + 6, -7892824, false);
+      g.text(this.font, Theme.fit(this.font, c.colored(), tw), tx, y + 18, -1, false);
+      g.text(this.font, SeaCreature.COLOR[c.rarity()] + SeaCreature.RARITY[c.rarity()] + " §8· §7" + c.group(), tx, y + 30, -1, false);
+      long n = FishingConfig.D.caught.getOrDefault(c.name(), 0L);
+      long since = FishingConfig.D.since.getOrDefault(c.name(), 0L);
+      row(g, tx, y + 46, tw, Fmt.tr("§7Gefangen", "§7Caught"), n == 0 ? "—" : ItemSession.num(n), -1446409);
+      row(g, tx, y + 58, tw, Fmt.tr("§7Fänge seit", "§7Catches since"), since > 0 ? ItemSession.num(since) : "—", -1446409);
+      long tot = Math.max(1L, FishingConfig.D.total);
+      row(g, tx, y + 70, tw, Fmt.tr("§7Anteil", "§7Share"), n == 0 ? "—" : String.format("%.2f%%", n * 100.0 / tot), -1446409);
+      // Knopf: Drop-Animation testen
+      String b = Fmt.tr("▶ Drop-Animation", "▶ Drop animation");
+      int bx = tx, by = y + h - 20, bww = Math.min(tw, this.font.width(b) + 12);
+      boolean hov = over(bx, by, bww, 14);
+      Theme.box(g, bx, by, bww, 14, hov ? Theme.alpha(col, 120) : -14735552, col);
+      g.text(this.font, b, bx + 6, by + 3, -1, false);
+      this.hits.add(new Hit(bx, by, bww, 14, () -> testGamble(c)));
+      return h;
    }
 
    protected void settings(Opts o) {
