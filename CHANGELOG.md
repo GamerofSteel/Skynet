@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.114
+- Titanoboa: Minecraft-style body - a chain of axis-aligned blocks textured with the Hypixel Titanoboa head skin (scale back face plus top face), shrinking towards the tail, parts alternately shaded so they can be counted; the head is axis-aligned too and got a top face
+
 ## 5.0.113
 - Fishing gambling: the header during the animation only shows the sea creature, no longer the drop tier (it gave the result away, e.g. "CRAZY RARE DROP")
 - Titanoboa: reworked colours - muted olive body matching the Hypixel head, belly drawn as one continuous band (no more yellow crescents), subtler spots and shine; warmer sky light, calmer floor without moss patches, slightly darker foliage/grass, smaller cocoa pods
