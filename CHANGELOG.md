@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.108
+- Titanoboa: the route is planned once per animation from the blocks around you (flat ground with free space above, no walls, ceilings or leaves; picks among several arcs in front of you), pieces rest on the real collision height and never sink into step edges
+- Titanoboa: shorter body (14 pieces while slithering, 2 pieces per hit segment in the scope)
+
 ## 5.0.107
 - Titanoboa: body pieces use a new uniform scale texture and block-shaped segment (no more head-looking segments)
 - Titanoboa digging phase: a continuous tapering body that follows the head and rests on the actual blocks (no more jumping through the air)
