@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.119
+- Great White Shark: new scene at a small Fishing Festival pond (dock, sand bank, lily pads, reeds, oaks, festival flags). You fish from the dock; a shark fin circles your bobber and lunges at it three times. A bite yanks the bobber under; if it does not bite, the fin turns away and dives and the drop is lost. Three bites: the shark bursts out of the pond and jumps right into your face ("CHOMP!") with its own sounds
+- The finale text is no longer "JACKPOT" for every creature: shark = "CHOMP!", the others show their name
+
 ## 5.0.118
 - 3D models: mirrored faces (most sides of the vanilla models, e.g. the Elder Guardian) were culled by the GUI renderer and showed up empty or see-through; they are now flipped back before drawing, so every side is textured
 

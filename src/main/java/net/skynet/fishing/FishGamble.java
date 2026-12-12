@@ -938,11 +938,53 @@ public final class FishGamble {
       };
    }
 
+   /** Hai am Teich: Wasser plätschert, Pose zuckt, Biss, Flucht oder Sprung ins Gesicht. */
+   private static void sharkCues(long t, int hits, long miss) {
+      if (at(t, 300L, 100)) {
+         snd("entity.fishing_bobber.splash", 1.0F, 0.8F);
+         snd("ambient.underwater.enter", 1.0F, 0.4F);
+      }
+      for (int k = 0; k < 3; k++) {
+         if (k > hits || k == hits && miss < 0L) {
+            break;
+         }
+         if (at(t, MobScene.ATK[k] + 250L, 101 + k)) {
+            snd("entity.fishing_bobber.splash", 1.3F, 0.5F);
+         }
+         if (at(t, MobScene.ATT[k] - 350L, 104 + k)) {
+            snd("block.note_block.basedrum", 0.6F, 0.9F);
+         }
+         if (k < hits && at(t, MobScene.ATT[k], 111 + k)) {
+            snd("entity.generic.splash", 1.0F + 0.1F * k, 0.9F);
+            snd("entity.fishing_bobber.retrieve", 1.0F, 0.8F);
+         }
+      }
+      if (miss >= 0L && at(t, miss + 100L, 115)) {
+         snd("entity.dolphin.swim", 0.8F, 0.8F);
+         snd("block.note_block.bass", 0.5F, 1.0F);
+      }
+      if (level >= 3) {
+         if (at(t, MobScene.ATT[2] + 350L, 117)) {
+            snd("entity.player.splash.high_speed", 0.9F, 1.0F);
+            snd("entity.guardian.attack", 1.2F, 0.6F);
+         }
+         if (at(t, MobScene.finaleAt("Great White Shark"), 118)) {
+            snd("entity.dolphin.attack", 0.6F, 1.0F);
+            snd("entity.player.hurt", 0.8F, 1.0F);
+            snd("entity.generic.explode", 1.6F, 0.4F);
+         }
+      }
+   }
+
    /** Ton-Spur der Szene (Cue-Nummern ab 100). */
    private static void mobCues(long t) {
       String[] s = mobSounds();
       int hits = MobScene.hits(level);
       long miss = MobScene.missAt(level);
+      if (creature.name().equals("Great White Shark")) {
+         sharkCues(t, hits, miss);
+         return;
+      }
       if (at(t, 150L, 100)) {
          snd(s[0], 0.9F, 0.9F);
          snd(MobScene.spec(creature.name()).env() == MobScene.LAVA ? "block.lava.pop" : "entity.player.splash.high_speed", 0.8F, 0.7F);
@@ -1042,9 +1084,9 @@ public final class FishGamble {
             String sub = "§7" + sp.name() + " " + what;
             g.text(f, sub, sw / 2 - f.width(sub) / 2, (int)(sh * 0.36F) + 22, tint(0xFFFFFF, (int)(A * Math.min(1.0, (e - 0.35) / 0.3))), true);
          }
-      } else if (dead && t > MobScene.dieAt() + 300L) {
-         double e = (t - MobScene.dieAt() - 300L) / 1000.0;
-         String ks = "§6§l✦ JACKPOT ✦";
+      } else if (dead && t > MobScene.finaleAt(sp.name())) {
+         double e = (t - MobScene.finaleAt(sp.name())) / 1000.0;
+         String ks = MobScene.finaleText(sp.name());
          float pop = (float)(1.0 + 0.8 * Math.max(0.0, 1.0 - e / 0.2));
          g.pose().pushMatrix();
          g.pose().translate(sw / 2.0F, sh * 0.36F);
@@ -1658,7 +1700,7 @@ public final class FishGamble {
          case STORM -> new String[]{"⚡", "§b", "Thunder muss 3 Blitze rufen", "Thunder must call 3 bolts"};
          case JAWS -> new String[]{"☢", "§a", "Jawbus muss 3× zuschlagen", "Jawbus must strike 3 times"};
          case REAPER -> new String[]{"☠", "§5", "3 Sensenhiebe müssen sitzen", "3 scythe swings must land"};
-         case SHARK -> new String[]{"▼", "§c", "Der Hai muss 3× springen", "The shark must leap 3 times"};
+         case SHARK -> new String[]{"▼", "§c", "Der Hai muss 3× anbeißen", "The shark must bite 3 times"};
          case TIDE -> new String[]{"≈", "§3", "Der Emperor muss 3 Pfeile schießen", "The Emperor must fire 3 arrows"};
          case ICE -> new String[]{"❄", "§f", "Der Yeti muss 3 Brocken werfen", "The Yeti must throw 3 chunks"};
          case METEOR -> new String[]{"☄", "§6", "Ragnarok muss 3× aufschlagen", "Ragnarok must slam 3 times"};

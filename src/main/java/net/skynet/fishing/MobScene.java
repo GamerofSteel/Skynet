@@ -41,6 +41,17 @@ final class MobScene {
       return level >= 3 ? ATT[2] + 1800L : ATT[hits(level)] + 1900L;
    }
 
+   static long finaleAt(String mob) {
+      return mob.equals("Great White Shark") ? ATT[2] + 1180L : dieAt() + 300L;
+   }
+
+   static String finaleText(String mob) {
+      return switch (mob) {
+         case "Great White Shark" -> "§c§lCHOMP!";
+         default -> "§6§l✦ " + mob + " ✦";
+      };
+   }
+
    static long dieAt() {
       return ATT[2] + 60L;
    }
@@ -72,7 +83,7 @@ final class MobScene {
 
    // ---------------------------------------------------------------- Kreaturen
 
-   static final int LAVA = 0, OCEAN = 1, SPOOKY = 2, WINTER = 3, MARSH = 4, BAYOU = 5, HUB = 6, TROPIC = 7;
+   static final int LAVA = 0, OCEAN = 1, SPOOKY = 2, WINTER = 3, MARSH = 4, BAYOU = 5, HUB = 6, TROPIC = 7, POND = 8;
    static final int SINK = 0, FLYAWAY = 1, VANISH = 2;
 
    /** Umgebung, Abstand, Kamerahöhe, Blickhöhe, Sichtfeld, Flucht-Art, Name, Level, Leben (wie das Hypixel-Namensschild). */
@@ -93,7 +104,7 @@ final class MobScene {
          case "Phantom Fisher" -> new Spec(SPOOKY, 4.6, 1.7, 1.35, 50, VANISH, "Phantom Fisher", "160", "1M");
          case "Yeti" -> new Spec(WINTER, 5.0, 1.8, 1.5, 50, SINK, "Yeti", "175", "2M");
          case "Reindrake" -> new Spec(WINTER, 14.0, 2.2, 5.0, 62, FLYAWAY, "Reindrake", "100", "2.5M");
-         case "Great White Shark" -> new Spec(OCEAN, 4.8, 1.8, 1.1, 52, SINK, "Great White Shark", "180", "1.5M");
+         case "Great White Shark" -> new Spec(POND, 6.6, 1.95, 0.0, 62, SINK, "Great White Shark", "180", "1.5M");
          case "Blue Ringed Octopus" -> new Spec(TROPIC, 4.0, 1.5, 0.7, 48, SINK, "Blue Ringed Octopus", "220", "9M");
          case "Sea Emperor" -> new Spec(MARSH, 6.0, 2.0, 1.8, 52, SINK, "The Loch Emperor", "150", "800k");
          case "Water Hydra" -> new Spec(HUB, 5.0, 1.8, 1.4, 52, SINK, "Water Hydra", "100", "500k");
@@ -268,7 +279,7 @@ final class MobScene {
       // Kamera zuerst grob setzen (Schüsse starten an ihr)
       c.camX = 0.0;
       c.camY = s.camY;
-      c.camZ = 0.0;
+      c.camZ = s.env == POND ? -1.0 : 0.0;
       env(c);
       creature(c);
       camera(r.cam, c);
@@ -304,10 +315,41 @@ final class MobScene {
 
    // ---------------------------------------------------------------- Kamera
 
+   /** Ego-Sicht vom Steg: Blick auf die Pose, beim Sprung folgt der Blick dem Hai, Aufprall wackelt. */
+   static void pondCam(Raster.Cam cam, C c) {
+      double ts = c.ts;
+      cam.x = 0.05 * Math.sin(ts * 0.7);
+      cam.y = c.s.camY + 0.03 * Math.sin(ts * 1.1);
+      cam.z = -1.0;
+      c.camX = cam.x;
+      c.camY = cam.y;
+      c.camZ = cam.z;
+      double lx = BX * 0.7, ly = 0.0, lz = BZ;
+      double j = sharkJump(c);
+      if (j >= 0) {
+         double k = smooth(j * 1.4);
+         lx += (c.tx - lx) * 0.6 * k;
+         ly += (c.ty - ly) * 0.7 * k;
+         lz += (Math.max(2.5, c.tz) - lz) * 0.5 * k;
+      }
+      cam.fov = c.s.fov + (j >= 0 ? 12 * j : 0);
+      cam.yaw = Math.atan2(lx - cam.x, lz - cam.z);
+      cam.pitch = Math.atan2(cam.y - ly, Math.hypot(lx - cam.x, lz - cam.z));
+      if (c.shake > 0) {
+         cam.yaw += 0.05 * c.shake * Math.sin(c.t * 0.11);
+         cam.pitch += 0.05 * c.shake * Math.sin(c.t * 0.093 + 1);
+         cam.roll += 0.04 * c.shake * Math.sin(c.t * 0.07);
+      }
+   }
+
    static void camera(Raster.Cam cam, C c) {
       long t = c.t;
       double ts = c.ts;
       Spec s = c.s;
+      if (s.env == POND && !c.show) {
+         pondCam(cam, c);
+         return;
+      }
       double intro = smooth(t / 1700.0);
       cam.x = 1.2 * (1 - intro) + 0.12 * Math.sin(ts * 0.6);
       cam.y = s.camY + 0.9 * (1 - intro) + 0.05 * Math.sin(ts * 0.9);
@@ -461,6 +503,7 @@ final class MobScene {
          case WINTER -> new int[]{0x9DB8D6, 0xE8EFF6, 0xE8EFF6};
          case MARSH -> new int[]{0x16243A, 0x5C7084, 0x4A5C6C};
          case HUB -> new int[]{0x78A7FF, 0xC6DCFF, 0xC6DCFF};
+         case POND -> new int[]{0x5E94F2, 0xCFE3FF, 0xCFE3FF};
          default -> new int[]{BoaScene.SKY_TOP, BoaScene.SKY_LOW, BoaScene.FOG};
       };
       c.fr.sky0 = k[0];
@@ -497,6 +540,7 @@ final class MobScene {
          case WINTER -> winter(c);
          case MARSH -> marsh(c);
          case HUB -> hub(c);
+         case POND -> pond(c);
          default -> bayou(c);
       }
    }
@@ -1042,6 +1086,9 @@ final class MobScene {
 
    /** Ergebnis jedes Versuchs: gelungen = goldener Ring + Funken am Ziel, misslungen = Aktion verpufft in Rauch. */
    static void outcome(C c) {
+      if (c.s.env == POND) {
+         return;
+      }
       Mesh m = c.m;
       long t = c.t;
       for (int k = 0; k < 3; k++) {
@@ -1078,7 +1125,7 @@ final class MobScene {
 
    /** Jackpot: goldene Lichtsäule und Funkenregen um die Kreatur. */
    static void deathFx(C c) {
-      if (c.level < 3) {
+      if (c.level < 3 || c.s.env == POND) {
          return;
       }
       double e = (c.t - ATT[2] - 150L) / 1000.0;
@@ -1881,71 +1928,320 @@ final class MobScene {
       }
    }
 
-   // ---- Great White Shark: Spieler-NPC mit Hai-Skin, springt aus dem Wasser
+   // ---- Great White Shark: Fishing-Festival-Teich (Marina). Du stehst auf dem Steg und angelst, eine Haiflosse
+   // zieht Kreise um deine Pose und stößt dreimal zu. Biss = Pose wird runtergerissen, kein Biss = die Flosse dreht ab
+   // und taucht weg. Drei Bisse: der Hai schießt aus dem Teich und springt dir ins Gesicht.
+   static final double BX = 0.35, BZ = 6.6;
+
+   /** Sprung des Hais ins Gesicht: 0..1 (nur Jackpot). */
+   static double sharkJump(C c) {
+      if (c.level < 3 || c.show) {
+         return -1;
+      }
+      double e = (c.t - ATT[2] - 350.0) / 900.0;
+      return e < 0 ? -1 : Math.min(1, e);
+   }
+
+   static void pond(C c) {
+      Mesh m = c.m;
+      long t = c.t;
+      double ts = c.ts;
+      int f = (int)(t / 100L % 32L);
+      // Boden: Gras, Sand-Ufer, Teich (Ellipse) mit Grund
+      for (int z = -2; z < 34; ) {
+         int b = z < 16 ? 1 : 2;
+         double hw = 7 + Math.max(0, z) * 1.2;
+         for (int x = (int)Math.floor(-hw); x < hw; x += b) {
+            double cx = x + b / 2.0, cz = z + b / 2.0;
+            double d = Math.hypot((cx - 0.3) / 5.2, (cz - 7.2) / 5.8);
+            double n = rnd(x, z);
+            if (d < 1.0) {
+               // Grund (schimmert durch), dann Wasser
+               double deep = 1 - d;
+               m.color(Mesh.argb(255, Mesh.lerpRgb(0xC8B88A, 0x24301E, Math.min(1, 0.4 + deep * 1.6))));
+               m.flat(x, -0.25 - 1.1 * deep, z, b, b, d > 0.82 ? SAND : (n < 0.3 ? Tex.block("gravel") : DIRT), 0, 0, 16, 16, false);
+               m.color(Mesh.argb(170 + (int)(50 * deep), Mesh.lerpRgb(0x4C8CE8, 0x2E5FB8, deep)));
+               m.flat(x - 0.03, 0, z - 0.03, b + 0.06, b + 0.06, WATER, 0, f * 16, 16, f * 16 + 16, false);
+            } else if (d < 1.13) {
+               m.color(0xFFFFFFFF);
+               m.flat(x, 0.08, z, b, b, SAND, 0, 0, 16, 16, false);
+            } else {
+               m.color(0xFF000000 | Mesh.lerpRgb(0x79C05A, 0x6AB04C, n));
+               m.flat(x, 0.15, z, b, b, GRASS_TOP, 0, 0, 16, 16, false);
+            }
+         }
+         z += b;
+      }
+      // Steg vom Ufer zur Kamera
+      for (int i = 0; i < 4; i++) {
+         column(m, -0.7, 0.0, -1.5 + i, 1.4, 0.22, 1, PLANKS, PLANKS, i % 2 == 0 ? 0xFFFFFFFF : 0xFFE6E0D6);
+      }
+      for (int sd = -1; sd <= 1; sd += 2) {
+         column(m, sd * 0.68 - 0.1, -0.9, 1.3, 0.2, 1.3, 0.2, OAK_LOG, OAK_TOP, 0xFFFFFFFF);
+      }
+      // Seerosen, Schilf, Blumen
+      Tex lily = Tex.block("lily_pad"), cane = Tex.block("sugar_cane");
+      for (int k = 0; k < 9; k++) {
+         double a = rnd(k, 81) * 6.28, rr = 0.5 + rnd(k, 82) * 0.4;
+         double x = 0.3 + Math.cos(a) * 5.2 * rr, z = 7.2 + Math.sin(a) * 5.8 * rr;
+         if (Math.hypot(x - BX, z - BZ) < 1.6 || z < 2.5) {
+            continue;
+         }
+         m.color(0xFF208030);
+         m.push();
+         m.translate(x, 0.02 + 0.01 * Math.sin(ts * 1.3 + k), z);
+         m.rotY(a);
+         m.flat(-0.5, 0, -0.5, 1, 1, lily, 0, 0, 16, 16, false);
+         m.pop();
+      }
+      for (int k = 0; k < 26; k++) {
+         double a = k / 26.0 * 6.28 + rnd(k, 83) * 0.2;
+         double x = 0.3 + Math.cos(a) * 5.2 * 1.05, z = 7.2 + Math.sin(a) * 5.8 * 1.05;
+         if (z < 3.5) {
+            continue;
+         }
+         boolean reed = rnd(k, 84) < 0.45;
+         m.color(reed ? 0xFF91BD59 : 0xFF79C05A);
+         m.cross(x, 0.1, z, 0.9, reed ? 1.6 + rnd(k, 85) : 0.9, reed ? cane : SGRASS, k);
+      }
+      for (int k = 0; k < 40; k++) {
+         int sd = k % 2 == 0 ? -1 : 1;
+         double x = sd * (5.5 + rnd(k, 86) * 9), z = rnd(k, 87) * 22 - 1;
+         double n = rnd(k, 88);
+         m.color(n < 0.6 ? 0xFF79C05A : 0xFFFFFFFF);
+         m.cross(x, 0.15, z, 0.9, 0.9, n < 0.6 ? SGRASS : (n < 0.8 ? POPPY : DANDELION), k);
+      }
+      // Eichen rund um den Teich
+      for (int k = 0; k < 10; k++) {
+         double a = Math.PI * (0.05 + k / 9.0 * 0.9);
+         double x = Math.cos(a) * (9 + rnd(k, 89) * 4), z = 7.5 + Math.sin(a) * (9 + rnd(k, 90) * 5);
+         double h = 4 + rnd(k, 91) * 2;
+         column(m, x - 0.5, 0.15, z - 0.5, 1, h, 1, OAK_LOG, OAK_TOP, 0xFFFFFFFF);
+         BoaScene.leafBlob(m, x - 2.5, h - 1, z - 2.5, 5, 2, 5, OAK_LEAF, 0xFF000000 | 0x59AE30);
+         BoaScene.leafBlob(m, x - 1.5, h + 1, z - 1.5, 3, 1, 3, OAK_LEAF, 0xFF000000 | 0x59AE30);
+      }
+      // Fishing-Festival-Wimpel zwischen zwei Masten
+      int[] wool = {0xB02E26, 0xF9FFFE, 0x3C44AA, 0xFED83D};
+      for (int sd = -1; sd <= 1; sd += 2) {
+         column(m, sd * 6.5 - 0.1, 0.15, 12.5, 0.2, 4.2, 0.2, Tex.block("stripped_oak_log"), OAK_TOP, 0xFFFFFFFF);
+      }
+      for (int i = 0; i < 13; i++) {
+         double x = -6.5 + i * 13.0 / 12, sag = 0.9 * (1 - Math.pow((i - 6) / 6.0, 2));
+         double sw = 0.08 * Math.sin(ts * 2.4 + i);
+         m.color(0xFF000000 | wool[i % 4]);
+         m.face(new double[]{x - 0.32, 4.25 - sag, 12.6}, new double[]{x + 0.32, 4.25 - sag, 12.6}, new double[]{x - 0.32 + sw, 3.75 - sag, 12.6 + sw},
+            Tex.block("white_wool"), 0, 0, 16, 8, true);
+      }
+      m.color(0xFFFFFFFF);
+   }
 
    static void shark(C c) {
       Mesh m = c.m;
       long t = c.t;
       double ts = c.ts;
-      double z = c.s.dist;
-      // Sprung-Bogen in der Einleitung und bei Angriffen
-      double leap = Math.max(0, Math.min(1, (t - 150.0) / 1100.0));
-      double y = -1.0, pitch = 0, xoff = 0;
-      if (leap < 1) {
-         y = -2.2 + 3.6 * Math.sin(leap * Math.PI) - (leap > 0.5 ? 0 : 0);
-         pitch = (leap - 0.5) * 2.4;
-         xoff = (1 - leap) * -4;
+      if (c.show) {
+         McModel.Pose p = new McModel.Pose();
+         begin(c, 0, 0, c.s.dist, 0);
+         player(c, SHARK, p);
+         end(c);
+         return;
       }
+      double jump = sharkJump(c);
+      // ---- Pose (Bobber): schaukelt, wird bei jedem Biss runtergerissen
+      double by = 0.03 * Math.sin(ts * 3.1), bdip = 0;
       for (int k = 0; k < 3; k++) {
-         double a = c.atk(k);
-         if (a >= 0) {
-            y += 2.6 * hump(a);
-            pitch = (a - 0.5) * 2.0;
+         if (k < c.hits) {
+            double e = (t - ATT[k]) / 650.0;
+            if (e >= 0 && e < 1) {
+               bdip = Math.max(bdip, Math.sin(Math.min(1, e * 3) * Math.PI / 2) * (1 - smooth((e - 0.5) * 2)));
+            }
+         }
+         double e = (t - (ATK[k] + 250)) / 300.0;
+         if (e >= 0 && e < 1 && (c.miss < 0 || ATK[k] < c.miss)) {
+            by -= 0.06 * Math.sin(e * Math.PI * 3);
          }
       }
-      y += 0.12 * Math.sin(ts * 2.2);
-      McModel.Pose p = new McModel.Pose();
-      // Schwimm-/Beiß-Gestik: Arme schnappen wie Kiefer
-      double bite = Math.max(0, Math.sin(ts * 7)) * (c.active() ? 1 : 0);
-      p.rot("right_arm", -1.6 - 0.5 * bite, 0, 0);
-      p.rot("left_arm", -1.6 + 0.5 * bite, 0, 0);
-      p.rot("right_leg", 0.3 * Math.sin(ts * 5), 0, 0);
-      p.rot("left_leg", -0.3 * Math.sin(ts * 5), 0, 0);
-      begin(c, xoff, y, z, 0.2 * Math.sin(ts * 0.8));
-      m.translate(0, 1.0, 0);
-      m.rotX(pitch);
-      m.translate(0, -1.0, 0);
-      m.scale(1.2);
-      player(c, SHARK, p);
-      target(c, 0, 1.3, 0);
-      end(c);
-      if (y > -1.3) {
-         lavaRing(c, c.tx, z + c.oz, 1.2, t);
+      if (jump >= 0) {
+         bdip = 1;
       }
-      // Spritzer bei Ein-/Austauchen
-      java.util.List<Long> wet = new java.util.ArrayList<>(List.of(150L, 1250L));
+      by -= 0.45 * bdip;
+      double bx = BX + 0.05 * Math.sin(ts * 1.7);
+      // Rute (unten rechts) + Schnur
+      double[] hand = {c.camX - 0.55, c.camY - 0.5, c.camZ + 1.4};
+      double[] tip = {c.camX - 0.6, c.camY + 0.35, c.camZ + 3.4 + 0.08 * bdip};
+      int seg = 8;
+      for (int i = 0; i < seg; i++) {
+         double a = i / (double)seg, b2 = (i + 1) / (double)seg, w = 0.035 - 0.02 * a;
+         double[] p0 = lerp3(hand, tip, a), p1 = lerp3(hand, tip, b2);
+         p0[1] -= 0.25 * bdip * a * a;
+         p1[1] -= 0.25 * bdip * b2 * b2;
+         m.color(0xFF000000 | (i % 3 == 0 ? 0x3A2A18 : 0x6B4A2B));
+         m.face(new double[]{p0[0] - w, p0[1], p0[2]}, new double[]{p0[0] + w, p0[1], p0[2]}, new double[]{p1[0] - w, p1[1], p1[2]}, Tex.WHITE, 0, 0, 16, 16, true);
+      }
+      tip[1] -= 0.25 * bdip;
+      double[] bob = {bx, by + 0.1, BZ};
+      for (int i = 0; i < 10; i++) {
+         double a = i / 10.0, b2 = (i + 1) / 10.0;
+         double[] p0 = lerp3(tip, bob, a), p1 = lerp3(tip, bob, b2);
+         double slack = 0.5 * (1 - bdip);
+         p0[1] -= slack * Math.sin(a * Math.PI);
+         p1[1] -= slack * Math.sin(b2 * Math.PI);
+         m.color(0xC0E8E8E8);
+         m.face(new double[]{p0[0] - 0.008, p0[1], p0[2]}, new double[]{p0[0] + 0.008, p0[1], p0[2]}, new double[]{p1[0] - 0.008, p1[1], p1[2]}, Tex.WHITE, 0, 0, 16, 16, true);
+      }
+      if (by > -0.3) {
+         m.color(0xFFFFFFFF);
+         m.cube(bx - 0.09, by - 0.05, BZ - 0.09, 0.18, 0.1, 0.18, Tex.block("white_wool"), Tex.block("white_wool"), 0, 0, 16, 16, 63);
+         m.color(0xFFD02A20);
+         m.cube(bx - 0.09, by + 0.05, BZ - 0.09, 0.18, 0.1, 0.18, Tex.block("white_wool"), Tex.block("white_wool"), 0, 0, 16, 16, 63);
+         m.color(0xFFFFFFFF);
+         ripple(m, bx, BZ, 0.28 + 0.04 * Math.sin(ts * 3.1), 110);
+      }
+      // ---- Flosse: kreist um die Pose, Radius wird enger; Anlauf auf die Pose bei jedem Versuch
+      double ang = 0.9 * ts + (c.side < 0 ? Math.PI : 0), rad = 4.2 - 2.4 * smooth(t / 2200.0), fy = 0;
+      double start = smooth((t - 300.0) / 900.0);
+      fy = -0.9 * (1 - start);
       for (int k = 0; k < 3; k++) {
-         if (!c.show && (c.miss < 0 || ATK[k] < c.miss) && (c.level < 3 || ATK[k] < dieAt())) {
-            wet.add(ATK[k] + 100L);
-            wet.add(ATK[k] + ATK_LEN);
+         long a0 = ATK[k], a1 = ATT[k];
+         boolean miss = k == c.hits && c.miss >= 0;
+         if (k > c.hits || miss && t > a1 + 1200) {
+            continue;
          }
-      }
-      for (long w : wet) {
-         double e = (t - w) / 700.0;
-         if (e >= 0 && e < 1) {
-            Random r = new Random((long)w);
-            for (int i = 0; i < 12; i++) {
-               double a = r.nextDouble() * 6.28, vy = 2 + r.nextDouble() * 3;
-               double yy = vy * e - 6 * e * e;
-               if (yy < 0) {
-                  continue;
-               }
-               m.color(Mesh.argb((int)(230 * (1 - e)), 0xE6F2EE));
-               m.sprite(c.tx + Math.cos(a) * e * 1.5, yy, z + Math.sin(a) * e * 1.5, 0.35, i, BoaScene.SPLASH[Math.min(3, (int)(e * 4))], 0, 0, 8, 8);
+         if (t >= a0 && t < a1) {
+            double p = smooth((t - a0) / (double)(a1 - a0));
+            rad *= 1 - (miss ? 0.75 : 1) * p;
+         } else if (t >= a1 && t < a1 + 700) {
+            double p = (t - a1) / 700.0;
+            if (miss) {
+               rad = rad * 0.25 + 3.5 * smooth(p);
+            } else {
+               rad *= smooth(p);
+               fy -= 0.9 * Math.sin(Math.min(1, p * 1.6) * Math.PI);
             }
          }
       }
+      if (c.esc > 0) {
+         fy -= 1.2 * c.esc;
+         rad += 2 * c.esc;
+      }
+      if (jump >= 0) {
+         fy = -2;
+      }
+      double fx = BX + Math.cos(ang) * rad, fz = BZ + Math.sin(ang) * rad * 0.8;
+      // Schwimmrichtung = Tangente
+      double dx = -Math.sin(ang) * rad, dz = Math.cos(ang) * rad * 0.8;
+      double head = Math.atan2(dx, dz);
+      if (fy > -0.75) {
+         fin(m, fx, fy, fz, head, ts);
+         // Bugwelle + Kielwasser
+         for (int i = 0; i < 14; i++) {
+            double bk = i * 0.07;
+            double wa = ang - bk, wr = rad + 0.02 * i;
+            double wx = BX + Math.cos(wa) * wr, wz = BZ + Math.sin(wa) * wr * 0.8;
+            double al = (1 - i / 14.0) * Math.max(0, Math.min(1, (fy + 0.75) / 0.5));
+            for (int sd = -1; sd <= 1; sd += 2) {
+               m.color(Mesh.argb((int)(200 * al), 0xFFFFFF));
+               m.sprite(wx + sd * Math.cos(head) * (0.12 + 0.03 * i), 0.04, wz - sd * Math.sin(head) * (0.12 + 0.03 * i), 0.22 + 0.02 * i, i, BoaScene.SPLASH[i % 4], 0, 0, 8, 8);
+            }
+         }
+      }
+      // Spritzer bei Bissen
+      for (int k = 0; k < Math.min(3, c.hits); k++) {
+         splashAt(m, bx, BZ, t - ATT[k], 1.0, k);
+      }
+      if (c.miss >= 0) {
+         splashAt(m, fx, fz, t - (c.miss + 700), 0.6, 9);
+      }
+      // ---- Jackpot: Hai schießt aus der Pose und springt dir ins Gesicht
+      if (jump >= 0) {
+         splashAt(m, BX, BZ, t - ATT[2] - 350, 1.8, 7);
+         double e = ease(jump);
+         double x = BX + (c.camX + 0.05 - BX) * e, z = BZ + (c.camZ + 1.25 - BZ) * e;
+         double y = -0.8 + (c.camY - 0.6 + 0.8) * e + 1.6 * Math.sin(e * Math.PI);
+         McModel.Pose p = new McModel.Pose();
+         double snap = Math.abs(Math.sin(ts * 14));
+         p.rot("right_arm", -2.9 + 0.5 * snap, 0, 0.25);
+         p.rot("left_arm", -2.9 - 0.5 * snap, 0, -0.25);
+         p.rot("right_leg", 0.4 * Math.sin(ts * 16), 0, 0);
+         p.rot("left_leg", -0.4 * Math.sin(ts * 16), 0, 0);
+         p.rot("head", -0.5, 0, 0);
+         begin(c, x, y, z, 0.1 * Math.sin(ts * 9));
+         m.rotX(0.4 + 0.9 * e);
+         m.translate(0, -1.0, 0);
+         m.scale(0.9);
+         player(c, SHARK, p);
+         target(c, 0, 1.6, 0);
+         end(c);
+         // Tropfen vom Körper
+         Random r = new Random(5);
+         for (int i = 0; i < 18; i++) {
+            double ee = (t / 40 + i * 7) % 20 / 20.0;
+            m.color(Mesh.argb((int)(220 * (1 - ee)), 0xDDEEFF));
+            m.sprite(x + (r.nextDouble() - 0.5) * 1.2, y + 0.5 - ee * 1.5, z + (r.nextDouble() - 0.5) * 1.2, 0.12, i, BoaScene.SPLASH[i % 4], 0, 0, 8, 8);
+         }
+         c.shake = jump > 0.85 ? (jump - 0.85) * 6.6 : 0;
+         if (jump > 0.92) {
+            c.fr.flash = Math.max(c.fr.flash, 0.55 * (1 - (t - ATT[2] - 350 - 830) / 500.0));
+            c.fr.flashRgb = 0xA01010;
+         }
+      } else {
+         c.tx = bx;
+         c.ty = 0.2;
+         c.tz = BZ;
+      }
       m.color(0xFFFFFFFF);
+   }
+
+   /** Blockige Rückenflosse mit Hai-Skin, Spitze nach hinten geneigt. */
+   static void fin(Mesh m, double x, double y, double z, double head, double ts) {
+      m.push();
+      m.translate(x, y, z);
+      m.rotY(head);
+      m.rotZ(0.06 * Math.sin(ts * 5));
+      m.scale(1.9);
+      double[][] st = {{0.62, 0.0}, {0.5, 0.06}, {0.38, 0.13}, {0.26, 0.2}, {0.15, 0.27}};
+      for (int i = 0; i < st.length; i++) {
+         double l = st[i][0], back = st[i][1];
+         m.color(i == 0 ? 0xFFB8C4CC : 0xFFFFFFFF);
+         m.cube(-0.06, -0.15 + i * 0.17, -l / 2 - back, 0.12, 0.17, l, SHARK, SHARK, 32, 20 + i, 40, 21 + i, 63);
+      }
+      m.pop();
+      m.color(0xFFFFFFFF);
+   }
+
+   static void splashAt(Mesh m, double x, double z, long dt, double big, int seed) {
+      double e = dt / 800.0;
+      if (e < 0 || e >= 1) {
+         return;
+      }
+      Random r = new Random(seed * 31L + 7);
+      for (int i = 0; i < 22; i++) {
+         double a = r.nextDouble() * 6.28, vy = (2 + r.nextDouble() * 3) * big;
+         double yy = vy * e - 6 * e * e;
+         if (yy < 0) {
+            continue;
+         }
+         double sp = (0.5 + r.nextDouble()) * big;
+         m.color(Mesh.argb((int)(235 * (1 - e)), 0xE6F2FF));
+         m.sprite(x + Math.cos(a) * e * sp, yy, z + Math.sin(a) * e * sp, 0.3 * big, i, BoaScene.SPLASH[Math.min(3, (int)(e * 4))], 0, 0, 8, 8);
+      }
+      // Ringwelle
+      ripple(m, x, z, 0.3 + e * 1.8 * big, (int)(170 * (1 - e)));
+      m.color(0xFFFFFFFF);
+   }
+
+   static void ripple(Mesh m, double x, double z, double rr, int alpha) {
+      int n = Math.max(10, (int)(rr * 18));
+      for (int i = 0; i < n; i++) {
+         double a = i * 6.2832 / n;
+         m.color(Mesh.argb(alpha, 0xFFFFFF));
+         m.sprite(x + Math.cos(a) * rr, 0.03, z + Math.sin(a) * rr * 0.9, 0.12, a, BoaScene.SPLASH[i % 4], 0, 0, 8, 8);
+      }
+      m.color(0xFFFFFFFF);
+   }
+
+   static double[] lerp3(double[] a, double[] b, double k) {
+      return new double[]{a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k};
    }
 
    // ---- Blue Ringed Octopus: Kopf auf unsichtbarem Armor Stand, schaukelt im Wasser
