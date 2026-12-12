@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.118
+- 3D models: mirrored faces (most sides of the vanilla models, e.g. the Elder Guardian) were culled by the GUI renderer and showed up empty or see-through; they are now flipped back before drawing, so every side is textured
+
 ## 5.0.117
 - Fishing scenes: no more shooting at the sea creatures. Each one now tries its own action three times (Thunder calls lightning, Jawbus slams, Plhlegblast erupts geysers, Yeti throws chunks, Reaper swings, Phantom casts, Emperor fires arrows, Hydra slashes, Gator death rolls, etc.). A success gives a golden burst, a failure fizzles in smoke and the creature leaves. All three = golden jackpot light instead of a kill
 - Wiki Tiki: the three lower Tiki heads stand backwards and turn around to face you one by one like slot reels (fail = a head gets stuck sideways); heads no longer show their blank sides; torches next to the totem
