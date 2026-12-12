@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.110
+- Titanoboa: the camera now follows the boa as it slithers through a scrolling jungle (parallax: distant trees, trunks with bark and vines, light rays, grassy floor, ferns in front); the body follows the head's path exactly
+- Titanoboa: parts are shot one after another with more time in between (450 ms instead of 240 ms, scope from 1.2 s, first shot at 2 s); the crosshair tracks each target and turns red just before firing; debris stays in the world and scrolls away
+
 ## 5.0.109
 - Titanoboa: completely new full-screen 2D animation instead of the 3D one - a swamp jungle scene, the boa slithers in as one continuous tapering body (7 alternately shaded parts, countable) with the Titanoboa face as head and a flicking tongue; a crosshair appears, moves from the tail towards the head and shoots part by part (debris, flash, screen shake), counter "x/7 parts" / HEADSHOT at the top
 

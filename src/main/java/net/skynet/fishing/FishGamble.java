@@ -675,11 +675,12 @@ public final class FishGamble {
       }
    }
 
-   // ---------- SNIPE: Titanoboa als 2D-Vollbild-Szene. Die Boa schlängelt in den Dschungel-Sumpf,
+   // ---------- SNIPE: Titanoboa als 2D-Vollbild-Szene. Die Kamera folgt der Boa durch einen scrollenden Dschungel,
    // dann erscheint das Fadenkreuz und schießt Teil für Teil vom Schwanz nach vorne ab (2/4/6 Teile, Jackpot: alle + Kopf).
-   static final long SCOPE_AT = 1700L;
-   static final long SHOT = 3300L;
-   static final long SHOT_GAP = 240L;
+   static final long SCOPE_AT = 1200L;
+   static final long SHOT = 2000L;
+   /** Schüsse nach und nach: Zeit zwischen zwei Treffern. */
+   static final long SHOT_GAP = 450L;
    private static final Identifier BOA_TEX = Identifier.fromNamespaceAndPath("skynet", "textures/item/head/titanoboa.png");
    /** Körperteile (ohne Kopf), je 2 Stücke à 2 Kreise. Teil u = 1..7, Kopf = 0. */
    private static final int BOA_UNITS = 7, BOA_SEG = 2, BOA_SUB = 2;
@@ -714,54 +715,58 @@ public final class FishGamble {
       }
    }
 
-   /** Wirbelsäule der Boa: s = Abstand vom Kopf (px), Welle läuft den Körper entlang. {x, y, Steigung}. */
-   private static float[] boaSpine(float s, float hx, float cy, float amp, float len, double ts) {
-      double k = Math.PI * 2.0 / (len * 0.95);
-      double env = 0.35 + 0.65 * Math.min(1.0, s / (len * 0.3));
-      double ph = k * s - ts * 4.2;
-      float y = (float)(cy + amp * env * Math.sin(ph));
-      float slope = (float)(amp * env * k * Math.cos(ph));
-      return new float[]{hx - s, y, slope};
+   /** Pseudo-Zufall je Welt-Objekt k und Ebene (stabil beim Scrollen). */
+   private static Random boaRnd(int layer, long k) {
+      return new Random(seed * 1_000_003L + layer * 7919L + k * 104_729L);
+   }
+
+   /** Weg der Boa in Welt-Koordinaten (fest): sie schlängelt dort, der Körper folgt genau dem Kopf. */
+   private static float boaPathY(double wx, float groundY, float amp, float lam) {
+      return (float)(groundY + amp * Math.sin(wx * Math.PI * 2.0 / lam) + amp * 0.35 * Math.sin(wx * Math.PI * 2.0 / (lam * 2.7) + 1.3));
    }
 
    private static void boaScene(GuiGraphicsExtractor g, Font f, int sw, int sh, long t, long rv) {
       double fin = Math.min(1.0, t / 250.0);
-      double fout = t > lastShot() + 200L ? Math.max(0.0, 1.0 - (t - lastShot() - 200L) / Math.max(1.0, rv - lastShot() - 250.0)) : 1.0;
+      double fout = t > lastShot() + 250L ? Math.max(0.0, 1.0 - (t - lastShot() - 250L) / Math.max(1.0, rv - lastShot() - 300.0)) : 1.0;
       double vis = Math.max(0.0, Math.min(fin, fout));
       if (vis <= 0.0) {
          return;
       }
       int A = (int)(255 * vis);
       double ts = t / 1000.0;
-      Random rnd = new Random(seed);
+      // Kamera folgt der Boa: die Welt scrollt nach links, die Boa kriecht nach rechts
+      double speed = sh * 0.42;
+      double scroll = ts * speed;
+      float groundY = sh * 0.60F;
 
-      // Hintergrund: Sumpf-Dschungel
-      g.fillGradient(0, 0, sw, sh, Theme.alpha(0xFF0C2A18, A), Theme.alpha(0xFF041208, A));
-      for (int i = 0; i < 9; i++) {
-         int vx = (int)(rnd.nextDouble() * sw);
-         int vw = 3 + rnd.nextInt(5);
-         int vh = (int)(sh * (0.2 + rnd.nextDouble() * 0.45));
-         g.fill(vx, 0, vx + vw, vh, Theme.alpha(0xFF0F3A1C, A));
-         for (int l = 12; l < vh; l += 14 + rnd.nextInt(10)) {
-            int side = rnd.nextBoolean() ? 1 : -1;
-            g.fill(vx + (side > 0 ? vw : -7), l, vx + (side > 0 ? vw + 7 : 0), l + 4, Theme.alpha(0xFF1E5A26, A));
+      // --- Ebene 0: Himmel/Dunst und Lichtstrahlen
+      g.fillGradient(0, 0, sw, sh, Theme.alpha(0xFF173F22, A), Theme.alpha(0xFF06160B, A));
+      for (int i = 0; i < 5; i++) {
+         int bx = (int)((i * sw / 4.0 - scroll * 0.08) % (sw + 120) + sw + 120) % (sw + 120) - 60;
+         for (int y = 0; y < groundY; y += 4) {
+            int x = bx + y / 3;
+            g.fill(x, y, x + 18, y + 4, Theme.alpha(0xFFE8F5A0, A / 14));
          }
       }
-      int water = (int)(sh * 0.70);
-      g.fillGradient(0, water, sw, sh, Theme.alpha(0xFF123C38, A), Theme.alpha(0xFF06201C, A));
-      for (int i = 0; i < 14; i++) {
-         double px = (rnd.nextDouble() * sw + ts * (12 + rnd.nextInt(18))) % (sw + 40) - 20;
-         int py = water + 6 + (int)(rnd.nextDouble() * (sh - water - 10));
-         int w = 14 + rnd.nextInt(26);
-         g.fill((int)px, py, (int)px + w, py + 1, Theme.alpha(0xFF3F8C80, A * 2 / 3));
+      // --- Ebene 1: ferne Bäume (langsam)
+      drawTrees(g, sw, sh, groundY, scroll * 0.35, 1, sh * 0.30, 0xFF0E2E17, 0xFF0B2613, 0.55F, A);
+      // --- Ebene 2: nahe Stämme mit Lianen (Ebene der Boa, laufen hinter ihr)
+      drawTrees(g, sw, sh, groundY, scroll, 2, sh * 0.55, 0xFF3A2A16, 0xFF1F5A20, 1.0F, A);
+      // Boden: Dschungelboden mit Gras
+      g.fillGradient(0, (int)groundY - (int)(sh * 0.06F), sw, sh, Theme.alpha(0xFF2B3A15, A), Theme.alpha(0xFF141C09, A));
+      for (int k = (int)Math.floor(scroll / 9.0); k < (scroll + sw) / 9.0 + 1; k++) {
+         Random r = boaRnd(3, k);
+         int x = (int)(k * 9 - scroll);
+         int top = (int)(groundY - sh * 0.06F) - 2 - r.nextInt(7);
+         g.fill(x, top, x + 2, (int)(groundY - sh * 0.06F) + 3, Theme.alpha(r.nextBoolean() ? 0xFF3E6B1C : 0xFF2F5716, A));
       }
 
       // Bildschirm wackelt kurz bei jedem Schuss
       float shx = 0.0F, shy = 0.0F;
       for (int j = 0; j <= 7; j++) {
          long ha = hitAt(j);
-         if (ha >= 0L && t >= ha && t < ha + 140L) {
-            float k = (float)(1.0 - (t - ha) / 140.0) * (j == 0 ? 6.0F : 3.0F);
+         if (ha >= 0L && t >= ha && t < ha + 160L) {
+            float k = (float)(1.0 - (t - ha) / 160.0) * (j == 0 ? 6.0F : 3.0F);
             shx = (float)Math.sin(t * 1.7) * k;
             shy = (float)Math.cos(t * 2.3) * k;
          }
@@ -769,25 +774,22 @@ public final class FishGamble {
       g.pose().pushMatrix();
       g.pose().translate(shx, shy);
 
-      float len = Math.min(sh * 1.05F, sw * 0.62F);
-      float headR = sh * 0.075F;
-      float bodyR = sh * 0.052F;
-      float amp = sh * 0.10F;
-      float cy = sh * 0.50F;
-      double enter = ease(Math.min(1.0, t / 1500.0));
-      float hx = (float)(-0.05 * sw + (sw / 2.0 + len / 2.0 + 0.05 * sw) * enter + ts * sh * 0.025);
+      // --- Boa
+      float len = Math.min(sh * 1.0F, sw * 0.55F);
+      float headR = sh * 0.07F;
+      float bodyR = sh * 0.05F;
+      float amp = sh * 0.085F;
+      float lam = len * 0.85F;
+      double enter = ease(Math.min(1.0, t / 1300.0));
+      float hx = (float)(-0.05 * sw + (sw * 0.66 + 0.05 * sw) * enter);
       int n = BOA_UNITS * BOA_SEG * BOA_SUB;
       float gap = (len - headR) / n;
-
-      // Kreise sammeln: {x, y, r, Teil}
       float[][] c = new float[n][];
       for (int i = 0; i < n; i++) {
-         float s = headR * 0.6F + (i + 0.5F) * gap;
-         float[] p = boaSpine(s, hx, cy, amp, len, ts);
+         float x = hx - headR * 0.6F - (i + 0.5F) * gap;
          float taper = 1.0F - 0.55F * i / (n - 1.0F);
-         c[i] = new float[]{p[0], p[1], bodyR * taper, 1 + i / (BOA_SEG * BOA_SUB)};
+         c[i] = new float[]{x, boaPathY(scroll + x, groundY, amp, lam) - bodyR * taper * 0.6F, bodyR * taper, 1 + i / (BOA_SEG * BOA_SUB)};
       }
-      // Pass 1: Umriss, Pass 2: Schuppenfarbe je Teil (abwechselnd hell/dunkel → Teile zählbar), Pass 3: Glanz + Muster
       for (int pass = 0; pass < 3; pass++) {
          for (int i = n - 1; i >= 0; i--) {
             int u = (int)c[i][3];
@@ -797,6 +799,7 @@ public final class FishGamble {
             }
             float x = c[i][0], y = c[i][1], r = c[i][2];
             if (pass == 0) {
+               boaDisc(g, x, y + r * 0.7F, r * 1.05F, Theme.alpha(0xFF000000, A / 4)); // Schatten am Boden
                boaDisc(g, x, y, r + 1.6F, Theme.alpha(0xFF10260A, A));
             } else if (pass == 1) {
                boolean first = i % (BOA_SEG * BOA_SUB) == 0;
@@ -811,53 +814,74 @@ public final class FishGamble {
             }
          }
       }
-
-      // Kopf: Gesicht der Titanoboa-Textur, folgt der Neigung der Wirbelsäule
+      // Kopf
       long hh = hitAt(0);
-      float[] hp = boaSpine(0.0F, hx, cy, amp, len, ts);
+      float hy = boaPathY(scroll + hx, groundY, amp, lam) - headR * 0.6F;
+      float slope = (boaPathY(scroll + hx + 2.0, groundY, amp, lam) - boaPathY(scroll + hx - 2.0, groundY, amp, lam)) / 4.0F;
       if (hh < 0L || t < hh) {
          float sz = headR * 2.0F;
          g.pose().pushMatrix();
-         g.pose().translate(hp[0], hp[1]);
-         g.pose().rotate((float)Math.atan(-hp[2]) * 0.6F);
-         // Zunge
+         g.pose().translate(hx, hy);
+         g.pose().rotate((float)Math.atan(slope) * 0.7F);
          if ((t / 650L) % 3L == 0L && t % 650L < 220L) {
-            int tl = (int)(headR * 0.9F);
-            g.fill((int)(headR * 0.9F), -1, (int)(headR * 0.9F) + tl, 1, Theme.alpha(0xFFD0202A, A));
-            g.fill((int)(headR * 0.9F) + tl, -4, (int)(headR * 0.9F) + tl + 3, -1, Theme.alpha(0xFFD0202A, A));
-            g.fill((int)(headR * 0.9F) + tl, 1, (int)(headR * 0.9F) + tl + 3, 4, Theme.alpha(0xFFD0202A, A));
+            int tx0 = (int)(headR * 0.95F), tl = (int)(headR * 0.9F);
+            g.fill(tx0, -1, tx0 + tl, 1, Theme.alpha(0xFFD0202A, A));
+            g.fill(tx0 + tl, -4, tx0 + tl + 3, -1, Theme.alpha(0xFFD0202A, A));
+            g.fill(tx0 + tl, 1, tx0 + tl + 3, 4, Theme.alpha(0xFFD0202A, A));
          }
          g.fill((int)(-sz / 2 - 2), (int)(-sz / 2 - 2), (int)(sz / 2 + 2), (int)(sz / 2 + 2), Theme.alpha(0xFF10260A, A));
          g.blit(RenderPipelines.GUI_TEXTURED, BOA_TEX, (int)(-sz / 2), (int)(-sz / 2), 8.0F, 8.0F, (int)sz, (int)sz, 8, 8, 64, 64, Theme.alpha(-1, A));
          g.pose().popMatrix();
       }
 
-      // Trümmer getroffener Teile
+      // --- Ebene 4: Farne/Blätter vorne (schneller als die Boa, verdecken nur den Boden)
+      for (int k = (int)Math.floor(scroll * 1.5 / 70.0) - 1; k < (scroll * 1.5 + sw) / 70.0 + 1; k++) {
+         Random r = boaRnd(4, k);
+         if (r.nextInt(3) != 0) {
+            continue;
+         }
+         int x = (int)(k * 70 - scroll * 1.5) + r.nextInt(30);
+         int base = sh + 4;
+         int h = (int)(sh * (0.12 + r.nextDouble() * 0.10));
+         int col = r.nextBoolean() ? 0xFF1C4A14 : 0xFF245A18;
+         for (int l = 0; l < 6; l++) {
+            double an = -Math.PI / 2 + (l - 2.5) * 0.32;
+            for (int s = 0; s < h; s += 3) {
+               int px = x + (int)(Math.cos(an) * s * 0.9);
+               int py = base + (int)(Math.sin(an) * s) + (int)(s * s * 0.004);
+               int w = Math.max(1, 5 - s * 4 / h);
+               g.fill(px - w, py, px + w, py + 3, Theme.alpha(col, A));
+            }
+         }
+      }
+
+      // Trümmer getroffener Teile (fallen mit der Welt nach links)
       for (int j = 0; j <= 7; j++) {
          long ha = hitAt(j);
-         if (ha < 0L || t < ha || t > ha + 900L) {
+         if (ha < 0L || t < ha || t > ha + 1000L) {
             continue;
          }
          double e = (t - ha) / 1000.0;
          float ox, oy, rr;
          if (j == 0) {
-            ox = hp[0];
-            oy = hp[1];
+            ox = hx;
+            oy = hy;
             rr = headR;
          } else {
             int mid = (j - 1) * BOA_SEG * BOA_SUB + BOA_SEG * BOA_SUB / 2;
-            ox = c[mid][0];
+            ox = c[mid][0]; // Kamera folgt der Boa → Bildschirm-Ort des Teils bleibt gleich
             oy = c[mid][1];
             rr = c[mid][2];
          }
+         ox -= (float)(e * speed); // liegt in der Welt, die weiterscrollt
          Random dr = new Random(seed * 31 + j);
          int pieces = j == 0 ? 26 : 14;
-         int fa = (int)(A * Math.max(0.0, 1.0 - (t - ha) / 900.0));
+         int fa = (int)(A * Math.max(0.0, 1.0 - (t - ha) / 1000.0));
          for (int k = 0; k < pieces; k++) {
-            double vx = (dr.nextDouble() - 0.5) * sh * 0.9;
+            double vx = (dr.nextDouble() - 0.5) * sh * 0.8;
             double vy = -(0.2 + dr.nextDouble() * 0.7) * sh * 0.6;
             float px = (float)(ox + vx * e);
-            float py = (float)(oy + vy * e + sh * 0.9 * e * e);
+            float py = (float)Math.min(groundY, oy + vy * e + sh * 1.1 * e * e);
             int s = 2 + dr.nextInt(j == 0 ? 5 : 4);
             int col = k % 5 == 0 ? 0xFFB01818 : (k % 2 == 0 ? 0xFF4F8C1F : 0xFF2A5410);
             g.fill((int)px - s, (int)py - s, (int)px + s, (int)py + s, Theme.alpha(col, fa));
@@ -867,38 +891,39 @@ public final class FishGamble {
          }
       }
 
-      // Fadenkreuz: taucht auf, fährt zum nächsten Ziel (Schwanz → Kopf), wird rot sobald es abdrückt
+      // Fadenkreuz: folgt dem nächsten Ziel (Schwanz → Kopf) und drückt nach und nach ab
       if (t >= SCOPE_AT) {
          int ca = (int)(A * Math.min(1.0, (t - SCOPE_AT) / 300.0));
          float tx = sw / 2.0F, ty = sh / 2.0F;
          float px = tx, py = ty;
          long from = SCOPE_AT;
+         boolean armed = false;
          for (int idx = 0; idx < shots(); idx++) {
             int j = 7 - idx;
             long ha = SHOT + idx * SHOT_GAP;
             float nx, ny;
             if (j == 0) {
-               nx = hp[0];
-               ny = hp[1];
+               nx = hx;
+               ny = hy;
             } else {
                int mid = (j - 1) * BOA_SEG * BOA_SUB + BOA_SEG * BOA_SUB / 2;
                nx = c[mid][0];
                ny = c[mid][1];
             }
             if (t < ha) {
-               double k = ease(Math.min(1.0, (t - from) / (double)Math.max(1L, (ha - from) * 7 / 10)));
+               double k = ease(Math.min(1.0, (t - from) / (double)Math.max(1L, (ha - from) * 6 / 10)));
                tx = (float)(px + (nx - px) * k);
                ty = (float)(py + (ny - py) * k);
+               armed = ha - t < 160L;
                break;
             }
             px = nx;
             py = ny;
             tx = nx;
             ty = ny;
-            from = ha + 40L;
+            from = ha + 60L;
          }
-         boolean lock = t > SHOT - 500L;
-         int cc = Theme.alpha(lock ? 0xFFFF3030 : 0xFFE8E8E8, ca);
+         int cc = Theme.alpha(armed ? 0xFFFF3030 : 0xFFE8E8E8, ca);
          int R = (int)(sh * 0.07F);
          for (int k = 0; k < 48; k++) {
             double an = k * Math.PI * 2.0 / 48.0;
@@ -914,15 +939,13 @@ public final class FishGamble {
       }
       g.pose().popMatrix();
 
-      // Schuss-Blitz
       for (int j = 0; j <= 7; j++) {
          long ha = hitAt(j);
          if (ha >= 0L && t >= ha && t < ha + 90L) {
-            g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)((j == 0 ? 170 : 70) * (1.0 - (t - ha) / 90.0) * vis)));
+            g.fill(0, 0, sw, sh, Theme.alpha(-1, (int)((j == 0 ? 170 : 60) * (1.0 - (t - ha) / 90.0) * vis)));
          }
       }
 
-      // Zähler oben: abgeschossene Teile
       int hits = 0;
       for (int j = 1; j <= 7; j++) {
          if (hitAt(j) >= 0L && t >= hitAt(j)) {
@@ -936,6 +959,47 @@ public final class FishGamble {
          g.pose().scale(1.5F, 1.5F);
          g.text(f, hs, -f.width(hs) / 2, 0, Theme.alpha(-1, A), true);
          g.pose().popMatrix();
+      }
+   }
+
+   /** Baumreihe einer Ebene: Stämme mit Rinde, Krone oben, Lianen (nur auf Ebene 2). */
+   private static void drawTrees(GuiGraphicsExtractor g, int sw, int sh, float groundY, double scroll, int layer, double spacing,
+                                 int trunk, int leaf, float scale, int A) {
+      int sp = (int)Math.max(20, spacing);
+      for (long k = (long)Math.floor(scroll / sp) - 1; k <= (long)((scroll + sw) / sp) + 1; k++) {
+         Random r = boaRnd(layer, k);
+         int x = (int)(k * sp - scroll) + r.nextInt(Math.max(1, sp / 2));
+         int w = (int)((10 + r.nextInt(10)) * scale * sh / 240.0);
+         int bottom = (int)(groundY - (layer == 1 ? sh * 0.04 : 0));
+         g.fill(x, 0, x + w, bottom, Theme.alpha(trunk, A));
+         if (layer == 2) {
+            // Rinde
+            for (int y = r.nextInt(12); y < bottom; y += 9 + r.nextInt(8)) {
+               int bx = x + 2 + r.nextInt(Math.max(1, w - 4));
+               g.fill(bx, y, bx + 1, y + 6, Theme.alpha(0xFF241A0C, A));
+            }
+            g.fill(x + w - Math.max(2, w / 4), 0, x + w, bottom, Theme.alpha(0xFF2A1E0F, A));
+            // Lianen
+            int vines = 1 + r.nextInt(3);
+            for (int v = 0; v < vines; v++) {
+               int vx = x + w + 6 + r.nextInt(sp / 2);
+               int vl = (int)(sh * (0.15 + r.nextDouble() * 0.3));
+               for (int y = 0; y < vl; y += 2) {
+                  int sx = vx + (int)(Math.sin(y * 0.08 + k) * 3);
+                  g.fill(sx, y, sx + 2, y + 2, Theme.alpha(leaf, A));
+                  if (y % 14 == 0) {
+                     g.fill(sx - 3, y, sx + 5, y + 3, Theme.alpha(0xFF2E7A2A, A));
+                  }
+               }
+            }
+         }
+         // Krone oben
+         for (int b = 0; b < 4; b++) {
+            int cx = x + w / 2 + (int)((r.nextDouble() - 0.5) * sp * 0.8);
+            int cy = (int)(r.nextDouble() * sh * 0.12);
+            int rr = (int)(sh * (0.06 + r.nextDouble() * 0.05) * scale);
+            boaDisc(g, cx, cy, rr, Theme.alpha(leaf, A));
+         }
       }
    }
 
