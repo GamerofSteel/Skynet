@@ -598,7 +598,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
          double t = now() / 260.0;
          float sh = 0.5F + 0.5F * (float)Math.sin(now() / 330.0);
          int c = 0xFF000000 | (int)(225.0F + 30.0F * sh) << 16 | (int)(225.0F + 30.0F * sh) << 8 | 0xFF;
-         float sc = size * 0.55F / 7.0F * (1.0F + 0.05F * (float)Math.sin(t));
+         float sc = size * 0.8F / 7.0F * (1.0F + 0.05F * (float)Math.sin(t));
          g.pose().pushMatrix();
          g.pose().translate(x + size / 2.0F, y + size / 2.0F);
          g.pose().rotate(0.09F * (float)Math.sin(t * 0.7));

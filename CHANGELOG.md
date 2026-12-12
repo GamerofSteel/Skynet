@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.105
+- Spin wheel (and all spin views): item icons now all appear the same size - transparent borders of web/local icon images are trimmed and every icon gets the same margin; the mystery "?" matches the item size
+- Titanoboa sniper scope: the snake now lies diagonally across the scope (head top left, tail bottom right) so you can count how many segments get shot
+
 ## 5.0.104
 - Slayer gambling (mystery spin on): on every spin the RNGesus/golden drops in the reel show as "?" (bait); if you actually hit an RNGesus/golden drop, the spin lands on the "?" and the item is revealed afterwards
 

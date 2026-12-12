@@ -728,6 +728,10 @@ public final class FishGamble {
       }
       double ts = Math.min(t - SCOPE_AT, lastShot() - SCOPE_AT) / 1000.0;
       double damp = t < SHOT - 900L ? 1.0 : Math.max(0.25, 1.0 - ease((t - (SHOT - 900.0)) / 800.0));
+      // Schräg im Visier: Kopf oben links, Schwanz unten rechts, Teile nebeneinander statt hintereinander –
+      // so sieht man, wie viele Teile abgeschossen werden. Der ganze Körper treibt leicht, jedes Teil wellt quer.
+      double[] base = snakePos(ts, damp * 0.35);
+      final double dx = 0.862, dy = -0.507, step = 0.5;
       for (int j = 7; j >= 0; j--) {
          long ha = hitAt(j);
          boolean shot = ha >= 0L && t >= ha;
@@ -735,14 +739,14 @@ public final class FishGamble {
          if (blast >= 1.0) {
             continue;
          }
-         double tj = ts - j * 0.085;
-         double[] p = snakePos(tj, damp);
-         double[] p2 = snakePos(tj + 0.02, damp);
-         float yaw = (float)Math.toDegrees(-Math.atan2(p2[0] - p[0], 0.012 + Math.abs(p2[1] - p[1]) * 0.2));
-         float x = (float)p[0];
-         float y = (float)p[1];
-         float z = -4.6F - j * 0.14F;
-         float sc = j == 0 ? 0.8F : 0.72F - j * 0.05F;
+         double u = j - 3.5;
+         double wave = Math.sin(ts * 4.0 - j * 0.9) * 0.22 * damp;
+         double wave2 = Math.sin(ts * 4.0 - j * 0.9 + 0.3) * 0.22 * damp;
+         float yaw = (float)Math.toDegrees(Math.atan2(wave2 - wave, 0.1)) * 0.6F;
+         float x = (float)(base[0] + u * step * dx - wave * dy);
+         float y = (float)(base[1] + u * step * dy + wave * dx);
+         float z = -4.6F - j * 0.05F;
+         float sc = j == 0 ? 0.8F : 0.66F - j * 0.025F;
          if (shot) {
             Random r = new Random(seed + j);
             x += (float)((r.nextDouble() - 0.5) * 5.0 * blast);
