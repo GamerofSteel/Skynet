@@ -11,7 +11,7 @@
 
 Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fishing and more in one jar.
 
-[![Download](https://img.shields.io/github/v/release/GamerofSteel/Skynet?style=for-the-badge&label=Download&color=5865F2&logo=github)](https://github.com/GamerofSteel/Skynet/releases/latest)
+[![Download](https://img.shields.io/github/v/release/GamerofSteel/Skynet?style=for-the-badge&label=Download&color=5865F2&logo=github&cacheSeconds=300)](https://github.com/GamerofSteel/Skynet/releases/latest)
 
 </div>
 
