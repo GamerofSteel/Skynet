@@ -1,5 +1,6 @@
 package net.skynet.fishing;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import net.skynet.common.mesh.McModel;
@@ -1956,12 +1957,17 @@ final class MobScene {
             double d = Math.hypot((cx - 0.3) / 5.2, (cz - 7.2) / 5.8);
             double n = rnd(x, z);
             if (d < 1.0) {
-               // Grund (schimmert durch), dann Wasser
+               // Grund: am Rand Sand, tiefer Erde – einheitlich, wird mit der Tiefe dunkler (kein Kies-Schachbrett)
                double deep = 1 - d;
-               m.color(Mesh.argb(255, Mesh.lerpRgb(0xC8B88A, 0x24301E, Math.min(1, 0.4 + deep * 1.6))));
-               m.flat(x, -0.25 - 1.1 * deep, z, b, b, d > 0.82 ? SAND : (n < 0.3 ? Tex.block("gravel") : DIRT), 0, 0, 16, 16, false);
-               m.color(Mesh.argb(170 + (int)(50 * deep), Mesh.lerpRgb(0x4C8CE8, 0x2E5FB8, deep)));
-               m.flat(x - 0.03, 0, z - 0.03, b + 0.06, b + 0.06, WATER, 0, f * 16, 16, f * 16 + 16, false);
+               m.color(Mesh.argb(255, Mesh.lerpRgb(0xC8B88A, 0x1E2A1A, Math.min(1, 0.3 + deep * 1.5))));
+               m.flat(x, -0.25 - 1.1 * deep, z, b, b, d > 0.8 ? SAND : DIRT, 0, 0, 16, 16, false).bias = 0.6F;
+               // Wasser: Kacheln exakt aneinander (Überlappung gab helle Gitterlinien), zur Ferne heller wie
+               // gespiegelter Himmel, in der Tiefe dunkler und dichter
+               double far = Math.min(1, Math.max(0, (cz - 1.5) / 11.0));
+               int rgb = Mesh.lerpRgb(Mesh.lerpRgb(0x3F86D8, 0x1F4E9A, deep), 0x9CC6F0, far * 0.42);
+               m.color(Mesh.argb(192 + (int)(40 * deep) + (int)(20 * far), rgb));
+               int ff = (f + (int)(n * 32)) % 32; // jede Kachel eigenes Animationsbild → kein sichtbares Raster
+               m.flat(x, 0, z, b, b, WATER, 0, ff * 16, 16, ff * 16 + 16, false);
             } else if (d < 1.13) {
                m.color(0xFFFFFFFF);
                m.flat(x, 0.08, z, b, b, SAND, 0, 0, 16, 16, false);
@@ -1981,18 +1987,54 @@ final class MobScene {
       }
       // Seerosen, Schilf, Blumen
       Tex lily = Tex.block("lily_pad"), cane = Tex.block("sugar_cane");
-      for (int k = 0; k < 9; k++) {
-         double a = rnd(k, 81) * 6.28, rr = 0.5 + rnd(k, 82) * 0.4;
+      // Seerosen: mit Mindestabstand (nicht mehr übereinander), sortiert immer über dem Wasser, wiegen leicht
+      List<double[]> pads = new ArrayList<>();
+      for (int k = 0; k < 40 && pads.size() < 8; k++) {
+         double a = rnd(k, 81) * 6.28, rr = 0.35 + rnd(k, 82) * 0.5;
          double x = 0.3 + Math.cos(a) * 5.2 * rr, z = 7.2 + Math.sin(a) * 5.8 * rr;
-         if (Math.hypot(x - BX, z - BZ) < 1.6 || z < 2.5) {
+         if (Math.hypot(x - BX, z - BZ) < 1.8 || z < 3.0 || Math.abs(x) < 1.2 && z < 6.0) {
             continue;
          }
-         m.color(0xFF208030);
+         boolean free = true;
+         for (double[] p : pads) {
+            if (Math.hypot(p[0] - x, p[1] - z) < 1.35) {
+               free = false;
+               break;
+            }
+         }
+         if (free) {
+            pads.add(new double[]{x, z, a, 0.8 + rnd(k, 79) * 0.35, k});
+         }
+      }
+      for (double[] p : pads) {
+         int k = (int)p[4];
+         double sz = p[3];
+         m.color(0xFF000000 | Mesh.lerpRgb(0x208030, 0x3A8F2A, rnd(k, 78)));
          m.push();
-         m.translate(x, 0.02 + 0.01 * Math.sin(ts * 1.3 + k), z);
-         m.rotY(a);
-         m.flat(-0.5, 0, -0.5, 1, 1, lily, 0, 0, 16, 16, false);
+         m.translate(p[0], 0.025, p[1]);
+         m.rotY(p[2] + 0.08 * Math.sin(ts * 0.9 + k));
+         m.flat(-sz / 2, 0, -sz / 2, sz, sz, lily, 0, 0, 16, 16, false).bias = -0.25F;
          m.pop();
+      }
+      // Lichtglitzern auf dem Wasser und gelegentliche Ringe (Insekten/Fische)
+      for (int k = 0; k < 14; k++) {
+         double gx = 0.3 + (rnd(k, 70) - 0.5) * 8.0, gz = 4.0 + rnd(k, 71) * 8.5;
+         if (Math.hypot((gx - 0.3) / 5.2, (gz - 7.2) / 5.8) > 0.9) {
+            continue;
+         }
+         double tw = Math.sin(ts * (2.0 + rnd(k, 72) * 2.5) + k * 1.7);
+         if (tw > 0.55) {
+            m.color(Mesh.argb((int)(200 * (tw - 0.55) / 0.45), 0xFFFFFF));
+            m.sprite(gx + 0.15 * Math.sin(ts * 0.4 + k), 0.04, gz, 0.16, 0, BoaScene.GLOW, 0, 0, 8, 8).bias = -0.3F;
+         }
+      }
+      for (int k = 0; k < 2; k++) {
+         double ph = (ts / 2.2 + k * 0.5) % 1.0;
+         long cyc = (long)Math.floor(ts / 2.2 + k * 0.5);
+         double rx = 0.3 + (rnd((int)cyc, 60 + k) - 0.5) * 6.0, rz = 5.0 + rnd((int)cyc, 62 + k) * 6.0;
+         if (Math.hypot(rx - BX, rz - BZ) > 1.8) {
+            ripple(m, rx, rz, 0.2 + ph * 0.9, (int)(150 * (1 - ph)));
+         }
       }
       for (int k = 0; k < 26; k++) {
          double a = k / 26.0 * 6.28 + rnd(k, 83) * 0.2;
@@ -2235,7 +2277,7 @@ final class MobScene {
       for (int i = 0; i < n; i++) {
          double a = i * 6.2832 / n;
          m.color(Mesh.argb(alpha, 0xFFFFFF));
-         m.sprite(x + Math.cos(a) * rr, 0.03, z + Math.sin(a) * rr * 0.9, 0.12, a, BoaScene.SPLASH[i % 4], 0, 0, 8, 8);
+         m.sprite(x + Math.cos(a) * rr, 0.03, z + Math.sin(a) * rr * 0.9, 0.12, a, BoaScene.SPLASH[i % 4], 0, 0, 8, 8).bias = -0.3F; // immer über dem Wasser
       }
       m.color(0xFFFFFFFF);
    }

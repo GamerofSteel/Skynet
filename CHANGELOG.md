@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.120
+- Great White Shark pond: water rebuilt - tiles no longer overlap (no more bright grid lines), each tile runs its own animation frame (no visible tile pattern), depth-based colour and opacity with a sky-reflection tint towards the back, uniform sand/mud bed instead of a gravel checkerboard
+- Pond: lily pads keep a minimum distance (no more stacked pads), always render above the water, vary in size and sway gently; sun glints sparkle on the water and ripple rings appear now and then; splash/ripple rings always render above the water
+
 ## 5.0.119
 - Great White Shark: new scene at a small Fishing Festival pond (dock, sand bank, lily pads, reeds, oaks, festival flags). You fish from the dock; a shark fin circles your bobber and lunges at it three times. A bite yanks the bobber under; if it does not bite, the fin turns away and dives and the drop is lost. Three bites: the shark bursts out of the pond and jumps right into your face ("CHOMP!") with its own sounds
 - The finale text is no longer "JACKPOT" for every creature: shark = "CHOMP!", the others show their name
