@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.131
+- New logo: redone mod icon (block island with tree, ore and coin, gold frame, SkyNet wordmark) for the mod menu and Discord
+
 ## 5.0.130
 - Hypixel rules: SkyNet no longer sends any command on its own when joining. Auto-join to SkyBlock (auto-connect + `/skyblock`) is removed; the loading animation now only plays when you join Hypixel yourself (setting: "Loading animation when joining Hypixel")
 - Party detection without the hidden `/pl`: reads party messages, the tab list ("Party (n)") and remembers your party over a rejoin or game restart (up to 6 min, like Hypixel's offline kick). Player chat can no longer fake party state
