@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.128
+- Music: removed the dark sidebar panel, its divider line and the extra gradient edge, so the menu background matches every other module menu.
+
 ## 5.0.127
 - Titanoboa: the drop finale (title with the item name, totem, fireworks) never played because its sound cue number collided with the Titanoboa hit sounds. It now has its own cue.
 - Music now uses the same SkyNet header as every other module menu (logo, big title, tagline, now playing, module tabs); the player sits below it.

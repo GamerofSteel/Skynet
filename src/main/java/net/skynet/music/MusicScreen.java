@@ -320,7 +320,6 @@ public class MusicScreen extends Screen {
       g.pose().pushMatrix();
       g.pose().scale(1.0F / this.f, 1.0F / this.f);
       int acc = this.lib().color();
-      g.fillGradient(150, 0, this.W, 130, Theme.alpha(acc, 24), Theme.alpha(acc, 0));
       long now = System.currentTimeMillis();
       Random r = new Random(5L);
 
@@ -334,9 +333,7 @@ public class MusicScreen extends Screen {
          g.fill((int)xx, (int)yy, (int)xx + 1, (int)yy + 2, Theme.alpha(i % 3 == 0 ? -18905 : acc, a));
       }
 
-      // Seitenleiste erst unter dem gemeinsamen SkyNet-Kopf
-      g.fill(0, net.skynet.common.Chrome.TOP, 150, this.H, -16118506);
-      g.fill(150, net.skynet.common.Chrome.TOP, 151, this.H, -14735552);
+      // keine eigene Seitenleisten-Fläche mehr: gleicher Hintergrund wie in den anderen Modul-Menüs
       g.pose().popMatrix();
    }
 
