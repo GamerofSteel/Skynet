@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.121
+- Great White Shark pond: water now looks like vanilla Minecraft water - default biome tint, one shared animation frame, even opacity over an opaque deep base (no more tile grid or seams)
+- Pond shore rebuilt from real blocks: sand and grass at one height, visible sand/dirt block sides along the pond edge instead of the stepped, dark-edged sand ring
+
 ## 5.0.120
 - Great White Shark pond: water rebuilt - tiles no longer overlap (no more bright grid lines), each tile runs its own animation frame (no visible tile pattern), depth-based colour and opacity with a sky-reflection tint towards the back, uniform sand/mud bed instead of a gravel checkerboard
 - Pond: lily pads keep a minimum distance (no more stacked pads), always render above the water, vary in size and sway gently; sun glints sparkle on the water and ripple rings appear now and then; splash/ripple rings always render above the water

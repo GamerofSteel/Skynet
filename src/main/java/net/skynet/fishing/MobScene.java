@@ -1957,26 +1957,31 @@ final class MobScene {
             double d = Math.hypot((cx - 0.3) / 5.2, (cz - 7.2) / 5.8);
             double n = rnd(x, z);
             if (d < 1.0) {
-               // Grund: am Rand Sand, tiefer Erde – einheitlich, wird mit der Tiefe dunkler (kein Kies-Schachbrett)
-               double deep = 1 - d;
-               m.color(Mesh.argb(255, Mesh.lerpRgb(0xC8B88A, 0x1E2A1A, Math.min(1, 0.3 + deep * 1.5))));
-               m.flat(x, -0.25 - 1.1 * deep, z, b, b, d > 0.8 ? SAND : DIRT, 0, 0, 16, 16, false).bias = 0.6F;
-               // Wasser: Kacheln exakt aneinander (Überlappung gab helle Gitterlinien), zur Ferne heller wie
-               // gespiegelter Himmel, in der Tiefe dunkler und dichter
-               double far = Math.min(1, Math.max(0, (cz - 1.5) / 11.0));
-               int rgb = Mesh.lerpRgb(Mesh.lerpRgb(0x3F86D8, 0x1F4E9A, deep), 0x9CC6F0, far * 0.42);
-               m.color(Mesh.argb(192 + (int)(40 * deep) + (int)(20 * far), rgb));
-               int ff = (f + (int)(n * 32)) % 32; // jede Kachel eigenes Animationsbild → kein sichtbares Raster
-               m.flat(x, 0, z, b, b, WATER, 0, ff * 16, 16, ff * 16 + 16, false);
-            } else if (d < 1.13) {
-               m.color(0xFFFFFFFF);
-               m.flat(x, 0.08, z, b, b, SAND, 0, 0, 16, 16, false);
+               // Wasser wie in Minecraft: deckender Grund (überlappt → keine Lücken), darüber die Vanilla-Wassertextur
+               // mit Standard-Biom-Farbe, alle Kacheln dasselbe Animationsbild und dieselbe Deckkraft
+               m.color(0xFF000000 | Mesh.lerpRgb(0x2A55A8, 0x1C3C80, Math.min(1, (1 - d) * 1.4)));
+               m.flat(x - 0.02, -0.02, z - 0.02, b + 0.04, b + 0.04, Tex.WHITE, 0, 0, 16, 16, false).bias = 0.5F;
+               m.color(Mesh.argb(200, 0x3F76E4));
+               m.flat(x, 0, z, b, b, WATER, 0, f * 16, 16, f * 16 + 16, false);
             } else {
-               m.color(0xFF000000 | Mesh.lerpRgb(0x79C05A, 0x6AB04C, n));
-               m.flat(x, 0.15, z, b, b, GRASS_TOP, 0, 0, 16, 16, false);
+               // Land als echte Blöcke (Oberkante 0.15): am Wasser Sand, sonst Gras; am Teichrand sieht man die
+               // Blockseiten wie beim Blick auf einen MC-Teich
+               boolean sand = d < 1.13;
+               boolean edge = d < 1.35;
+               if (edge) {
+                  column(m, x, -1.0, z, b, 1.15, b, sand ? SAND : DIRT, sand ? SAND : DIRT, 0xFFFFFFFF);
+               }
+               if (sand) {
+                  if (!edge) {
+                     m.color(0xFFFFFFFF);
+                     m.flat(x, 0.15, z, b, b, SAND, 0, 0, 16, 16, false);
+                  }
+               } else {
+                  m.color(0xFF000000 | Mesh.lerpRgb(0x79C05A, 0x6AB04C, n));
+                  m.flat(x, edge ? 0.152 : 0.15, z, b, b, GRASS_TOP, 0, 0, 16, 16, false);
+               }
             }
-         }
-         z += b;
+         }         z += b;
       }
       // Steg vom Ufer zur Kamera
       for (int i = 0; i < 4; i++) {
