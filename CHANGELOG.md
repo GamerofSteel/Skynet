@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.129
+- Fishing gamble: the stars now show how rare the drop is for that sea creature. All 3 light up only for its rarest drop (or most valuable, per setting), the second rarest gets 2, other known drops 1.
+
 ## 5.0.128
 - Music: removed the dark sidebar panel, its divider line and the extra gradient edge, so the menu background matches every other module menu.
 

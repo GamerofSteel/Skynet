@@ -294,14 +294,39 @@ public final class FishGamble {
       return null;
    }
 
-   /** 3 = Jackpot (Haupt-Drop), sonst 0–2 nach Drop-Tier. Kreaturen ohne bekannten Haupt-Drop: RNGesus/Insane = Jackpot. */
+   /** Drops je Kreatur nach Seltenheit: Gruppe 0 = seltenster (3 Sterne), Gruppe 1 = zweitseltenster (2), andere bekannte = 1. */
+   static final Map<String, String[][]> RANK = Map.ofEntries(
+      Map.entry("Sea Witch", new String[][]{{"fairy's"}}),
+      Map.entry("Carrot King", new String[][]{{"lucky clover core"}, {"rabbit's foot", "rabbit foot"}}),
+      Map.entry("Thunder", new String[][]{{"flash"}, {"thunder shard"}}),
+      Map.entry("Grim Reaper", new String[][]{{"deep sea orb"}, {"reaper scythe"}}),
+      Map.entry("Phantom Fisher", new String[][]{{"phantom rod"}, {"soul fragment"}}),
+      Map.entry("Great White Shark", new String[][]{{"megalodon"}, {"great white shark tooth"}}),
+      Map.entry("Sea Emperor", new String[][]{{"flying fish"}, {"emperor's skull"}}),
+      Map.entry("Ragnarok", new String[][]{{"burnt text"}, {"ragnarock"}})
+   );
+
+   /** Leuchtende Sterne = Seltenheit des Drops bei dieser Kreatur: 3 nur beim seltensten (bzw. per Einstellung wertvollsten) Drop. */
    static int levelOf(SeaCreature c, String drop, String t) {
       int byTier = Math.max(0, Math.min(3, FishSpin.rankOf(t) - 1));
+      String d = drop.toLowerCase(Locale.ROOT);
       String main = mainDrop(c, FishingConfig.D != null && FishingConfig.D.jackpotValue);
-      if (main == null) {
-         return byTier;
+      if (main != null && d.contains(main)) {
+         return 3;
       }
-      return drop.toLowerCase(Locale.ROOT).contains(main) ? 3 : Math.min(2, byTier);
+      int cap = main != null ? 2 : 3; // Haupt-Drop gesetzt, dieser ist es nicht → höchstens 2
+      String[][] r = c == null ? null : RANK.get(c.name());
+      if (r != null) {
+         for (int i = 0; i < r.length; i++) {
+            for (String s : r[i]) {
+               if (d.contains(s)) {
+                  return Math.min(cap, 3 - i);
+               }
+            }
+         }
+         return 1;
+      }
+      return Math.min(main != null ? 2 : 3, byTier);
    }
 
    static ItemStack custom(String model) {
