@@ -121,7 +121,24 @@ public class StatsPage extends Page {
 
    public static List<Sec> build() {
       List<Sec> out = new ArrayList<>();
-      sec(out, "slayer", "S", -42920, "Slayer", StatsPage::slayer);
+      // Hypixel-Profil (über die vorhandene Profil-Ladung, höchstens alle 60 s neu)
+      net.skynet.Profiles.loadMine(false);
+      net.skynet.Profiles.Prof p = net.skynet.Profiles.mine;
+      if (p == null) {
+         List<Row> wait = new ArrayList<>();
+         String st = net.skynet.Profiles.mineStatus;
+         wait.add(new Row(st == null || st.isEmpty() ? Fmt.tr("Profil wird geladen …", "Loading profile …") : Fmt.stripColor(st), "", MUTED));
+         out.add(new Sec("profile", "P", -18905, Fmt.tr("Hypixel-Profil", "Hypixel profile"), wait));
+      } else {
+         net.skynet.ProfileStats ps = net.skynet.ProfileStats.of(p);
+         sec(out, "profile", "P", -18905, Fmt.tr("Hypixel-Profil", "Hypixel profile"), r -> profile(r, p, ps));
+         sec(out, "skills", "S", -11141291, "Skills", r -> skills(r, p));
+         sec(out, "catacombs", "C", -4944641, "Catacombs", r -> catacombs(r, p, ps));
+         sec(out, "slayerxp", "X", -1750963, Fmt.tr("Slayer-Level", "Slayer levels"), r -> slayerLv(r, p, ps));
+         sec(out, "hotm", "H", -11141121, "Heart of the Mountain", r -> hotm(r, ps));
+         sec(out, "misc", "J", -11410, Fmt.tr("Contests & Crimson Isle", "Contests & Crimson Isle"), r -> misc(r, ps));
+         sec(out, "essence", "E", -6595329, Fmt.tr("Essenz", "Essence"), r -> essence(r, ps));
+      }      sec(out, "slayer", "S", -42920, "Slayer", StatsPage::slayer);
       sec(out, "slayer", "Z", -6595329, "Zealots", StatsPage::zealots);
       sec(out, "dungeons", "D", -9204225, "Dungeons", StatsPage::dungeons);
       sec(out, "diana", "B", GOLD, "Diana", StatsPage::diana);
@@ -188,6 +205,143 @@ public class StatsPage extends Page {
          .sorted(Comparator.comparingLong((net.skynet.common.DropLog.Entry e) -> e.count).reversed())
          .limit(3)
          .forEach(e -> rows.add(row("  " + e.name, Fmt.num(e.count) + "x")));
+   }
+
+   // ---------------------------------------------------------------- Hypixel-Profil
+
+   private static void profile(List<Row> rows, net.skynet.Profiles.Prof p, net.skynet.ProfileStats s) {
+      rows.add(new Row("SkyBlock-Level", String.format(java.util.Locale.ROOT, "%.2f", p.sbLevel()), GOLD));
+      rows.add(row("Fairy Souls", Fmt.num(p.fairy())));
+      rows.add(money("Purse", p.purse()));
+      if (p.bank() > 0) {
+         rows.add(money("Bank", p.bank()));
+      }
+      if (p.magicalPower() > 0) {
+         rows.add(row("Magical Power", Fmt.num(p.magicalPower())));
+      }
+      rows.add(row(Fmt.tr("Skill-Ø", "Skill avg"), String.format(java.util.Locale.ROOT, "%.2f", p.skillAvg())));
+      rows.add(row(Fmt.tr("Minions (Typen)", "Minions (unique)"), Fmt.num(s.minions)));
+      rows.add(row(Fmt.tr("Collections", "Collections"), Fmt.num(s.collections)));
+      rows.add(row("Kills", Fmt.num(s.kills)));
+      rows.add(row(Fmt.tr("Tode", "Deaths"), Fmt.num(s.deaths)));
+      if (s.highestCrit > 0) {
+         rows.add(row(Fmt.tr("Höchster Crit", "Highest crit"), Fmt.coins(s.highestCrit)));
+      }
+      if (!s.pets.isEmpty()) {
+         rows.add(row("Pets", Fmt.num(s.pets.size())));
+      }
+      if (s.firstJoin > 0L) {
+         rows.add(row(Fmt.tr("Profil seit", "Profile since"), new java.text.SimpleDateFormat("dd.MM.yyyy").format(new java.util.Date(s.firstJoin))));
+      }
+   }
+
+   private static void skills(List<Row> rows, net.skynet.Profiles.Prof p) {
+      if (p.skills() == null) {
+         return;
+      }
+      for (net.skynet.Profiles.SkillLv k : p.skills()) {
+         String lv = k.level() + (k.level() >= k.max() ? " MAX" : String.format(java.util.Locale.ROOT, " · %.0f%%", k.progress() * 100.0));
+         rows.add(new Row(k.name(), lv, k.level() >= k.max() ? GOLD : TEXT));
+      }
+   }
+
+   private static void catacombs(List<Row> rows, net.skynet.Profiles.Prof p, net.skynet.ProfileStats s) {
+      if (s.cataXp <= 0) {
+         return;
+      }
+      rows.add(new Row("Catacombs-Level", String.format(java.util.Locale.ROOT, "%.2f", net.skynet.ProfileStats.cataLevel(s.cataXp)), GOLD));
+      rows.add(row("Secrets", Fmt.num(s.secrets)));
+      double runs = 0;
+      for (int f = 0; f < 8; f++) {
+         runs += s.floorComp[f] + s.masterComp[f];
+      }
+      if (runs > 0) {
+         rows.add(row(Fmt.tr("Runs gesamt", "Runs total"), Fmt.num(runs)));
+         rows.add(row(Fmt.tr("Secrets pro Run", "Secrets per run"), String.format(java.util.Locale.ROOT, "%.1f", s.secrets / runs)));
+      }
+      if (!s.selectedClass.isEmpty()) {
+         rows.add(row(Fmt.tr("Klasse", "Class"), s.selectedClass.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.selectedClass.substring(1)));
+      }
+      for (Map.Entry<String, Double> e : s.classLv.entrySet()) {
+         if (e.getValue() > 0) {
+            String c = e.getKey().substring(0, 1).toUpperCase(java.util.Locale.ROOT) + e.getKey().substring(1);
+            rows.add(row("  " + c, String.format(java.util.Locale.ROOT, "%.1f", net.skynet.ProfileStats.cataLevel(e.getValue()))));
+         }
+      }
+      for (int f = 0; f < 8; f++) {
+         if (s.floorComp[f] > 0) {
+            rows.add(row("  " + (f == 0 ? "Entrance" : "Floor " + f), Fmt.num(s.floorComp[f])));
+         }
+      }
+      for (int f = 1; f < 8; f++) {
+         if (s.masterComp[f] > 0) {
+            rows.add(row("  Master " + f, Fmt.num(s.masterComp[f])));
+         }
+      }
+   }
+
+   private static void slayerLv(List<Row> rows, net.skynet.Profiles.Prof p, net.skynet.ProfileStats s) {
+      if (p.slayers() == null) {
+         return;
+      }
+      int i = 0;
+      for (net.skynet.Profiles.Slayer sl : p.slayers()) {
+         if (sl.xp() <= 0) {
+            i++;
+            continue;
+         }
+         long kills = 0;
+         if (i < s.slayerKills.size()) {
+            for (double k : s.slayerKills.get(i)) {
+               kills += (long)k;
+            }
+         }
+         rows.add(row(sl.name() + " · LVL " + sl.level(), Fmt.coins(sl.xp()) + " XP"));
+         if (kills > 0) {
+            rows.add(row("  " + Fmt.tr("Bosse", "Bosses"), Fmt.num(kills)));
+         }
+         i++;
+      }
+   }
+
+   private static void hotm(List<Row> rows, net.skynet.ProfileStats s) {
+      if (s.hotmXp <= 0) {
+         return;
+      }
+      rows.add(new Row("HOTM-Level", String.valueOf(s.hotmLv), GOLD));
+      rows.add(row("Token of the Mountain", Fmt.num(s.tokens)));
+      String[] pw = {"Mithril", "Gemstone", "Glacite"};
+      for (int i = 0; i < 3; i++) {
+         if (s.powder[i] > 0 || s.powderSpent[i] > 0) {
+            rows.add(row(pw[i] + " Powder", Fmt.coins(s.powder[i]) + " (+" + Fmt.coins(s.powderSpent[i]) + Fmt.tr(" ausgegeben)", " spent)")));
+         }
+      }
+   }
+
+   private static void misc(List<Row> rows, net.skynet.ProfileStats s) {
+      if (s.medalGold + s.medalSilver + s.medalBronze > 0) {
+         rows.add(new Row(Fmt.tr("Gold-Medaillen", "Gold medals"), Fmt.num(s.medalGold), GOLD));
+         rows.add(row(Fmt.tr("Silber-Medaillen", "Silver medals"), Fmt.num(s.medalSilver)));
+         rows.add(row(Fmt.tr("Bronze-Medaillen", "Bronze medals"), Fmt.num(s.medalBronze)));
+      }
+      if (!s.faction.isEmpty()) {
+         rows.add(row(Fmt.tr("Fraktion", "Faction"), s.faction.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.faction.substring(1)));
+      }
+      if (s.mageRep > 0) {
+         rows.add(row(Fmt.tr("Mage-Ruf", "Mage reputation"), Fmt.num(s.mageRep)));
+      }
+      if (s.barbRep > 0) {
+         rows.add(row(Fmt.tr("Barbaren-Ruf", "Barbarian reputation"), Fmt.num(s.barbRep)));
+      }
+   }
+
+   private static void essence(List<Row> rows, net.skynet.ProfileStats s) {
+      for (Map.Entry<String, Double> e : s.essence.entrySet()) {
+         if (e.getValue() > 0) {
+            String n = e.getKey().substring(0, 1) + e.getKey().substring(1).toLowerCase(java.util.Locale.ROOT);
+            rows.add(row(n, Fmt.num(e.getValue())));
+         }
+      }
    }
 
    private static void slayer(List<Row> rows) {

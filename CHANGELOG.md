@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.125
+- New **Experiments** menu in the module look: SkyNet now records every Superpairs run (tier, revealed rewards, pairs found) and shows each reward with your own rate - found in x% of runs, seen in y% - filterable by tier; plus run overview, last run and the solver switches. Rates come only from your own runs
+- Stats: search box (matches section titles, stat names and values) and your Hypixel profile stats - SkyBlock level, Fairy Souls, purse/bank, Magical Power, skills, Catacombs level, secrets and secrets/run, class levels, floor and master completions, slayer levels and boss kills, HOTM and powder, Jacob's medals, Crimson Isle reputation, essence
+- Module bar now also in the Music menu, so you can switch from Music to any other module
+
 ## 5.0.124
 - Fishing drops: the reveal finale (title with the item name and creature/tier, totem sound and particles, fireworks) was skipped for every creature with a full-screen 3D scene since 5.0.115 - it now plays for all fishing drops again
 

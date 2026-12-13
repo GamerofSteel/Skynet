@@ -38,7 +38,7 @@ public class ExperimentsClient implements ClientModInitializer {
       ClientTickEvents.END_CLIENT_TICK.register(mc -> Safe.run("experiments tick", () -> {
          if (pending) {
             pending = false;
-            mc.gui.setScreen(SkyNetSettings.create("experiments"));
+            mc.gui.setScreen(new ExperimentsScreen());
          }
          Experiments.tick(mc);
       }));

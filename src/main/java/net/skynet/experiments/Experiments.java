@@ -36,6 +36,11 @@ public final class Experiments {
    // Superpairs: Slot → aufgedecktes Item
    private static final Map<Integer, ItemStack> SEEN = new HashMap<>();
    private static final Map<Integer, String> SEEN_NAME = new HashMap<>();
+   // Superpairs-Statistik des laufenden Runs: Stufe, gewonnene (gleichzeitig offene Paare) und gesehene Belohnungen
+   private static String pairsTier = "";
+   private static final java.util.LinkedHashSet<String> RUN_WON = new java.util.LinkedHashSet<>();
+   private static final java.util.LinkedHashSet<String> RUN_SEEN = new java.util.LinkedHashSet<>();
+   private static final Map<String, String> RUN_IDS = new HashMap<>();
 
    private Experiments() {
    }
@@ -75,6 +80,7 @@ public final class Experiments {
    public static void tick(Minecraft mc) {
       if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> s)) {
          if (kind != Kind.NONE) {
+            finishRun();
             kind = Kind.NONE;
             screen = null;
             reset();
@@ -83,6 +89,12 @@ public final class Experiments {
       }
       Kind k = kindOf(Theme.strip(s.getTitle().getString()));
       if (k != kind || s != screen) {
+         finishRun();
+         if (k == Kind.PAIRS) {
+            String ti = Theme.strip(s.getTitle().getString());
+            int a = ti.indexOf('('), b = ti.lastIndexOf(')');
+            pairsTier = a >= 0 && b > a ? ti.substring(a + 1, b).trim() : "?";
+         }
          kind = k;
          screen = s;
          reset();
@@ -162,6 +174,7 @@ public final class Experiments {
    }
 
    private static void pairs(AbstractContainerScreen<?> s) {
+      track(s);
       if (!ExpConfig.D.superpairs) {
          return;
       }
@@ -175,6 +188,51 @@ public final class Experiments {
             }
          }
       }
+   }
+
+   /** Power-ups (Klicks, Instant Find) sind keine Belohnungen. */
+   static boolean powerUp(String n) {
+      String l = n.toLowerCase(java.util.Locale.ROOT);
+      return l.contains("click") || l.contains("instant find");
+   }
+
+   /** Merkt gesehene Belohnungen und Paare, die gleichzeitig offen sind (= gefunden). Läuft auch ohne Solver. */
+   private static void track(AbstractContainerScreen<?> s) {
+      Map<String, Integer> open = new HashMap<>();
+      for (int i = 0; i < 45; i++) {
+         ItemStack st = s.getMenu().slots.get(i).getItem();
+         if (st.isEmpty() || pane(st)) {
+            continue;
+         }
+         String n = Theme.strip(st.getHoverName().getString()).trim();
+         if (n.isEmpty() || powerUp(n)) {
+            continue;
+         }
+         RUN_SEEN.add(n);
+         RUN_IDS.putIfAbsent(n, id(st));
+         open.merge(n, 1, Integer::sum);
+      }
+      for (Map.Entry<String, Integer> e : open.entrySet()) {
+         if (e.getValue() >= 2) {
+            RUN_WON.add(e.getKey());
+         }
+      }
+   }
+
+   /** Run zu Ende (Menü zu oder neues Menü): speichern, wenn etwas aufgedeckt wurde. */
+   private static void finishRun() {
+      if (kind == Kind.PAIRS && !RUN_SEEN.isEmpty()) {
+         ExpConfig.Run r = new ExpConfig.Run();
+         r.tier = pairsTier;
+         r.at = System.currentTimeMillis();
+         r.won = new ArrayList<>(RUN_WON);
+         r.seen = new ArrayList<>(RUN_SEEN);
+         r.ids = new HashMap<>(RUN_IDS);
+         ExpConfig.addRun(r);
+      }
+      RUN_WON.clear();
+      RUN_SEEN.clear();
+      RUN_IDS.clear();
    }
 
    /** Klick in einem Experiment-Menü (Ultrasequencer zählt so mit). */

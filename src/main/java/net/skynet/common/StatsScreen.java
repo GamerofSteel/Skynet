@@ -26,6 +26,8 @@ public class StatsScreen extends Screen {
    private float f = 1.0F;
    private int W;
    private int H;
+   private net.minecraft.client.gui.components.EditBox search;
+   private static String query = "";
 
    public StatsScreen() {
       super(Component.literal("SkyNet Stats"));
@@ -36,6 +38,19 @@ public class StatsScreen extends Screen {
       this.f = UiScale.factor(this.minecraft, 450.0, 820, 440);
       this.W = (int)(this.width * this.f);
       this.H = (int)(this.height * this.f);
+      // Suchfeld (Koordinaten im skalierten Raum wie im Music-Menü)
+      this.search = new net.minecraft.client.gui.components.EditBox(this.font, 16 + 18, Chrome.TOP + 5, 240, 10, Component.literal("Search"));
+      this.search.setBordered(false);
+      this.search.setMaxLength(60);
+      this.search.setTextColor(-1446409);
+      this.search.setHint(Component.literal(Fmt.tr("Stats durchsuchen … (z. B. secrets, fairy, floor 7)", "Search stats … (e.g. secrets, fairy, floor 7)")).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+      this.search.setValue(query);
+      this.search.setResponder(q -> {
+         query = q;
+         this.scroll = 0.0;
+      });
+      this.addRenderableWidget(this.search);
+      this.setInitialFocus(this.search);
    }
 
    @Override
@@ -72,7 +87,18 @@ public class StatsScreen extends Screen {
          mx, my, this.adder());
       Chrome.footer(g, this.font, this.W, this.H, AC, mx, my, this.adder(), null, null, this::onClose);
 
-      int top = Chrome.TOP;
+      // Suchfeld-Rahmen
+      Theme.box(g, 16, Chrome.TOP, 262, 18, -16052454, this.search.isFocused() ? Theme.alpha(AC, 170) : -13945515);
+      g.text(this.font, "⌕", 22, Chrome.TOP + 5, -10656384, false);
+      List<StatsPage.Sec> shown = filter(this.secs, query);
+      if (!query.isBlank()) {
+         int hitsN = 0;
+         for (StatsPage.Sec s : shown) {
+            hitsN += s.rows().size();
+         }
+         g.text(this.font, Fmt.tr(hitsN + " Treffer", hitsN + " matches"), 290, Chrome.TOP + 5, -10656384, false);
+      }
+      int top = Chrome.TOP + 26;
       int viewH = this.H - 40 - top;
       int left = 16, gap = 12;
       int cols = this.W >= 900 ? 3 : 2;
@@ -80,7 +106,7 @@ public class StatsScreen extends Screen {
       int[] colY = new int[cols];
       this.scroll = Math.max(0.0, Math.min(this.scroll, this.maxScroll));
       g.enableScissor(0, top - 2, this.W, top + viewH);
-      for (StatsPage.Sec s : this.secs) {
+      for (StatsPage.Sec s : shown) {
          int c = 0;
          for (int i = 1; i < cols; i++) {
             if (colY[i] < colY[c]) {
@@ -103,6 +129,10 @@ public class StatsScreen extends Screen {
       }
       this.maxScroll = Math.max(0, used - viewH);
       Chrome.scrollbar(g, this.W - 8, top, viewH, this.scroll, used, AC);
+      if (shown.isEmpty()) {
+         g.text(this.font, Fmt.tr("Nichts gefunden", "Nothing found"), 16, top + 4, -10656384, false);
+      }
+      super.extractRenderState(g, mx, my, pt);
       g.pose().popMatrix();
    }
 
@@ -134,9 +164,10 @@ public class StatsScreen extends Screen {
    }
 
    @Override
-   public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
-      double mx = e.x() * this.f;
-      double my = e.y() * this.f;
+   public boolean mouseClicked(MouseButtonEvent re, boolean doubled) {
+      MouseButtonEvent e = new MouseButtonEvent(re.x() * this.f, re.y() * this.f, re.buttonInfo());
+      double mx = e.x();
+      double my = e.y();
       for (int i = this.hits.size() - 1; i >= 0; i--) {
          Hit h = this.hits.get(i);
          if (mx >= h.x() && mx < h.x() + h.w() && my >= h.y() && my < h.y() + h.h()) {
@@ -145,6 +176,41 @@ public class StatsScreen extends Screen {
          }
       }
       return super.mouseClicked(e, doubled);
+   }
+
+   /** Suche: passt der Bereichstitel, bleibt der ganze Bereich; sonst nur passende Zeilen (Name oder Wert). */
+   static List<StatsPage.Sec> filter(List<StatsPage.Sec> secs, String q) {
+      if (q == null || q.isBlank()) {
+         return secs;
+      }
+      String[] words = q.toLowerCase(java.util.Locale.ROOT).trim().split("\\s+");
+      List<StatsPage.Sec> out = new ArrayList<>();
+      for (StatsPage.Sec s : secs) {
+         if (matches(s.title(), words)) {
+            out.add(s);
+            continue;
+         }
+         List<StatsPage.Row> rows = new ArrayList<>();
+         for (StatsPage.Row r : s.rows()) {
+            if (matches(r.label() + " " + r.value(), words)) {
+               rows.add(r);
+            }
+         }
+         if (!rows.isEmpty()) {
+            out.add(new StatsPage.Sec(s.id(), s.icon(), s.color(), s.title(), rows));
+         }
+      }
+      return out;
+   }
+
+   private static boolean matches(String text, String[] words) {
+      String l = Fmt.stripColor(text).toLowerCase(java.util.Locale.ROOT);
+      for (String w : words) {
+         if (!l.contains(w)) {
+            return false;
+         }
+      }
+      return true;
    }
 
    @Override
