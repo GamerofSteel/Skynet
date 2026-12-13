@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.127
+- Titanoboa: the drop finale (title with the item name, totem, fireworks) never played because its sound cue number collided with the Titanoboa hit sounds. It now has its own cue.
+- Music now uses the same SkyNet header as every other module menu (logo, big title, tagline, now playing, module tabs); the player sits below it.
 ## 5.0.126
 - Stats sorted by module: each module shows the Hypixel profile values first, then SkyNet's own trackers (Slayer, Dungeons, Mining, Farming, Fishing, Diana), then Crimson Isle, Rift, Auctions, Essence, Money.
 - Jacob's medals moved to a new "Jacob's Contests" card (contests joined, best brackets, medals in inventory, perks).

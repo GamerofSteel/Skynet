@@ -2250,7 +2250,7 @@ public final class FishGamble {
       LocalPlayer p = mc.player;
       ClientLevel lv = mc.level;
       Vec3 look = p.getLookAngle();
-      if (at(t, rv + SLOT, 46)) {
+      if (at(t, rv + SLOT, 150)) { // eigene Cue: 40–47 belegt die Titanoboa
          snd("item.totem.use", 1.0F, 0.9F);
          snd("entity.player.levelup", 1.2F, 0.6F);
          mc.particleEngine.createTrackingEmitter(p, ParticleTypes.TOTEM_OF_UNDYING, 40);

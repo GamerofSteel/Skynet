@@ -38,6 +38,8 @@ public class MusicScreen extends Screen {
    private int W;
    private int H;
    private final int SIDE = 150;
+   /** Versatz des Music-Inhalts unter den gemeinsamen Chrome-Kopf (Chrome.TOP). */
+   private static final int D = 50;
    private final int BAR = 56;
    private double scroll = 0.0;
    private EditBox search;
@@ -332,27 +334,30 @@ public class MusicScreen extends Screen {
          g.fill((int)xx, (int)yy, (int)xx + 1, (int)yy + 2, Theme.alpha(i % 3 == 0 ? -18905 : acc, a));
       }
 
-      g.fill(0, 0, 150, this.H, -16118506);
-      g.fill(150, 0, 151, this.H, -14735552);
+      // Seitenleiste erst unter dem gemeinsamen SkyNet-Kopf
+      g.fill(0, net.skynet.common.Chrome.TOP, 150, this.H, -16118506);
+      g.fill(150, net.skynet.common.Chrome.TOP, 151, this.H, -14735552);
       g.pose().popMatrix();
    }
 
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int rmx, int rmy, float pt) {
       int mx = (int)(rmx * this.f);
-      int my = (int)(rmy * this.f);
+      int my = (int)(rmy * this.f) - D;
       this.hits.clear();
       Spotify.I.queueFor = "";
       g.pose().pushMatrix();
       g.pose().scale(1.0F / this.f, 1.0F / this.f);
       Library l = this.lib();
-      Theme.round(g, 14, 14, 22, 22, l.color());
-      Theme.eq(g, 19, 20, 10, -16316145, l.playing());
-      Theme.big(g, this.font, "Sky", 44, 13, 1.5F, -18905);
-      Theme.big(g, this.font, "Net", 44 + (int)(this.font.width("Sky") * 1.5F), 13, 1.5F, -1446409);
-      g.text(this.font, "Music", 44, 28, -10656384, false);
-      // Modul-Leiste wie in den anderen Menüs: von Music direkt zu Slayer, Dungeons, Stats …
-      net.skynet.common.ModuleTabs.strip(g, this.font, 166, 12, "music", mx, my, (hx, hy, hw, hh, hr) -> this.hits.add(new MusicScreen.Hit(hx, hy, hw, hh, hr)));
+      // derselbe Kopf wie in allen Modul-Menüs (Logo, Titel, Untertitel, Modul-Leiste); Klickflächen in Music-Koordinaten (y − D)
+      Track np = l.now();
+      String status = np != null ? (l.playing() ? "▶ " : "❚❚ ") + np.title() : Theme.tr("Nichts läuft gerade", "Nothing playing");
+      net.skynet.common.Chrome.header(g, this.font, this.W, "music", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.JUKEBOX),
+         "Music", Theme.tr("Spotify & SoundCloud · im Spiel", "Spotify & SoundCloud · in game"), l.color(), status, null, mx, my + D,
+         (hx, hy, hw, hh, hr) -> this.hits.add(new MusicScreen.Hit(hx, hy - D, hw, hh, hr)));
+      // alles Weitere liegt unter dem Kopf
+      g.pose().translate(0.0F, (float)D);
+      this.H -= D;
       int y = 52;
       g.text(this.font, Theme.tr("QUELLE", "SOURCE"), 16, y, -10656384, false);
       y += 12;
@@ -497,6 +502,7 @@ public class MusicScreen extends Screen {
 
       this.player(g, 151, this.H - 56, this.W - 150 - 1, 56, mx, my);
       super.extractRenderState(g, mx, my, pt);
+      this.H += D;
       g.pose().popMatrix();
       if (view == 4 && Config.D.hud) {
          Track t = l.now();
@@ -1273,7 +1279,7 @@ public class MusicScreen extends Screen {
    }
 
    private MouseButtonEvent v(MouseButtonEvent e) {
-      return new MouseButtonEvent(e.x() * this.f, e.y() * this.f, e.buttonInfo());
+      return new MouseButtonEvent(e.x() * this.f, e.y() * this.f - D, e.buttonInfo());
    }
 
    @Override
@@ -1321,12 +1327,12 @@ public class MusicScreen extends Screen {
 
    @Override
    public void mouseMoved(double mx, double my) {
-      super.mouseMoved(mx * this.f, my * this.f);
+      super.mouseMoved(mx * this.f, my * this.f - D);
    }
 
    @Override
    public boolean mouseScrolled(double mx, double my, double h, double vv) {
-      if (this.over((int)(mx * this.f), (int)(my * this.f), this.volX, this.volY, this.volW, this.volH) && this.lib().volume() >= 0) {
+      if (this.over((int)(mx * this.f), (int)(my * this.f) - D, this.volX, this.volY, this.volW, this.volH) && this.lib().volume() >= 0) {
          this.lib().setVolume(this.lib().volume() + (int)Math.signum(vv) * Config.D.volStep);
          Config.save();
          return true;
