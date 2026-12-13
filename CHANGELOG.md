@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.133
+- New logo: SN monogram with a block island scene (clock tower hall, void fountain, market, mountain). Animated Discord server icon, new mod icon and bot avatar. Removed the 'Legendary' wording from the bot texts
+
 ## 5.0.132
 - Logo redone as hand-made pixel art (island, crystal, coin, sunset sky, gold wordmark). Same new look for the Discord server icon (animated) and 35 custom SkyBlock-style emojis (docs/emoji)
 
