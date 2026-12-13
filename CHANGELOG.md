@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.122
+- New **Stats** tab in the main menu (O, or `/skynet stats`): every saved tracker in one place - Slayer (bosses, avg kill time, earned/spent/profit per slayer), Zealots, Dungeon RNG drops per floor, Diana, Crystal Hollows runs, Fishing, Mining corpses, Farming pests and Money methods (coins/h)
+- Great White Shark jackpot reworked: the shark is hooked - it breaches straight out of the water at the bobber with a taut line and bent rod, thrashes in the air and is then reeled in head-first into your face
+
 ## 5.0.121
 - Great White Shark pond: water now looks like vanilla Minecraft water - default biome tint, one shared animation frame, even opacity over an opaque deep base (no more tile grid or seams)
 - Pond shore rebuilt from real blocks: sand and grass at one height, visible sand/dirt block sides along the pond edge instead of the stepped, dark-edged sand ring

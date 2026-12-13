@@ -43,7 +43,7 @@ final class MobScene {
    }
 
    static long finaleAt(String mob) {
-      return mob.equals("Great White Shark") ? ATT[2] + 1180L : dieAt() + 300L;
+      return mob.equals("Great White Shark") ? ATT[2] + 350L + (long)(0.92 * JUMP_MS) : dieAt() + 300L;
    }
 
    static String finaleText(String mob) {
@@ -1933,13 +1933,15 @@ final class MobScene {
    // zieht Kreise um deine Pose und stößt dreimal zu. Biss = Pose wird runtergerissen, kein Biss = die Flosse dreht ab
    // und taucht weg. Drei Bisse: der Hai schießt aus dem Teich und springt dir ins Gesicht.
    static final double BX = 0.35, BZ = 6.6;
+   /** Dauer des Jackpot-Sprungs (Auftauchen an der Angel + Reinziehen). */
+   static final double JUMP_MS = 1100.0;
 
    /** Sprung des Hais ins Gesicht: 0..1 (nur Jackpot). */
    static double sharkJump(C c) {
       if (c.level < 3 || c.show) {
          return -1;
       }
-      double e = (c.t - ATT[2] - 350.0) / 900.0;
+      double e = (c.t - ATT[2] - 350.0) / JUMP_MS;
       return e < 0 ? -1 : Math.min(1, e);
    }
 
@@ -2094,6 +2096,7 @@ final class MobScene {
          return;
       }
       double jump = sharkJump(c);
+      double[] mouth = jump >= 0 ? sharkHooked(c, jump) : null;
       // ---- Pose (Bobber): schaukelt, wird bei jedem Biss runtergerissen
       double by = 0.03 * Math.sin(ts * 3.1), bdip = 0;
       for (int k = 0; k < 3; k++) {
@@ -2126,7 +2129,7 @@ final class MobScene {
          m.face(new double[]{p0[0] - w, p0[1], p0[2]}, new double[]{p0[0] + w, p0[1], p0[2]}, new double[]{p1[0] - w, p1[1], p1[2]}, Tex.WHITE, 0, 0, 16, 16, true);
       }
       tip[1] -= 0.25 * bdip;
-      double[] bob = {bx, by + 0.1, BZ};
+      double[] bob = mouth != null ? mouth : new double[]{bx, by + 0.1, BZ};
       for (int i = 0; i < 10; i++) {
          double a = i / 10.0, b2 = (i + 1) / 10.0;
          double[] p0 = lerp3(tip, bob, a), p1 = lerp3(tip, bob, b2);
@@ -2199,44 +2202,78 @@ final class MobScene {
       if (c.miss >= 0) {
          splashAt(m, fx, fz, t - (c.miss + 700), 0.6, 9);
       }
-      // ---- Jackpot: Hai schießt aus der Pose und springt dir ins Gesicht
-      if (jump >= 0) {
-         splashAt(m, BX, BZ, t - ATT[2] - 350, 1.8, 7);
-         double e = ease(jump);
-         double x = BX + (c.camX + 0.05 - BX) * e, z = BZ + (c.camZ + 1.25 - BZ) * e;
-         double y = -0.8 + (c.camY - 0.6 + 0.8) * e + 1.6 * Math.sin(e * Math.PI);
-         McModel.Pose p = new McModel.Pose();
-         double snap = Math.abs(Math.sin(ts * 14));
-         p.rot("right_arm", -2.9 + 0.5 * snap, 0, 0.25);
-         p.rot("left_arm", -2.9 - 0.5 * snap, 0, -0.25);
-         p.rot("right_leg", 0.4 * Math.sin(ts * 16), 0, 0);
-         p.rot("left_leg", -0.4 * Math.sin(ts * 16), 0, 0);
-         p.rot("head", -0.5, 0, 0);
-         begin(c, x, y, z, 0.1 * Math.sin(ts * 9));
-         m.rotX(0.4 + 0.9 * e);
-         m.translate(0, -1.0, 0);
-         m.scale(0.9);
-         player(c, SHARK, p);
-         target(c, 0, 1.6, 0);
-         end(c);
-         // Tropfen vom Körper
-         Random r = new Random(5);
-         for (int i = 0; i < 18; i++) {
-            double ee = (t / 40 + i * 7) % 20 / 20.0;
-            m.color(Mesh.argb((int)(220 * (1 - ee)), 0xDDEEFF));
-            m.sprite(x + (r.nextDouble() - 0.5) * 1.2, y + 0.5 - ee * 1.5, z + (r.nextDouble() - 0.5) * 1.2, 0.12, i, BoaScene.SPLASH[i % 4], 0, 0, 8, 8);
-         }
-         c.shake = jump > 0.85 ? (jump - 0.85) * 6.6 : 0;
-         if (jump > 0.92) {
-            c.fr.flash = Math.max(c.fr.flash, 0.55 * (1 - (t - ATT[2] - 350 - 830) / 500.0));
-            c.fr.flashRgb = 0xA01010;
-         }
-      } else {
+      if (jump < 0) {
          c.tx = bx;
          c.ty = 0.2;
          c.tz = BZ;
       }
       m.color(0xFFFFFFFF);
+   }
+
+   /**
+    * Jackpot: Der Hai hängt am Haken. Er schießt an der Pose senkrecht aus dem Wasser (Schnur straff, Rute gebogen),
+    * zappelt kurz in der Luft und wird dann mit dem Kopf voran zu dir reingezogen. Liefert die Maul-Position für die Schnur.
+    */
+   static double[] sharkHooked(C c, double jump) {
+      Mesh m = c.m;
+      long t = c.t;
+      double ts = c.ts;
+      double p1 = Math.min(1, jump / 0.4), p2 = Math.max(0, (jump - 0.4) / 0.6);
+      double up = 1 - Math.pow(1 - p1, 3);
+      double peakY = 1.9, peakZ = BZ - 0.6;
+      double x = BX, y = -1.7 + (peakY + 1.7) * up, z = BZ + (peakZ - BZ) * up;
+      double rx = -0.15;
+      if (p2 > 0) {
+         // Reinziehen: erst zögerlich (hängt noch), dann schnell auf die Kamera zu
+         double k = p2 * p2;
+         double tx = c.camX + 0.05, ty = c.camY - 0.9, tz = c.camZ + 1.6;
+         x += (tx - x) * k;
+         y = peakY + (ty - peakY) * k + 0.35 * Math.sin(p2 * Math.PI);
+         z += (tz - z) * k;
+         rx = -0.15 + 1.45 * k;
+      }
+      double thrash = (p2 > 0 ? 1 - 0.7 * p2 : p1);
+      McModel.Pose p = new McModel.Pose();
+      double snap = Math.abs(Math.sin(ts * 14));
+      p.rot("right_arm", -2.9 + 0.5 * snap, 0, 0.25);
+      p.rot("left_arm", -2.9 - 0.5 * snap, 0, -0.25);
+      p.rot("right_leg", 0.5 * Math.sin(ts * 16), 0, 0);
+      p.rot("left_leg", -0.5 * Math.sin(ts * 16), 0, 0);
+      p.rot("head", -0.4, 0, 0);
+      begin(c, x, y, z, 0.25 * Math.sin(ts * 7) * thrash);
+      m.rotX(rx);
+      m.rotZ(0.3 * Math.sin(ts * 11) * thrash);
+      m.translate(0, -1.0, 0);
+      m.scale(0.9);
+      player(c, SHARK, p);
+      double[] mouth = m.at(0, 1.55, 0.3);
+      target(c, 0, 1.6, 0);
+      end(c);
+      // Auftauchen: großer Spritzer an der Pose und eine Wasserfontäne, die dem Hai nach oben folgt
+      splashAt(m, BX, BZ, t - ATT[2] - 350, 1.8, 7);
+      if (p1 < 1) {
+         Random r = new Random(11);
+         for (int i = 0; i < 16; i++) {
+            double h = r.nextDouble() * Math.max(0, y + 0.3);
+            m.color(Mesh.argb((int)(220 * (1 - p1)), 0xE6F2FF));
+            m.sprite(BX + (r.nextDouble() - 0.5) * 0.9, h, BZ + (r.nextDouble() - 0.5) * 0.7, 0.18 + 0.12 * r.nextDouble(), i, BoaScene.SPLASH[i % 4], 0, 0, 8, 8).bias = -0.3F;
+         }
+      }
+      // Tropfen fallen vom Körper
+      Random r = new Random(5);
+      for (int i = 0; i < 18; i++) {
+         double ee = (t / 40 + i * 7) % 20 / 20.0;
+         m.color(Mesh.argb((int)(220 * (1 - ee)), 0xDDEEFF));
+         m.sprite(x + (r.nextDouble() - 0.5) * 1.2, y + 0.5 - ee * 1.5, z + (r.nextDouble() - 0.5) * 1.2, 0.12, i, BoaScene.SPLASH[i % 4], 0, 0, 8, 8);
+      }
+      // Aufprall im Gesicht
+      c.shake = jump > 0.85 ? (jump - 0.85) * 6.6 : 0;
+      if (jump > 0.92) {
+         c.fr.flash = Math.max(c.fr.flash, 0.55 * (1 - (t - ATT[2] - 350 - 0.92 * JUMP_MS) / 500.0));
+         c.fr.flashRgb = 0xA01010;
+      }
+      m.color(0xFFFFFFFF);
+      return mouth;
    }
 
    /** Blockige Rückenflosse mit Hai-Skin, Spitze nach hinten geneigt. */

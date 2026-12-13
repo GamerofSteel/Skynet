@@ -1,0 +1,371 @@
+package net.skynet.gui;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.skynet.Fmt;
+
+/**
+ * Alle gespeicherten Tracker an einem Ort (Hauptmenü O → „Stats“, /skynet stats): Slayer, Zealots, Dungeons, Diana,
+ * Crystal Hollows, Fishing, Mining, Farming, Money. Liest nur die Configs der Module, verändert nichts. Wird höchstens
+ * alle 2 s neu aufgebaut; jeder Bereich ist für sich abgesichert, ein kaputter Tracker blendet nur seinen Bereich aus.
+ */
+public class StatsPage extends Page {
+   private static final int MUTED = -7892824, TEXT = -1446409, GREEN = -11741571, RED = -42920, GOLD = -11410;
+   private static final int ROW = 12, HEAD = 24;
+
+   record Row(String label, String value, int color) {
+   }
+
+   record Sec(String icon, int color, String title, List<Row> rows) {
+   }
+
+   private List<Sec> secs = List.of();
+   private long builtAt;
+   private double scroll;
+   private int total;
+
+   @Override
+   public String eyebrow() {
+      return "TRACKER";
+   }
+
+   @Override
+   public String titleA() {
+      return "Stats";
+   }
+
+   @Override
+   public String subtitle() {
+      return Fmt.tr("Alle Tracker an einem Ort", "All trackers in one place");
+   }
+
+   @Override
+   public void render(GuiGraphicsExtractor g, int mx, int my) {
+      long now = System.currentTimeMillis();
+      if (now - this.builtAt > 2000L) {
+         this.secs = build();
+         this.builtAt = now;
+      }
+      Theme.card(g, this.x, this.y, this.w, this.h);
+      int pad = 10, gap = 8;
+      int cols = this.w >= 440 ? 2 : 1;
+      int cw = (this.w - pad * 2 - gap * (cols - 1)) / cols;
+      int[] colY = new int[cols];
+      int top = this.y + pad;
+      int viewH = this.h - pad * 2;
+      this.scroll = Math.max(0.0, Math.min(this.scroll, Math.max(0, this.total - viewH)));
+      g.enableScissor(this.x + 1, top, this.x + this.w - 1, top + viewH);
+      for (Sec s : this.secs) {
+         int c = 0;
+         for (int i = 1; i < cols; i++) {
+            if (colY[i] < colY[c]) {
+               c = i;
+            }
+         }
+         int sh = HEAD + Math.max(1, s.rows().size()) * ROW + 6;
+         int sx = this.x + pad + c * (cw + gap);
+         int sy = top + colY[c] - (int)this.scroll;
+         if (sy + sh > top && sy < top + viewH) {
+            drawSec(g, s, sx, sy, cw, sh);
+         }
+         colY[c] += sh + gap;
+      }
+      g.disableScissor();
+      int max = 0;
+      for (int v : colY) {
+         max = Math.max(max, v);
+      }
+      this.total = max;
+      if (this.total > viewH) {
+         // Scrollbalken
+         int bh = Math.max(16, viewH * viewH / this.total);
+         int by = top + (int)((viewH - bh) * (this.scroll / Math.max(1, this.total - viewH)));
+         Theme.rrect(g, this.x + this.w - 5, by, 3, bh, 1, Theme.alpha(MUTED, 120));
+      }
+   }
+
+   private void drawSec(GuiGraphicsExtractor g, Sec s, int sx, int sy, int sw, int sh) {
+      Theme.box(g, sx, sy, sw, sh, Theme.alpha(-16118246, 128), -14735552);
+      Theme.cardHead(g, this.font, sx + 6, sy + 5, s.icon(), s.color(), s.title());
+      int ry = sy + HEAD;
+      if (s.rows().isEmpty()) {
+         g.text(this.font, Fmt.tr("Noch nichts getrackt", "Nothing tracked yet"), sx + 10, ry, MUTED, false);
+         return;
+      }
+      for (Row r : s.rows()) {
+         int vw = this.font.width(r.value());
+         g.text(this.font, Theme.fit(this.font, r.label(), sw - 26 - vw), sx + 10, ry, MUTED, false);
+         g.text(this.font, r.value(), sx + sw - 10 - vw, ry, r.color(), false);
+         ry += ROW;
+      }
+   }
+
+   @Override
+   public boolean scroll(double mx, double my, double v) {
+      this.scroll -= v * 24.0;
+      return true;
+   }
+
+   // ---------------------------------------------------------------- Daten
+
+   private static List<Sec> build() {
+      List<Sec> out = new ArrayList<>();
+      sec(out, "S", -42920, "Slayer", StatsPage::slayer);
+      sec(out, "Z", -6595329, "Zealots", StatsPage::zealots);
+      sec(out, "D", -9204225, "Dungeons", StatsPage::dungeons);
+      sec(out, "B", GOLD, "Diana", StatsPage::diana);
+      sec(out, "H", -8063745, "Crystal Hollows", StatsPage::hollows);
+      sec(out, "F", -12403201, "Fishing", StatsPage::fishing);
+      sec(out, "M", -3355444, "Mining", StatsPage::mining);
+      sec(out, "P", GREEN, "Farming", StatsPage::farming);
+      sec(out, "$", -11410, Fmt.tr("Money-Methoden", "Money methods"), StatsPage::money);
+      return out;
+   }
+
+   private static void sec(List<Sec> out, String icon, int color, String title, Consumer<List<Row>> fill) {
+      List<Row> rows = new ArrayList<>();
+      try {
+         fill.accept(rows);
+      } catch (Throwable t) {
+         rows.clear();
+         rows.add(new Row(Fmt.tr("Nicht verfügbar", "Not available"), "", MUTED));
+      }
+      out.add(new Sec(icon, color, title, rows));
+   }
+
+   private static Row row(String label, String value) {
+      return new Row(label, value, TEXT);
+   }
+
+   private static Row money(String label, double v) {
+      return new Row(label, Fmt.coins(v), v > 0 ? GREEN : (v < 0 ? RED : TEXT));
+   }
+
+   private static long sum(Map<String, Long> m) {
+      long s = 0L;
+      if (m != null) {
+         for (Long v : m.values()) {
+            s += v == null ? 0L : v;
+         }
+      }
+      return s;
+   }
+
+   /** Die n größten Einträge einer Zählung als Zeilen. */
+   private static void top(List<Row> rows, Map<String, ? extends Number> m, int n, String suffix) {
+      if (m == null) {
+         return;
+      }
+      m.entrySet().stream()
+         .filter(e -> e.getValue() != null && e.getValue().longValue() > 0L)
+         .sorted(Comparator.comparingLong((Map.Entry<String, ? extends Number> e) -> e.getValue().longValue()).reversed())
+         .limit(n)
+         .forEach(e -> rows.add(new Row("  " + e.getKey(), Fmt.num(e.getValue().longValue()) + suffix, TEXT)));
+   }
+
+   private static void dropLog(List<Row> rows, Map<String, net.skynet.common.DropLog.Entry> drops) {
+      if (drops == null || drops.isEmpty()) {
+         return;
+      }
+      long n = 0L;
+      for (net.skynet.common.DropLog.Entry e : drops.values()) {
+         n += e == null ? 0L : e.count;
+      }
+      rows.add(row(Fmt.tr("Drops", "Drops"), Fmt.num(n)));
+      drops.values().stream()
+         .filter(e -> e != null && e.count > 0L)
+         .sorted(Comparator.comparingLong((net.skynet.common.DropLog.Entry e) -> e.count).reversed())
+         .limit(3)
+         .forEach(e -> rows.add(row("  " + e.name, Fmt.num(e.count) + "x")));
+   }
+
+   private static void slayer(List<Row> rows) {
+      net.skynet.slayer.Config.Data d = net.skynet.slayer.Config.D;
+      long kills = 0L;
+      double earned = 0.0, spent = 0.0;
+      List<Row> per = new ArrayList<>();
+      for (net.skynet.slayer.SlayerType t : net.skynet.slayer.SlayerType.values()) {
+         int k = d.killCount == null ? 0 : d.killCount.getOrDefault(t.name(), 0);
+         double[] mo = net.skynet.slayer.Profit.money(t);
+         if (k <= 0 && mo[0] <= 0.0 && mo[1] <= 0.0) {
+            continue;
+         }
+         kills += k;
+         spent += mo[0];
+         earned += mo[1];
+         double p = mo[1] - mo[0];
+         String name = t.display.split(" ")[0];
+         per.add(new Row("  " + name + " · " + Fmt.num(k) + " " + Fmt.tr("Bosse", "bosses"), Fmt.coins(p), p >= 0 ? GREEN : RED));
+      }
+      if (kills == 0L && per.isEmpty()) {
+         return;
+      }
+      rows.add(row(Fmt.tr("Bosse gesamt", "Bosses total"), Fmt.num(kills)));
+      long ms = 0L, n = 0L;
+      for (net.skynet.slayer.Config.Kill k : d.kills) {
+         if (k != null && k.ms > 0L) {
+            ms += k.ms;
+            n++;
+         }
+      }
+      if (n > 0L) {
+         rows.add(row(Fmt.tr("Ø Kill-Zeit", "Avg kill time"), Fmt.dur(ms / n)));
+      }
+      rows.add(money(Fmt.tr("Einnahmen", "Earned"), earned));
+      rows.add(new Row(Fmt.tr("Ausgaben", "Spent"), Fmt.coins(spent), spent > 0 ? RED : TEXT));
+      rows.add(money("Profit", earned - spent));
+      rows.addAll(per);
+   }
+
+   private static void zealots(List<Row> rows) {
+      net.skynet.slayer.Config.Data d = net.skynet.slayer.Config.D;
+      if (d.zealotKills <= 0L && d.zealotEyes <= 0L) {
+         return;
+      }
+      rows.add(row("Kills", Fmt.num(d.zealotKills)));
+      rows.add(row("Special Zealots", Fmt.num(d.zealotSpecials)));
+      rows.add(new Row(Fmt.tr("Summoning Eyes", "Summoning Eyes"), Fmt.num(d.zealotEyes), GOLD));
+      if (d.zealotEyes > 0L) {
+         rows.add(row(Fmt.tr("Kills pro Auge", "Kills per eye"), Fmt.num(d.zealotKills / d.zealotEyes)));
+      }
+   }
+
+   private static void dungeons(List<Row> rows) {
+      Map<String, Map<String, Integer>> m = net.skynet.dungeons.Config.D.drops;
+      if (m == null || m.isEmpty()) {
+         return;
+      }
+      long all = 0L;
+      Map<String, Long> floors = new java.util.TreeMap<>();
+      for (Map.Entry<String, Map<String, Integer>> e : m.entrySet()) {
+         long s = 0L;
+         if (e.getValue() != null) {
+            for (Integer v : e.getValue().values()) {
+               s += v == null ? 0 : v;
+            }
+         }
+         if (s > 0L) {
+            floors.put(e.getKey(), s);
+            all += s;
+         }
+      }
+      if (all == 0L) {
+         return;
+      }
+      rows.add(row(Fmt.tr("RNG-Drops gesamt", "RNG drops total"), Fmt.num(all)));
+      for (Map.Entry<String, Long> e : floors.entrySet()) {
+         rows.add(row("  " + e.getKey(), Fmt.num(e.getValue())));
+      }
+   }
+
+   private static void diana(List<Row> rows) {
+      net.skynet.diana.Config.Data d = net.skynet.diana.Config.D;
+      long mobs = 0L;
+      if (d.kills != null) {
+         for (Integer v : d.kills.values()) {
+            mobs += v == null ? 0 : v;
+         }
+      }
+      if (d.burrows <= 0 && mobs <= 0L && (d.drops == null || d.drops.isEmpty())) {
+         return;
+      }
+      rows.add(row("Burrows", Fmt.num(d.burrows)));
+      rows.add(row(Fmt.tr("Ketten", "Chains"), Fmt.num(d.chains)));
+      if (d.coins > 0L) {
+         rows.add(money("Coins", d.coins));
+      }
+      rows.add(row(Fmt.tr("Mobs gesamt", "Mobs total"), Fmt.num(mobs)));
+      top(rows, d.kills, 4, "");
+      if (d.drops != null && !d.drops.isEmpty()) {
+         rows.add(new Row(Fmt.tr("Seltene Drops", "Rare drops"), Fmt.num(d.drops.size()), GOLD));
+      }
+   }
+
+   private static void hollows(List<Row> rows) {
+      net.skynet.hollows.Config.Data d = net.skynet.hollows.Config.D;
+      long runs = d.runs == null ? 0L : d.runs.stream().filter(r -> r != null && r.ms > 0L).count();
+      if (runs == 0L) {
+         return;
+      }
+      rows.add(row("Runs", Fmt.num(runs)));
+      rows.add(new Row(Fmt.tr("Bestzeit", "Best time"), Fmt.dur(net.skynet.hollows.Config.best()), GOLD));
+      rows.add(row(Fmt.tr("Ø Zeit", "Avg time"), Fmt.dur(net.skynet.hollows.Config.avg())));
+   }
+
+   private static void fishing(List<Row> rows) {
+      net.skynet.fishing.FishingConfig.Data d = net.skynet.fishing.FishingConfig.D;
+      if (d.total <= 0L && (d.drops == null || d.drops.isEmpty())) {
+         return;
+      }
+      rows.add(row("Sea Creatures", Fmt.num(d.total)));
+      rows.add(row("Double Hooks", Fmt.num(d.doubleHooks)));
+      top(rows, d.caught, 4, "x");
+      dropLog(rows, d.drops);
+   }
+
+   private static void mining(List<Row> rows) {
+      net.skynet.mining.MiningConfig.Data d = net.skynet.mining.MiningConfig.D;
+      long corpses = sum(d.corpses);
+      double profit = 0.0;
+      if (d.corpseProfit != null) {
+         for (Double v : d.corpseProfit.values()) {
+            profit += v == null ? 0.0 : v;
+         }
+      }
+      if (corpses <= 0L && (d.drops == null || d.drops.isEmpty())) {
+         return;
+      }
+      if (corpses > 0L) {
+         rows.add(row(Fmt.tr("Corpses", "Corpses"), Fmt.num(corpses)));
+         top(rows, d.corpses, 4, "x");
+         rows.add(money(Fmt.tr("Corpse-Profit", "Corpse profit"), profit));
+      }
+      dropLog(rows, d.drops);
+   }
+
+   private static void farming(List<Row> rows) {
+      net.skynet.farming.FarmingConfig.Data d = net.skynet.farming.FarmingConfig.D;
+      if (d.pestsSeen <= 0L && (d.drops == null || d.drops.isEmpty())) {
+         return;
+      }
+      rows.add(row(Fmt.tr("Pests gesehen", "Pests seen"), Fmt.num(d.pestsSeen)));
+      dropLog(rows, d.drops);
+   }
+
+   private static void money(List<Row> rows) {
+      net.skynet.money.MoneyConfig.Data d = net.skynet.money.MoneyConfig.D;
+      if (d.methods == null || d.methods.isEmpty()) {
+         return;
+      }
+      long items = 0L, ms = 0L;
+      double coins = 0.0;
+      List<net.skynet.money.MoneyConfig.Method> used = new ArrayList<>();
+      for (net.skynet.money.MoneyConfig.Method m : d.methods) {
+         if (m == null || m.totalItems <= 0L && m.totalCoins <= 0.0) {
+            continue;
+         }
+         items += m.totalItems;
+         coins += m.totalCoins;
+         ms += m.totalMs;
+         used.add(m);
+      }
+      if (used.isEmpty()) {
+         return;
+      }
+      rows.add(money(Fmt.tr("Coins gesamt", "Coins total"), coins));
+      rows.add(row(Fmt.tr("Items gesamt", "Items total"), Fmt.num(items)));
+      rows.add(row(Fmt.tr("Aktive Zeit", "Active time"), Fmt.dur(ms)));
+      if (ms > 60000L) {
+         rows.add(money("Coins/h", coins * 3600000.0 / ms));
+      }
+      used.sort((a, b) -> Double.compare(b.totalCoins, a.totalCoins));
+      for (net.skynet.money.MoneyConfig.Method m : used.subList(0, Math.min(5, used.size()))) {
+         String rate = m.totalMs > 60000L ? " · " + Fmt.coins(m.totalCoins * 3600000.0 / m.totalMs) + "/h" : "";
+         rows.add(new Row("  " + m.name + rate, Fmt.coins(m.totalCoins), GREEN));
+      }
+   }
+}
