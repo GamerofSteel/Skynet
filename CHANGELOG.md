@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.126
+- Stats sorted by module: each module shows the Hypixel profile values first, then SkyNet's own trackers (Slayer, Dungeons, Mining, Farming, Fishing, Diana), then Crimson Isle, Rift, Auctions, Essence, Money.
+- Jacob's medals moved to a new "Jacob's Contests" card (contests joined, best brackets, medals in inventory, perks).
+- New profile stats: combat & bestiary, S+ best times per floor, Glacite (mineshafts, fossils, corpses), fishing (items fished, treasures, sea creature kills, trophy fish), mythological ritual, Kuudra runs per tier, Dojo points, Rift (motes, Enigma Souls), auctions, gifts.
+- Module tab bar is now one shared component: Music uses the same full-size tabs as every other menu.
 ## 5.0.125
 - New **Experiments** menu in the module look: SkyNet now records every Superpairs run (tier, revealed rewards, pairs found) and shows each reward with your own rate - found in x% of runs, seen in y% - filterable by tier; plus run overview, last run and the solver switches. Rates come only from your own runs
 - Stats: search box (matches section titles, stat names and values) and your Hypixel profile stats - SkyBlock level, Fairy Souls, purse/bank, Magical Power, skills, Catacombs level, secrets and secrets/run, class levels, floor and master completions, slayer levels and boss kills, HOTM and powder, Jacob's medals, Crimson Isle reputation, essence

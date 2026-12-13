@@ -94,7 +94,7 @@ public class MusicScreen extends Screen {
       int mx0 = 166;
       this.search = this.box(
          mx0,
-         16,
+         36,
          Math.min(320, this.W - mx0 - 16),
          Theme.tr("Titel, Künstler, Playlist oder Link (Enter)", "Track, artist, playlist or link (Enter)"),
          query,
@@ -352,7 +352,7 @@ public class MusicScreen extends Screen {
       Theme.big(g, this.font, "Net", 44 + (int)(this.font.width("Sky") * 1.5F), 13, 1.5F, -1446409);
       g.text(this.font, "Music", 44, 28, -10656384, false);
       // Modul-Leiste wie in den anderen Menüs: von Music direkt zu Slayer, Dungeons, Stats …
-      net.skynet.common.ModuleTabs.strip(g, this.font, 166, 1, "music", mx, my, (hx, hy, hw, hh, hr) -> this.hits.add(new MusicScreen.Hit(hx, hy, hw, hh, hr)));
+      net.skynet.common.ModuleTabs.strip(g, this.font, 166, 12, "music", mx, my, (hx, hy, hw, hh, hr) -> this.hits.add(new MusicScreen.Hit(hx, hy, hw, hh, hr)));
       int y = 52;
       g.text(this.font, Theme.tr("QUELLE", "SOURCE"), 16, y, -10656384, false);
       y += 12;
@@ -422,14 +422,14 @@ public class MusicScreen extends Screen {
       this.hits.add(new MusicScreen.Hit(10, sy, 130, 18, () -> this.go(4)));
       int cx = 166;
       int cw = this.W - cx - 16;
-      int top = 44;
+      int top = 64;
       int bottom = this.H - 56 - 8;
       this.field(g, this.search, "⌕");
       if (this.search != null) {
          int bx = this.search.getX() + this.search.getWidth() + 8;
-         this.pill(g, bx, 16, Theme.tr("Suchen", "Search"), true, mx, my, this::doSearch);
+         this.pill(g, bx, 36, Theme.tr("Suchen", "Search"), true, mx, my, this::doSearch);
          if (l.loading) {
-            g.text(this.font, Theme.tr("lädt…", "loading…"), bx + 60, 21, -10656384, false);
+            g.text(this.font, Theme.tr("lädt…", "loading…"), bx + 60, 41, -10656384, false);
          }
       }
 
@@ -437,8 +437,8 @@ public class MusicScreen extends Screen {
          int sw = this.font.width(l.status) + 16;
          int stx = Math.max(cx + 360, this.W - 16 - sw);
          if (stx + sw <= this.W - 8) {
-            Theme.box(g, stx, 16, sw, 18, Theme.alpha(-303249, 34), Theme.alpha(-303249, 102));
-            g.text(this.font, l.status, stx + 8, 21, -1446409, false);
+            Theme.box(g, stx, 36, sw, 18, Theme.alpha(-303249, 34), Theme.alpha(-303249, 102));
+            g.text(this.font, l.status, stx + 8, 41, -1446409, false);
          } else {
             g.text(this.font, Theme.fit(this.font, l.status, cw), cx, 36, -303249, false);
          }

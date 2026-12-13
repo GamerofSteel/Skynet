@@ -104,22 +104,8 @@ public final class Chrome {
       Theme.big(g, font, name, hx, (int)(21 + bob), 2.2F, Theme.mix(ac, -1, (float)(0.15 + 0.15 * Math.sin(now / 700.0))));
       g.text(font, Theme.fit(font, status, W - hx - 20), hx, 44, -1446409, false);
 
-      // Modul-Tabs
-      int tx = hx;
-      for (String[] m : ModuleTabs.visible()) {
-         String t = m[0];
-         String lab = m[1];
-         int mc = Integer.parseInt(m[2]);
-         boolean sel = t.equals(id);
-         int tw = font.width(lab) + 14;
-         boolean hov = mx >= tx && mx < tx + tw && my >= 57 && my < 73;
-         Theme.box(g, tx, 57, tw, 16, sel ? Theme.alpha(mc, 210) : (hov ? Theme.alpha(mc, 70) : -15393746), sel || hov ? mc : -13945515);
-         g.text(font, lab, tx + 7, 61, sel ? -16316145 : (hov ? -1446409 : Theme.mix(mc, -7892824, 0.5F)), false);
-         if (!sel) {
-            hits.add(tx, 57, tw, 16, () -> ModuleTabs.go(t));
-         }
-         tx += tw + 3;
-      }
+      // Modul-Tabs (dieselbe Leiste wie in Music)
+      ModuleTabs.strip(g, font, hx, 57, id, mx, my, hits);
 
       // Chips rechts oben
       if (chips != null) {

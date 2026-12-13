@@ -129,25 +129,96 @@ public class StatsPage extends Page {
          String st = net.skynet.Profiles.mineStatus;
          wait.add(new Row(st == null || st.isEmpty() ? Fmt.tr("Profil wird geladen …", "Loading profile …") : Fmt.stripColor(st), "", MUTED));
          out.add(new Sec("profile", "P", -18905, Fmt.tr("Hypixel-Profil", "Hypixel profile"), wait));
-      } else {
-         net.skynet.ProfileStats ps = net.skynet.ProfileStats.of(p);
-         sec(out, "profile", "P", -18905, Fmt.tr("Hypixel-Profil", "Hypixel profile"), r -> profile(r, p, ps));
-         sec(out, "skills", "S", -11141291, "Skills", r -> skills(r, p));
-         sec(out, "catacombs", "C", -4944641, "Catacombs", r -> catacombs(r, p, ps));
-         sec(out, "slayerxp", "X", -1750963, Fmt.tr("Slayer-Level", "Slayer levels"), r -> slayerLv(r, p, ps));
-         sec(out, "hotm", "H", -11141121, "Heart of the Mountain", r -> hotm(r, ps));
-         sec(out, "misc", "J", -11410, Fmt.tr("Contests & Crimson Isle", "Contests & Crimson Isle"), r -> misc(r, ps));
-         sec(out, "essence", "E", -6595329, Fmt.tr("Essenz", "Essence"), r -> essence(r, ps));
-      }      sec(out, "slayer", "S", -42920, "Slayer", StatsPage::slayer);
-      sec(out, "slayer", "Z", -6595329, "Zealots", StatsPage::zealots);
-      sec(out, "dungeons", "D", -9204225, "Dungeons", StatsPage::dungeons);
-      sec(out, "diana", "B", GOLD, "Diana", StatsPage::diana);
+      }
+      // Reihenfolge: Allgemein → je Modul erst die Profil-Werte von Hypixel, dann die eigenen Tracker → Sonstiges
+      net.skynet.ProfileStats ps = p == null ? null : net.skynet.ProfileStats.of(p);
+      com.google.gson.JsonObject m = ps == null ? null : ps.raw;
+      if (ps != null) {
+         psec(out, "profile", "P", -18905, Fmt.tr("Hypixel-Profil", "Hypixel profile"), r -> profile(r, p, ps));
+         psec(out, "skills", "S", -11141291, "Skills", r -> skills(r, p));
+         psec(out, "combat", "K", -42920, Fmt.tr("Kampf & Bestiary", "Combat & bestiary"), r -> combat(r, ps, m));
+         // Slayer
+         psec(out, "slayer", "X", -1750963, Fmt.tr("Slayer-Level", "Slayer levels"), r -> slayerLv(r, p, ps));
+      }
+      sec(out, "slayer", "S", -42920, Fmt.tr("Slayer-Tracker", "Slayer tracker"), StatsPage::slayer);
+      sec(out, "slayer", "Z", -6595329, Fmt.tr("Zealot-Tracker", "Zealot tracker"), StatsPage::zealots);
+      // Dungeons
+      if (ps != null) {
+         psec(out, "dungeons", "C", -4944641, "Catacombs", r -> catacombs(r, p, ps));
+      }
+      sec(out, "dungeons", "D", -9204225, Fmt.tr("Dungeon-Drops", "Dungeon drops"), StatsPage::dungeons);
+      // Mining
+      if (ps != null) {
+         psec(out, "mining", "H", -11141121, "Heart of the Mountain", r -> hotm(r, ps));
+         psec(out, "mining", "G", -7346945, "Glacite Tunnels", r -> glacite(r, m));
+      }
+      sec(out, "mining", "M", -3355444, Fmt.tr("Mining-Tracker", "Mining tracker"), StatsPage::mining);
       sec(out, "hollows", "H", -8063745, "Crystal Hollows", StatsPage::hollows);
-      sec(out, "fishing", "F", -12403201, "Fishing", StatsPage::fishing);
-      sec(out, "mining", "M", -3355444, "Mining", StatsPage::mining);
-      sec(out, "farming", "P", GREEN, "Farming", StatsPage::farming);
+      // Farming (Jacob's Contests inkl. Medaillen)
+      if (ps != null) {
+         psec(out, "farming", "J", GREEN, "Jacob's Contests", r -> jacob(r, ps, m));
+      }
+      sec(out, "farming", "P", GREEN, Fmt.tr("Farming-Tracker", "Farming tracker"), StatsPage::farming);
+      // Fishing
+      if (ps != null) {
+         psec(out, "fishing", "F", -12403201, Fmt.tr("Fishing (Profil)", "Fishing (profile)"), r -> fishProfile(r, m));
+      }
+      sec(out, "fishing", "F", -12403201, Fmt.tr("Fishing-Tracker", "Fishing tracker"), StatsPage::fishing);
+      // Diana
+      if (ps != null) {
+         psec(out, "diana", "B", GOLD, Fmt.tr("Mythologisches Ritual", "Mythological ritual"), r -> mythos(r, m));
+      }
+      sec(out, "diana", "B", GOLD, Fmt.tr("Diana-Tracker", "Diana tracker"), StatsPage::diana);
+      // Sonstiges
+      if (ps != null) {
+         psec(out, "crimson", "I", 0xFFFF7A3D, "Crimson Isle", r -> crimson(r, ps, m));
+         psec(out, "rift", "R", 0xFFC27BFF, "Rift", r -> rift(r, m));
+         psec(out, "auctions", "A", 0xFFFFD45E, Fmt.tr("Auktionen", "Auctions"), r -> auctions(r, m));
+         psec(out, "essence", "E", -6595329, Fmt.tr("Essenz", "Essence"), r -> essence(r, ps));
+      }
       sec(out, "money", "$", -11410, Fmt.tr("Money-Methoden", "Money methods"), StatsPage::money);
       return out;
+   }
+
+   /** Profil-Bereich: nur zeigen, wenn Hypixel dafür Werte liefert. */
+   private static void psec(List<Sec> out, String id, String icon, int color, String title, Consumer<List<Row>> fill) {
+      List<Row> rows = new ArrayList<>();
+      try {
+         fill.accept(rows);
+      } catch (Throwable t) {
+         rows.clear();
+      }
+      if (!rows.isEmpty()) {
+         out.add(new Sec(id, icon, color, title, rows));
+      }
+   }
+
+   private static com.google.gson.JsonObject o(com.google.gson.JsonObject m, String... path) {
+      return net.skynet.ProfileStats.obj(m, path);
+   }
+
+   private static double n(com.google.gson.JsonObject o, String k) {
+      return net.skynet.ProfileStats.num(o, k);
+   }
+
+   /** Anzahl Einträge eines Arrays oder Objekts. */
+   private static int len(com.google.gson.JsonObject o, String k) {
+      if (o == null || !o.has(k)) {
+         return 0;
+      }
+      com.google.gson.JsonElement e = o.get(k);
+      return e.isJsonArray() ? e.getAsJsonArray().size() : e.isJsonObject() ? e.getAsJsonObject().size() : 0;
+   }
+
+   /** Zeile nur, wenn der Wert > 0 ist. */
+   private static void nz(List<Row> rows, String label, double v) {
+      if (v > 0) {
+         rows.add(row(label, Fmt.num(v)));
+      }
+   }
+
+   private static String cap(String s) {
+      return s == null || s.isEmpty() ? "" : s.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.substring(1).toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
    }
 
    private static void sec(List<Sec> out, String id, String icon, int color, String title, Consumer<List<Row>> fill) {
@@ -222,11 +293,9 @@ public class StatsPage extends Page {
       rows.add(row(Fmt.tr("Skill-Ø", "Skill avg"), String.format(java.util.Locale.ROOT, "%.2f", p.skillAvg())));
       rows.add(row(Fmt.tr("Minions (Typen)", "Minions (unique)"), Fmt.num(s.minions)));
       rows.add(row(Fmt.tr("Collections", "Collections"), Fmt.num(s.collections)));
-      rows.add(row("Kills", Fmt.num(s.kills)));
-      rows.add(row(Fmt.tr("Tode", "Deaths"), Fmt.num(s.deaths)));
-      if (s.highestCrit > 0) {
-         rows.add(row(Fmt.tr("Höchster Crit", "Highest crit"), Fmt.coins(s.highestCrit)));
-      }
+      com.google.gson.JsonObject gifts = o(s.raw, "player_stats", "gifts");
+      nz(rows, Fmt.tr("Geschenke verschenkt", "Gifts given"), n(gifts, "total_given"));
+      nz(rows, Fmt.tr("Geschenke erhalten", "Gifts received"), n(gifts, "total_received"));
       if (!s.pets.isEmpty()) {
          rows.add(row("Pets", Fmt.num(s.pets.size())));
       }
@@ -270,13 +339,174 @@ public class StatsPage extends Page {
       }
       for (int f = 0; f < 8; f++) {
          if (s.floorComp[f] > 0) {
-            rows.add(row("  " + (f == 0 ? "Entrance" : "Floor " + f), Fmt.num(s.floorComp[f])));
+            rows.add(row("  " + (f == 0 ? "Entrance" : "Floor " + f), Fmt.num(s.floorComp[f]) + "×" + best(s.floorFast[f])));
          }
       }
       for (int f = 1; f < 8; f++) {
          if (s.masterComp[f] > 0) {
-            rows.add(row("  Master " + f, Fmt.num(s.masterComp[f])));
+            rows.add(row("  Master " + f, Fmt.num(s.masterComp[f]) + "×" + best(s.masterFast[f])));
          }
+      }
+   }
+
+   private static String best(double ms) {
+      return ms > 0 ? " · S+ " + Fmt.dur((long)ms) : "";
+   }
+
+   private static void combat(List<Row> rows, net.skynet.ProfileStats s, com.google.gson.JsonObject m) {
+      nz(rows, "Kills", s.kills);
+      nz(rows, Fmt.tr("Tode", "Deaths"), s.deaths);
+      if (s.deaths > 0 && s.kills > 0) {
+         rows.add(row("K/D", String.format(java.util.Locale.ROOT, "%.1f", s.kills / s.deaths)));
+      }
+      if (s.highestCrit > 0) {
+         rows.add(new Row(Fmt.tr("Höchster Crit", "Highest crit"), Fmt.coins(s.highestCrit), GOLD));
+      }
+      com.google.gson.JsonObject bk = o(m, "bestiary", "kills");
+      if (bk != null) {
+         double sum = 0;
+         int mobs = 0;
+         for (String k : bk.keySet()) {
+            double v = n(bk, k);
+            if (v > 0) {
+               sum += v;
+               mobs++;
+            }
+         }
+         nz(rows, Fmt.tr("Bestiary-Kills", "Bestiary kills"), sum);
+         nz(rows, Fmt.tr("Bestiary-Mobs", "Bestiary mobs"), mobs);
+      }
+   }
+
+   private static void glacite(List<Row> rows, com.google.gson.JsonObject m) {
+      com.google.gson.JsonObject gl = o(m, "glacite_player_data");
+      if (gl == null) {
+         return;
+      }
+      nz(rows, Fmt.tr("Mineshafts betreten", "Mineshafts entered"), n(gl, "mineshafts_entered"));
+      nz(rows, Fmt.tr("Fossilien gespendet", "Fossils donated"), len(gl, "fossils_donated"));
+      com.google.gson.JsonObject cl = o(gl, "corpses_looted");
+      if (cl != null) {
+         double sum = 0;
+         for (String k : cl.keySet()) {
+            sum += n(cl, k);
+         }
+         nz(rows, Fmt.tr("Corpses geplündert", "Corpses looted"), sum);
+         for (String k : cl.keySet()) {
+            nz(rows, "  " + cap(k), n(cl, k));
+         }
+      }
+   }
+
+   private static void jacob(List<Row> rows, net.skynet.ProfileStats s, com.google.gson.JsonObject m) {
+      com.google.gson.JsonObject jc = o(m, "jacobs_contest");
+      if (jc == null) {
+         return;
+      }
+      nz(rows, Fmt.tr("Contests teilgenommen", "Contests joined"), len(jc, "contests"));
+      com.google.gson.JsonObject ub = o(jc, "unique_brackets");
+      if (ub != null) {
+         for (String b : new String[]{"diamond", "platinum", "gold", "silver", "bronze"}) {
+            int c = len(ub, b);
+            if (c > 0) {
+               rows.add(row(Fmt.tr("Bestes " + cap(b) + " (Crops)", "Best " + cap(b) + " (crops)"), c + "/10"));
+            }
+         }
+      }
+      if (s.medalGold + s.medalSilver + s.medalBronze > 0) {
+         rows.add(new Row(Fmt.tr("Medaillen im Inventar", "Medals in inventory"), "", MUTED));
+         rows.add(new Row("  Gold", Fmt.num(s.medalGold), GOLD));
+         rows.add(row("  " + Fmt.tr("Silber", "Silver"), Fmt.num(s.medalSilver)));
+         rows.add(row("  Bronze", Fmt.num(s.medalBronze)));
+      }
+      com.google.gson.JsonObject pk = o(jc, "perks");
+      nz(rows, Fmt.tr("Farming-Level-Cap (Perk)", "Farming level cap (perk)"), n(pk, "farming_level_cap"));
+      nz(rows, Fmt.tr("Double Drops (Perk)", "Double drops (perk)"), n(pk, "double_drops"));
+   }
+
+   private static void fishProfile(List<Row> rows, com.google.gson.JsonObject m) {
+      com.google.gson.JsonObject ps = o(m, "player_stats");
+      com.google.gson.JsonObject fi = o(ps, "items_fished");
+      nz(rows, Fmt.tr("Items geangelt", "Items fished"), n(fi, "total"));
+      nz(rows, Fmt.tr("  Schätze", "  Treasures"), n(fi, "treasure"));
+      nz(rows, Fmt.tr("  Große Schätze", "  Large treasures"), n(fi, "large_treasure"));
+      nz(rows, Fmt.tr("Sea Creatures getötet", "Sea creatures killed"), n(ps, "sea_creature_kills"));
+      com.google.gson.JsonObject tf = o(m, "trophy_fish");
+      nz(rows, Fmt.tr("Trophy Fish gefangen", "Trophy fish caught"), n(tf, "total_caught"));
+      nz(rows, Fmt.tr("Trophy-Fish-Belohnungen", "Trophy fish rewards"), len(tf, "rewards"));
+   }
+
+   private static void mythos(List<Row> rows, com.google.gson.JsonObject m) {
+      com.google.gson.JsonObject my = o(m, "player_stats", "mythos");
+      if (my == null) {
+         return;
+      }
+      nz(rows, Fmt.tr("Mythos-Kills", "Mythos kills"), n(my, "kills"));
+      nz(rows, Fmt.tr("Burrows (Treasure)", "Burrows (treasure)"), n(o(my, "burrows_dug_treasure"), "total"));
+      nz(rows, Fmt.tr("Burrows (Mob)", "Burrows (mob)"), n(o(my, "burrows_dug_combat"), "total"));
+      nz(rows, Fmt.tr("Burrows (Start)", "Burrows (start)"), n(o(my, "burrows_dug_next"), "total"));
+      nz(rows, Fmt.tr("Ketten fertig", "Chains completed"), n(o(my, "burrows_chains_complete"), "total"));
+   }
+
+   private static void crimson(List<Row> rows, net.skynet.ProfileStats s, com.google.gson.JsonObject m) {
+      if (!s.faction.isEmpty()) {
+         rows.add(row(Fmt.tr("Fraktion", "Faction"), cap(s.faction)));
+      }
+      nz(rows, Fmt.tr("Mage-Ruf", "Mage reputation"), s.mageRep);
+      nz(rows, Fmt.tr("Barbaren-Ruf", "Barbarian reputation"), s.barbRep);
+      com.google.gson.JsonObject ni = o(m, "nether_island_player_data");
+      com.google.gson.JsonObject kt = o(ni, "kuudra_completed_tiers");
+      if (kt != null) {
+         double all = 0;
+         String[] tiers = {"none", "hot", "burning", "fiery", "infernal"};
+         String[] names = {"Basic", "Hot", "Burning", "Fiery", "Infernal"};
+         for (String k : tiers) {
+            all += n(kt, k);
+         }
+         nz(rows, Fmt.tr("Kuudra-Runs", "Kuudra runs"), all);
+         for (int i = 0; i < tiers.length; i++) {
+            nz(rows, "  " + names[i], n(kt, tiers[i]));
+         }
+      }
+      com.google.gson.JsonObject dj = o(ni, "dojo");
+      if (dj != null) {
+         double pts = 0;
+         for (String k : dj.keySet()) {
+            if (k.startsWith("dojo_points")) {
+               pts += n(dj, k);
+            }
+         }
+         nz(rows, Fmt.tr("Dojo-Punkte", "Dojo points"), pts);
+      }
+   }
+
+   private static void rift(List<Row> rows, com.google.gson.JsonObject m) {
+      nz(rows, "Motes", n(o(m, "currencies"), "motes_purse"));
+      com.google.gson.JsonObject rf = o(m, "rift");
+      nz(rows, "Enigma Souls", len(o(rf, "enigma"), "found_souls"));
+      nz(rows, Fmt.tr("Burgers gegessen", "Burgers eaten"), n(o(rf, "castle"), "grubber_stacks"));
+   }
+
+   private static void auctions(List<Row> rows, com.google.gson.JsonObject m) {
+      com.google.gson.JsonObject a = o(m, "player_stats", "auctions");
+      if (a == null) {
+         return;
+      }
+      nz(rows, Fmt.tr("Erstellt", "Created"), n(a, "created"));
+      nz(rows, Fmt.tr("Verkauft", "Sold"), n(a, "completed"));
+      nz(rows, Fmt.tr("Gebote", "Bids"), n(a, "bids"));
+      nz(rows, Fmt.tr("Gewonnen", "Won"), n(a, "won"));
+      if (n(a, "gold_earned") > 0) {
+         rows.add(money(Fmt.tr("Verdient", "Earned"), n(a, "gold_earned")));
+      }
+      if (n(a, "gold_spent") > 0) {
+         rows.add(new Row(Fmt.tr("Ausgegeben", "Spent"), Fmt.coins(n(a, "gold_spent")), RED));
+      }
+      if (n(a, "fees") > 0) {
+         rows.add(new Row(Fmt.tr("Gebühren", "Fees"), Fmt.coins(n(a, "fees")), RED));
+      }
+      if (n(a, "highest_bid") > 0) {
+         rows.add(row(Fmt.tr("Höchstes Gebot", "Highest bid"), Fmt.coins(n(a, "highest_bid"))));
       }
    }
 
@@ -315,23 +545,6 @@ public class StatsPage extends Page {
          if (s.powder[i] > 0 || s.powderSpent[i] > 0) {
             rows.add(row(pw[i] + " Powder", Fmt.coins(s.powder[i]) + " (+" + Fmt.coins(s.powderSpent[i]) + Fmt.tr(" ausgegeben)", " spent)")));
          }
-      }
-   }
-
-   private static void misc(List<Row> rows, net.skynet.ProfileStats s) {
-      if (s.medalGold + s.medalSilver + s.medalBronze > 0) {
-         rows.add(new Row(Fmt.tr("Gold-Medaillen", "Gold medals"), Fmt.num(s.medalGold), GOLD));
-         rows.add(row(Fmt.tr("Silber-Medaillen", "Silver medals"), Fmt.num(s.medalSilver)));
-         rows.add(row(Fmt.tr("Bronze-Medaillen", "Bronze medals"), Fmt.num(s.medalBronze)));
-      }
-      if (!s.faction.isEmpty()) {
-         rows.add(row(Fmt.tr("Fraktion", "Faction"), s.faction.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + s.faction.substring(1)));
-      }
-      if (s.mageRep > 0) {
-         rows.add(row(Fmt.tr("Mage-Ruf", "Mage reputation"), Fmt.num(s.mageRep)));
-      }
-      if (s.barbRep > 0) {
-         rows.add(row(Fmt.tr("Barbaren-Ruf", "Barbarian reputation"), Fmt.num(s.barbRep)));
       }
    }
 

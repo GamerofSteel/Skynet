@@ -46,14 +46,14 @@ public final class ModuleTabs {
          String t = m[0];
          int mc = Integer.parseInt(m[2]);
          boolean sel = t.equals(id);
-         int tw = font.width(m[1]) + 10;
-         boolean hov = mx >= tx && mx < tx + tw && my >= y && my < y + 13;
-         net.skynet.gui.Theme.box(g, tx, y, tw, 13, sel ? net.skynet.gui.Theme.alpha(mc, 210) : (hov ? net.skynet.gui.Theme.alpha(mc, 70) : -15393746), sel || hov ? mc : -13945515);
-         g.text(font, m[1], tx + 5, y + 3, sel ? -16316145 : (hov ? -1446409 : net.skynet.gui.Theme.mix(mc, -7892824, 0.5F)), false);
+         int tw = font.width(m[1]) + 14;
+         boolean hov = mx >= tx && mx < tx + tw && my >= y && my < y + 16;
+         net.skynet.gui.Theme.box(g, tx, y, tw, 16, sel ? net.skynet.gui.Theme.alpha(mc, 210) : (hov ? net.skynet.gui.Theme.alpha(mc, 70) : -15393746), sel || hov ? mc : -13945515);
+         g.text(font, m[1], tx + 7, y + 4, sel ? -16316145 : (hov ? -1446409 : net.skynet.gui.Theme.mix(mc, -7892824, 0.5F)), false);
          if (!sel) {
-            hits.add(tx, y, tw, 13, () -> go(t));
+            hits.add(tx, y, tw, 16, () -> go(t));
          }
-         tx += tw + 2;
+         tx += tw + 3;
       }
    }
 
