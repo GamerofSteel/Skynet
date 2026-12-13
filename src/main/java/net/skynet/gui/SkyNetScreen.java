@@ -149,6 +149,11 @@ public class SkyNetScreen extends Screen {
    }
 
    void switchTab(int i) {
+      if (i >= 0 && i < TAB_KEYS.size() && TAB_KEYS.get(i).equals("stats")) {
+         // Stats haben ein eigenes Menü im Modul-Look
+         this.minecraft.gui.setScreen(new net.skynet.common.StatsScreen());
+         return;
+      }
       if (i != this.tab) {
          this.tab = i;
          this.tabAt = System.currentTimeMillis();

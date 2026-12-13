@@ -120,7 +120,7 @@ public class SkyNetClient implements ClientModInitializer {
          int t = pendingTab;
          if (t >= 0) {
             pendingTab = -1;
-            mc.gui.setScreen(new SkyNetScreen(t));
+            mc.gui.setScreen(SkyNetScreen.TAB_KEYS.indexOf("stats") == t ? new net.skynet.common.StatsScreen() : new SkyNetScreen(t));
          }
 
          if (++ticks % 6000 == 0) {

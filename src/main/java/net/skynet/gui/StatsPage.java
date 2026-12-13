@@ -17,12 +17,13 @@ public class StatsPage extends Page {
    private static final int MUTED = -7892824, TEXT = -1446409, GREEN = -11741571, RED = -42920, GOLD = -11410;
    private static final int ROW = 12, HEAD = 24;
 
-   record Row(String label, String value, int color) {
+   public record Row(String label, String value, int color) {
    }
 
-   record Sec(String icon, int color, String title, List<Row> rows) {
+   public record Sec(String id, String icon, int color, String title, List<Row> rows) {
    }
 
+   private boolean handedOff;
    private List<Sec> secs = List.of();
    private long builtAt;
    private double scroll;
@@ -45,6 +46,12 @@ public class StatsPage extends Page {
 
    @Override
    public void render(GuiGraphicsExtractor g, int mx, int my) {
+      if (!this.handedOff) {
+         // Fallback (gespeicherter lastTab): Reiter Stats führt ins Stats-Menü im Modul-Look
+         this.handedOff = true;
+         net.minecraft.client.Minecraft.getInstance().gui.setScreen(new net.skynet.common.StatsScreen());
+         return;
+      }
       long now = System.currentTimeMillis();
       if (now - this.builtAt > 2000L) {
          this.secs = build();
@@ -112,21 +119,21 @@ public class StatsPage extends Page {
 
    // ---------------------------------------------------------------- Daten
 
-   private static List<Sec> build() {
+   public static List<Sec> build() {
       List<Sec> out = new ArrayList<>();
-      sec(out, "S", -42920, "Slayer", StatsPage::slayer);
-      sec(out, "Z", -6595329, "Zealots", StatsPage::zealots);
-      sec(out, "D", -9204225, "Dungeons", StatsPage::dungeons);
-      sec(out, "B", GOLD, "Diana", StatsPage::diana);
-      sec(out, "H", -8063745, "Crystal Hollows", StatsPage::hollows);
-      sec(out, "F", -12403201, "Fishing", StatsPage::fishing);
-      sec(out, "M", -3355444, "Mining", StatsPage::mining);
-      sec(out, "P", GREEN, "Farming", StatsPage::farming);
-      sec(out, "$", -11410, Fmt.tr("Money-Methoden", "Money methods"), StatsPage::money);
+      sec(out, "slayer", "S", -42920, "Slayer", StatsPage::slayer);
+      sec(out, "slayer", "Z", -6595329, "Zealots", StatsPage::zealots);
+      sec(out, "dungeons", "D", -9204225, "Dungeons", StatsPage::dungeons);
+      sec(out, "diana", "B", GOLD, "Diana", StatsPage::diana);
+      sec(out, "hollows", "H", -8063745, "Crystal Hollows", StatsPage::hollows);
+      sec(out, "fishing", "F", -12403201, "Fishing", StatsPage::fishing);
+      sec(out, "mining", "M", -3355444, "Mining", StatsPage::mining);
+      sec(out, "farming", "P", GREEN, "Farming", StatsPage::farming);
+      sec(out, "money", "$", -11410, Fmt.tr("Money-Methoden", "Money methods"), StatsPage::money);
       return out;
    }
 
-   private static void sec(List<Sec> out, String icon, int color, String title, Consumer<List<Row>> fill) {
+   private static void sec(List<Sec> out, String id, String icon, int color, String title, Consumer<List<Row>> fill) {
       List<Row> rows = new ArrayList<>();
       try {
          fill.accept(rows);
@@ -134,7 +141,7 @@ public class StatsPage extends Page {
          rows.clear();
          rows.add(new Row(Fmt.tr("Nicht verfügbar", "Not available"), "", MUTED));
       }
-      out.add(new Sec(icon, color, title, rows));
+      out.add(new Sec(id, icon, color, title, rows));
    }
 
    private static Row row(String label, String value) {

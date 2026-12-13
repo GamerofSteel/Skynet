@@ -19,7 +19,10 @@ public final class ModuleTabs {
       {"mining", "Mining", "-11141121"},
       {"farming", "Farming", "-11141291"},
       {"fishing", "Fishing", "-16733526"},
-      {"money", "Money", "-18905"}
+      {"money", "Money", "-18905"},
+      {"experiments", "Experiments", "-3703297"},
+      {"music", "Music", "-14829228"},
+      {"stats", "Stats", "-11930"}
    };
 
    private ModuleTabs() {
@@ -29,7 +32,7 @@ public final class ModuleTabs {
    public static List<String[]> visible() {
       List<String[]> l = new ArrayList<>();
       for (String[] m : MODS) {
-         if (Modules.on(m[0])) {
+         if (m[0].equals("stats") || Modules.on(m[0])) {
             l.add(m);
          }
       }
@@ -47,6 +50,9 @@ public final class ModuleTabs {
          case "hollows" -> new net.skynet.hollows.HollowsScreen();
          case "diana" -> new net.skynet.diana.DianaScreen();
          case "money" -> new net.skynet.money.MoneyScreen();
+         case "experiments" -> net.skynet.gui.SkyNetSettings.create("experiments");
+         case "music" -> new net.skynet.music.MusicScreen();
+         case "stats" -> new StatsScreen();
          default -> null;
       };
       if (next != null) {
@@ -67,6 +73,8 @@ public final class ModuleTabs {
          return "diana";
       } else if (n.equals("net.skynet.money.MoneyScreen")) {
          return "money";
+      } else if (n.equals("net.skynet.common.StatsScreen")) {
+         return "stats";
       }
       return null;
    }
