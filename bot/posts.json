@@ -1,0 +1,431 @@
+{
+    "welcome":  {
+                    "channel":  "welcome",
+                    "ping":  "\u003e 👋 **Welcome to SkyNet!** Read \u003c#1580905844588027904\u003e, then grab the mod in \u003c#1580905954088714321\u003e. @everyone",
+                    "embeds":  [
+                                   {
+                                       "image":  {
+                                                     "url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/docs/logo.webp"
+                                                 },
+                                       "color":  16755200
+                                   },
+                                   {
+                                       "title":  "✦ WELCOME TO SKYNET ✦",
+                                       "color":  16755200,
+                                       "description":  "**The all-in-one Fabric mod for Hypixel SkyBlock.**\nProfit tracking with live coins per hour, slayer RNG spins, 3D drop animations, dungeon \u0026 fishing tools, party sync and much more — all in **one jar**.\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+                                       "author":  {
+                                                      "name":  "SkyNet • Hypixel SkyBlock Mod",
+                                                      "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                  },
+                                       "fields":  [
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "⚔ Slayer",
+                                                          "value":  "Boss HP bar, RNG spin, Sven \u0026 Voidgloom solvers, coins/h"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "☠ Dungeons",
+                                                          "value":  "Solvers, map, score, loot gambling F1–M7"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "🎣 Fishing",
+                                                          "value":  "60 sea creatures, **real 3D drop animations**, bestiary"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "⛏ Mining",
+                                                          "value":  "Coins/h, powder/h, corpse loot table"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "🌾 Farming",
+                                                          "value":  "Crops/h, pest beam \u0026 24-plot pest map"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "⏣ Money",
+                                                          "value":  "Your own money methods with live HUD"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "🧪 Experiments",
+                                                          "value":  "Superpairs stats \u0026 solvers"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "🌀 Diana",
+                                                          "value":  "Burrow helper \u0026 mythological tracking"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "💎 Hollows",
+                                                          "value":  "Crystal Hollows tools \u0026 loot"
+                                                      }
+                                                  ]
+                                   },
+                                   {
+                                       "color":  11141290,
+                                       "description":  "**1** Read the rules ─ \u003c#1580905844588027904\u003e\n**2** Download the latest version ─ \u003c#1580905954088714321\u003e\n**3** Follow the install guide ─ \u003c#1580905969561501706\u003e\n**4** Stuck? ─ \u003c#1580905914783768667\u003e or open a post in \u003c#1580906024125071391\u003e",
+                                       "title":  "➜ GET STARTED"
+                                   },
+                                   {
+                                       "color":  5636095,
+                                       "footer":  {
+                                                      "text":  "LEGENDARY  •  SkyNet • Hypixel SkyBlock Mod",
+                                                      "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                  },
+                                       "title":  "✎ STAY IN THE LOOP",
+                                       "fields":  [
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "📢 News",
+                                                          "value":  "\u003c#1580905860396359730\u003e"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "📜 Changelog",
+                                                          "value":  "\u003c#1580905900640837723\u003e\n-# auto-posted from GitHub"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "🧪 Beta",
+                                                          "value":  "\u003c#1580906128370573404\u003e"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "💬 Chat",
+                                                          "value":  "\u003c#1579614041909755957\u003e"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "⚔ SkyBlock",
+                                                          "value":  "\u003c#1580906554012471316\u003e"
+                                                      },
+                                                      {
+                                                          "inline":  true,
+                                                          "name":  "🖼 Your drops",
+                                                          "value":  "\u003c#1580906569741373481\u003e"
+                                                      }
+                                                  ]
+                                   }
+                               ]
+                },
+    "rules":  {
+                  "channel":  "rules",
+                  "ping":  "\u003e 📜 **Rules updated.** By staying on this server you accept them. @everyone",
+                  "embeds":  [
+                                 {
+                                     "title":  "⚔ SERVER RULES ⚔",
+                                     "color":  16733525,
+                                     "description":  "By being on this server you agree to these rules and to Discord\u0027s [Terms of Service](https://discord.com/terms) \u0026 [Community Guidelines](https://discord.com/guidelines).\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+                                     "author":  {
+                                                    "name":  "SkyNet • Server Rules",
+                                                    "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                },
+                                     "thumbnail":  {
+                                                       "url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                   }
+                                 },
+                                 {
+                                     "fields":  [
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "❤ 1 · Be respectful",
+                                                        "value":  "\u003e No harassment, hate speech, discrimination, threats or personal attacks."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "🔇 2 · No spam",
+                                                        "value":  "\u003e No flooding, excessive caps, emoji spam or mass pings."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "📣 3 · No advertising",
+                                                        "value":  "\u003e No self-promo, server invites or DM ads without staff permission."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "🛡 4 · Keep it safe",
+                                                        "value":  "\u003e No NSFW, gore or illegal content. No scam links, IP grabbers or malware."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "🚫 5 · No cheats",
+                                                        "value":  "\u003e SkyNet follows Hypixel\u0027s rules. Don\u0027t share or ask for macros, auto-farm scripts, dupes or other bannable mods."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "💰 6 · No IRL trading",
+                                                        "value":  "\u003e No buying or selling coins, items or accounts for real money."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "📌 7 · Right channel",
+                                                        "value":  "\u003e Help → \u003c#1580906024125071391\u003e · Bugs → \u003c#1580906069306114141\u003e · Ideas → \u003c#1580906089501954068\u003e · Bots → \u003c#1580906584735879219\u003e"
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "🌍 8 · English only",
+                                                        "value":  "\u003e So everyone, including staff, can understand you."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "🎭 9 · No impersonation",
+                                                        "value":  "\u003e Don\u0027t pretend to be staff, developers or other members."
+                                                    },
+                                                    {
+                                                        "inline":  false,
+                                                        "name":  "⚖ 10 · Listen to staff",
+                                                        "value":  "\u003e Staff decisions are final. Disagree? Message a Moderator calmly."
+                                                    }
+                                                ],
+                                     "color":  16733525
+                                 },
+                                 {
+                                     "footer":  {
+                                                    "text":  "VERY SPECIAL  •  SkyNet • Hypixel SkyBlock Mod",
+                                                    "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                },
+                                     "color":  16733525,
+                                     "description":  "`⚠ Warning` ➜ `⏳ Timeout` ➜ `👢 Kick` ➜ `☠ Ban`\n-# Depending on severity. Staff may skip steps for serious violations.",
+                                     "title":  "☠ PENALTIES",
+                                     "timestamp":  "2026-12-13T19:12:19.2049328Z"
+                                 }
+                             ]
+              },
+    "download":  {
+                     "channel":  "download",
+                     "ping":  "\u003e 📥 **Download:** always the newest SkyNet → [GitHub Releases](https://github.com/GamerofSteel/Skynet/releases/latest) @everyone",
+                     "embeds":  [
+                                    {
+                                        "author":  {
+                                                       "name":  "SkyNet • Download",
+                                                       "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                   },
+                                        "description":  "## [» Get the latest version «](https://github.com/GamerofSteel/Skynet/releases/latest)\nThe link always points to the **newest release**. Every update also lands in \u003c#1580905900640837723\u003e.\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+                                        "color":  16755200,
+                                        "fields":  [
+                                                       {
+                                                           "inline":  true,
+                                                           "name":  "🎮 Minecraft",
+                                                           "value":  "`26.2`"
+                                                       },
+                                                       {
+                                                           "inline":  true,
+                                                           "name":  "🧵 Loader",
+                                                           "value":  "Fabric `≥ 0.19.5`"
+                                                       },
+                                                       {
+                                                           "inline":  true,
+                                                           "name":  "☕ Java",
+                                                           "value":  "`25`"
+                                                       },
+                                                       {
+                                                           "inline":  true,
+                                                           "name":  "📦 Needs",
+                                                           "value":  "[Fabric API](https://modrinth.com/mod/fabric-api)"
+                                                       },
+                                                       {
+                                                           "inline":  true,
+                                                           "name":  "📖 Install",
+                                                           "value":  "\u003c#1580905969561501706\u003e"
+                                                       },
+                                                       {
+                                                           "inline":  true,
+                                                           "name":  "🧪 Beta",
+                                                           "value":  "\u003c#1580906128370573404\u003e"
+                                                       }
+                                                   ],
+                                        "thumbnail":  {
+                                                          "url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                      },
+                                        "title":  "⬇ DOWNLOAD SKYNET ⬇",
+                                        "url":  "https://github.com/GamerofSteel/Skynet/releases/latest"
+                                    },
+                                    {
+                                        "footer":  {
+                                                       "text":  "LEGENDARY  •  SkyNet • Hypixel SkyBlock Mod",
+                                                       "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                   },
+                                        "color":  16733525,
+                                        "description":  "**Only download SkyNet from this channel or the official GitHub.**\nStaff will **never** DM you a download link. Anyone sending you \u0027SkyNet\u0027 files in DMs is a scammer ─ report them to a Moderator.",
+                                        "title":  "⚠ STAY SAFE"
+                                    }
+                                ]
+                 },
+    "installation":  {
+                         "channel":  "installation",
+                         "ping":  "\u003e 📖 **New install guide** ─ set up SkyNet in under 2 minutes. @everyone",
+                         "embeds":  [
+                                        {
+                                            "author":  {
+                                                           "name":  "SkyNet • Installation",
+                                                           "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                       },
+                                            "description":  "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+                                            "color":  5592575,
+                                            "fields":  [
+                                                           {
+                                                               "inline":  false,
+                                                               "name":  "`1` Fabric Loader",
+                                                               "value":  "Install [Fabric Loader](https://fabricmc.net/use/) for **Minecraft 26.2** ─ or use a launcher like Modrinth App / Prism Launcher."
+                                                           },
+                                                           {
+                                                               "inline":  false,
+                                                               "name":  "`2` Fabric API",
+                                                               "value":  "Download [Fabric API](https://modrinth.com/mod/fabric-api) for 26.2 and put it into your `mods` folder."
+                                                           },
+                                                           {
+                                                               "inline":  false,
+                                                               "name":  "`3` SkyNet",
+                                                               "value":  "Grab the latest `SkyNet-x.x.x.jar` from \u003c#1580905954088714321\u003e."
+                                                           },
+                                                           {
+                                                               "inline":  false,
+                                                               "name":  "`4` Mods folder",
+                                                               "value":  "Drop the jar into `.minecraft/mods` (or your launcher profile\u0027s mods folder)."
+                                                           },
+                                                           {
+                                                               "inline":  false,
+                                                               "name":  "`5` Only one SkyNet",
+                                                               "value":  "⚠ **Remove old SkyNet jars** ─ only one version may be in the folder."
+                                                           },
+                                                           {
+                                                               "inline":  false,
+                                                               "name":  "`6` Play!",
+                                                               "value":  "Start Minecraft with the Fabric profile, join Hypixel and press **`O`** for the main menu or **`Right Shift`** for settings. 🎉"
+                                                           }
+                                                       ],
+                                            "title":  "📖 INSTALLATION GUIDE",
+                                            "thumbnail":  {
+                                                              "url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                          }
+                                        },
+                                        {
+                                            "color":  5635925,
+                                            "description":  "Close the game ➜ delete the old SkyNet jar ➜ add the new one ➜ start the game.",
+                                            "title":  "🔄 UPDATING"
+                                        },
+                                        {
+                                            "footer":  {
+                                                           "text":  "RARE  •  SkyNet • Hypixel SkyBlock Mod",
+                                                           "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                       },
+                                            "color":  16733525,
+                                            "description":  "Check \u003c#1580905914783768667\u003e first, then open a post in \u003c#1580906024125071391\u003e with your `logs/latest.log`.",
+                                            "title":  "❗ PROBLEMS?"
+                                        }
+                                    ]
+                     },
+    "faq":  {
+                "channel":  "faq",
+                "ping":  "\u003e ❓ **FAQ updated** ─ most questions are answered here. @everyone",
+                "embeds":  [
+                               {
+                                   "author":  {
+                                                  "name":  "SkyNet • FAQ",
+                                                  "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                              },
+                                   "description":  "▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+                                   "color":  11141290,
+                                   "fields":  [
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "🛡 Is SkyNet allowed on Hypixel?",
+                                                      "value":  "SkyNet only shows information and never plays for you ─ it sends no commands on its own. Like every client mod it is used at your own risk; Hypixel\u0027s rules always apply."
+                                                  },
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "🎮 Which Minecraft version?",
+                                                      "value":  "**Minecraft 26.2** with **Fabric Loader** and **Fabric API**, Java 25."
+                                                  },
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "📥 Where do I download it?",
+                                                      "value":  "Only in \u003c#1580905954088714321\u003e. Never from other sites or DMs ─ fakes can contain malware."
+                                                  },
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "💥 The mod doesn\u0027t load / crashes",
+                                                      "value":  "▸ Fabric API installed?\n▸ Only **one** SkyNet jar in mods?\n▸ Right Minecraft version?\nStill broken? Post in \u003c#1580906069306114141\u003e with your `logs/latest.log`."
+                                                  },
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "⌨ How do I open it?",
+                                                      "value":  "**`O`** main menu · **`Right Shift`** / `/sns` settings · every key can be rebound."
+                                                  },
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "🐛 How do I report a bug?",
+                                                      "value":  "Post in \u003c#1580906069306114141\u003e: SkyNet version, what you did, what happened, plus a screenshot or log."
+                                                  },
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "🧪 How do I become a Beta Tester?",
+                                                      "value":  "Be active, report bugs with good details and help others ─ staff picks testers from the community."
+                                                  },
+                                                  {
+                                                      "inline":  false,
+                                                      "name":  "💡 I have an idea!",
+                                                      "value":  "Awesome ─ post it in \u003c#1580906089501954068\u003e."
+                                                  }
+                                              ],
+                                   "footer":  {
+                                                  "text":  "EPIC  •  SkyNet • Hypixel SkyBlock Mod",
+                                                  "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                              },
+                                   "title":  "❓ FREQUENTLY ASKED QUESTIONS",
+                                   "thumbnail":  {
+                                                     "url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                 }
+                               }
+                           ]
+            },
+    "announcements":  {
+                          "channel":  "announcements",
+                          "ping":  "\u003e 📢 **The SkyNet server got a full makeover!** Check it out. @everyone",
+                          "embeds":  [
+                                         {
+                                             "color":  16733695,
+                                             "timestamp":  "2026-12-13T19:12:19.2191192Z",
+                                             "thumbnail":  {
+                                                               "url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                           },
+                                             "title":  "✨ SERVER MAKEOVER ✨",
+                                             "description":  "The SkyNet Discord got a fresh **Hypixel SkyBlock** look!\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬",
+                                             "footer":  {
+                                                            "text":  "MYTHIC  •  SkyNet • Hypixel SkyBlock Mod",
+                                                            "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                        },
+                                             "author":  {
+                                                            "name":  "SkyNet • Announcement",
+                                                            "icon_url":  "https://raw.githubusercontent.com/GamerofSteel/Skynet/main/src/main/resources/assets/skynet/icon.png"
+                                                        },
+                                             "fields":  [
+                                                            {
+                                                                "inline":  false,
+                                                                "name":  "🎨 Rarity roles",
+                                                                "value":  "Roles now use the SkyBlock rarity colours ─ from **UNCOMMON** to **SPECIAL**."
+                                                            },
+                                                            {
+                                                                "inline":  false,
+                                                                "name":  "📜 Auto changelog",
+                                                                "value":  "Every new release is posted to \u003c#1580905900640837723\u003e automatically, straight from GitHub."
+                                                            },
+                                                            {
+                                                                "inline":  false,
+                                                                "name":  "📖 New info pages",
+                                                                "value":  "Fresh \u003c#1580905830100770836\u003e, \u003c#1580905844588027904\u003e, \u003c#1580905954088714321\u003e, \u003c#1580905969561501706\u003e and \u003c#1580905914783768667\u003e."
+                                                            },
+                                                            {
+                                                                "inline":  false,
+                                                                "name":  "⬇ Latest version",
+                                                                "value":  "[Download SkyNet](https://github.com/GamerofSteel/Skynet/releases/latest) ─ always the newest build."
+                                                            }
+                                                        ]
+                                         }
+                                     ]
+                      }
+}
