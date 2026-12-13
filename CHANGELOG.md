@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.132
+- Logo redone as hand-made pixel art (island, crystal, coin, sunset sky, gold wordmark). Same new look for the Discord server icon (animated) and 35 custom SkyBlock-style emojis (docs/emoji)
+
 ## 5.0.131
 - New logo: redone mod icon (block island with tree, ore and coin, gold frame, SkyNet wordmark) for the mod menu and Discord
 
