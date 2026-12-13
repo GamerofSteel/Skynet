@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.124
+- Fishing drops: the reveal finale (title with the item name and creature/tier, totem sound and particles, fireworks) was skipped for every creature with a full-screen 3D scene since 5.0.115 - it now plays for all fishing drops again
+
 ## 5.0.123
 - Stats now open in their own menu in the module look (same header, module bar, cards and footer as the Slayer menu): one card per tracker in the module's colour, 2-3 columns, scrollable, live values. Opens from the module bar, the main menu (O) tab or `/skynet stats`
 - Module bar now lists every module: added Experiments (opens its settings), Music and Stats

@@ -1837,6 +1837,7 @@ public final class FishGamble {
       }
       if (full()) {
          mobCues(t);
+         finaleFx(mc, t, rv);
          return;
       }
       switch (style) {
@@ -2241,7 +2242,14 @@ public final class FishGamble {
          default -> {
          }
       }
-      // Finale: Totem-Sound, Totem-Partikel, Feuerwerk, Titel
+      finaleFx(mc, t, rv);
+   }
+
+   /** Finale (alle Stile, auch Vollbild-Szenen): Totem-Sound, Totem-Partikel, Feuerwerk, Titel mit dem Item-Namen. */
+   private static void finaleFx(Minecraft mc, long t, long rv) {
+      LocalPlayer p = mc.player;
+      ClientLevel lv = mc.level;
+      Vec3 look = p.getLookAngle();
       if (at(t, rv + SLOT, 46)) {
          snd("item.totem.use", 1.0F, 0.9F);
          snd("entity.player.levelup", 1.2F, 0.6F);
