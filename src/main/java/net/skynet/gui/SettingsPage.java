@@ -50,12 +50,12 @@ public class SettingsPage extends Page {
          g,
          this.x + 10,
          this.y + 146,
-         Fmt.tr("Beim Start direkt in SkyBlock (mit Animation)", "Join SkyBlock on start (with animation)"),
-         Store.S.autoSkyblock,
+         Fmt.tr("Lade-Animation beim Hypixel-Join", "Loading animation when joining Hypixel"),
+         Store.S.joinAnimation,
          mx,
          my,
          () -> {
-            Store.S.autoSkyblock = !Store.S.autoSkyblock;
+            Store.S.joinAnimation = !Store.S.joinAnimation;
             Store.save();
          }
       );

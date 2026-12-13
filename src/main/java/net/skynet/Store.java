@@ -182,7 +182,10 @@ public final class Store {
       public int uiSize = 0;
       public boolean onlyBin = false;
       public boolean directCommands = true;
-      public boolean autoSkyblock = true;
+      public boolean joinAnimation = true;
+      /** Party-Zustand über Disconnect/Neustart (Hypixel wirft Offline-Mitglieder nach 5 min raus). */
+      public boolean partyIn = false;
+      public long partySeenAt = 0L;
       public boolean autoUpdateMods = true;
       public int heldItemSize = 100;
       public int heldItemX = 0;

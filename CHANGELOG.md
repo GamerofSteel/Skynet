@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.130
+- Hypixel rules: SkyNet no longer sends any command on its own when joining. Auto-join to SkyBlock (auto-connect + `/skyblock`) is removed; the loading animation now only plays when you join Hypixel yourself (setting: "Loading animation when joining Hypixel")
+- Party detection without the hidden `/pl`: reads party messages, the tab list ("Party (n)") and remembers your party over a rejoin or game restart (up to 6 min, like Hypixel's offline kick). Player chat can no longer fake party state
+- If you type `/pl` yourself it is read as before
+
 ## 5.0.129
 - Fishing gamble: the stars now show how rare the drop is for that sea creature. All 3 light up only for its rarest drop (or most valuable, per setting), the second rarest gets 2, other known drops 1.
 
