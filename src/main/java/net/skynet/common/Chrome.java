@@ -87,12 +87,21 @@ public final class Chrome {
    }
 
    /** Kopf: Icon + SkyNet, Tagline, großer Name, Status, Modul-Tabs, Chips rechts. */
+   /** ItemStack, der vor dem Welt-Beitritt (Item-Komponenten noch nicht geladen) nicht abstuerzt. */
+   public static ItemStack stack(net.minecraft.world.item.Item it) {
+      try {
+         return new ItemStack(it);
+      } catch (Throwable t) {
+         return ItemStack.EMPTY;
+      }
+   }
+
    public static void header(GuiGraphicsExtractor g, Font font, int W, String id, ItemStack icon, String name, String tagline, int ac,
       String status, String[][] chips, int mx, int my, Hits hits) {
       long now = System.currentTimeMillis();
       g.fillGradient(0, 0, W, 92, Theme.alpha(ac, 34), Theme.alpha(ac, 0));
       Theme.round(g, 16, 14, 22, 22, ac);
-      if (icon != null) {
+      if (icon != null && !icon.isEmpty()) {
          g.item(icon, 19, 17);
       }
       Theme.big(g, font, "Sky", 46, 13, 1.5F, -18905);

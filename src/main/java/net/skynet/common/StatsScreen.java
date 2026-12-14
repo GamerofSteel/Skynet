@@ -80,7 +80,7 @@ public class StatsScreen extends Screen {
             filled++;
          }
       }
-      Chrome.header(g, this.font, this.W, "stats", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WRITABLE_BOOK),
+      Chrome.header(g, this.font, this.W, "stats", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.WRITABLE_BOOK),
          "Stats", Fmt.tr("Alle Tracker · ein Ort", "All trackers · one place"), AC,
          Fmt.tr("Gespeicherte Werte aller Module §8· §7live aktualisiert", "Saved values of every module §8· §7live updated"),
          new String[][]{{Fmt.tr("Tracker", "Trackers"), filled + "/" + this.secs.size()}},

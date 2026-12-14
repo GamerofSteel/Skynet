@@ -349,7 +349,7 @@ public class MusicScreen extends Screen {
       // derselbe Kopf wie in allen Modul-Menüs (Logo, Titel, Untertitel, Modul-Leiste); Klickflächen in Music-Koordinaten (y − D)
       Track np = l.now();
       String status = np != null ? (l.playing() ? "▶ " : "❚❚ ") + np.title() : Theme.tr("Nichts läuft gerade", "Nothing playing");
-      net.skynet.common.Chrome.header(g, this.font, this.W, "music", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.JUKEBOX),
+      net.skynet.common.Chrome.header(g, this.font, this.W, "music", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.JUKEBOX),
          "Music", Theme.tr("Spotify & SoundCloud · im Spiel", "Spotify & SoundCloud · in game"), l.color(), status, null, mx, my + D,
          (hx, hy, hw, hh, hr) -> this.hits.add(new MusicScreen.Hit(hx, hy - D, hw, hh, hr)));
       // alles Weitere liegt unter dem Kopf

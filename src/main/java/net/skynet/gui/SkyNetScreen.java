@@ -65,6 +65,30 @@ public class SkyNetScreen extends Screen {
    private int W;
    private int H;
    private long tabAt = System.currentTimeMillis();
+   private static final int[][] GROUPS = new int[][]{{0, 1, 2, 3, 12, 5, 10}, {8, 9, 11, 16, 13}, {4, 6, 7, 14}, {15}};
+   private static final String[] GROUP_DE = new String[]{"MARKT", "SPIELER", "WERKZEUGE", "SYSTEM"};
+   private static final String[] GROUP_EN = new String[]{"MARKET", "PLAYER", "TOOLS", "SYSTEM"};
+   private static final int[] GROUP_C = new int[]{0xFFFFC938, 0xFF38D8FF, 0xFFB57CFF, 0xFF8F89C4};
+   private final int[] rowY = new int[17];
+   private final int[] hdrY = new int[4];
+   private final float[] hov = new float[17];
+
+   private int hdrH() {
+      return this.compact() ? 4 : 14;
+   }
+
+   private void layoutNav() {
+      int y = this.navTop();
+      for (int gI = 0; gI < GROUPS.length; gI++) {
+         this.hdrY[gI] = y;
+         y += this.hdrH();
+         for (int i : GROUPS[gI]) {
+            this.rowY[i] = y;
+            y += this.navH;
+         }
+         y += 3;
+      }
+   }
    private static final String[][] ICONS = new String[][]{
       {".........", ".....####", "......###", ".....#.##", "#...#...#", ".#.#.....", "..#......", ".........", "........."},
       {"....#####", "...#....#", "..#..##.#", ".#...##.#", "#.......#", ".#.....#.", "..#...#..", "...#.#...", "....#...."},
@@ -144,7 +168,8 @@ public class SkyNetScreen extends Screen {
    protected void init() {
       this.computeScale();
       this.SIDE = this.compact() ? 36 : 158;
-      this.navH = Math.max(14, Math.min(22, (this.H - this.navTop() - this.footH() - 8) / this.pages.length));
+      this.navH = Math.max(13, Math.min(22, (this.H - this.navTop() - this.footH() - 8 - GROUPS.length * (this.hdrH() + 3)) / this.pages.length));
+      this.layoutNav();
       this.pages[this.tab].attach(this, this.cx(), 66, this.W - this.cx() - 16, this.H - 58 - 22);
    }
 
@@ -189,7 +214,8 @@ public class SkyNetScreen extends Screen {
          g.fill((int)xx, (int)yy, (int)xx + 1 + (i % 4 == 0 ? 1 : 0), (int)yy + 1 + (i % 4 == 0 ? 1 : 0), Theme.alpha(sp[i % 3], a));
       }
 
-      g.fill(0, 0, this.SIDE, this.H, -16118505);
+      g.fillGradient(0, 0, this.SIDE, this.H, 0xFF0B0822, 0xFF170C38);
+      g.fillGradient(0, this.H - 140, this.SIDE, this.H, 0, Theme.alpha(0xFF7A4CFF, 38));
       int gy = (int)(now / 12L % (this.H + 200)) - 100;
       g.fillGradient(this.SIDE, gy, this.SIDE + 1, gy + 100, 16758311, -1996507609);
       g.fill(this.SIDE, 0, this.SIDE + 1, this.H, -14735552);
@@ -197,35 +223,11 @@ public class SkyNetScreen extends Screen {
    }
 
    private void logo(GuiGraphicsExtractor g, int x, int y) {
-      Theme.rrect(g, x, y, 24, 24, 6, -13733928, -10696449);
-      Theme.ring(g, x, y, 24, 24, 6, 872415231);
-      g.fill(x + 8, y + 5, x + 10, y + 7, -855638017);
-      g.fill(x + 7, y + 6, x + 13, y + 7, -855638017);
-      g.fill(x + 4, y + 11, x + 20, y + 12, -10759333);
-      g.fill(x + 4, y + 12, x + 20, y + 13, -12603841);
-      g.fill(x + 5, y + 13, x + 19, y + 15, -7644629);
-      g.fill(x + 7, y + 15, x + 17, y + 17, -7644629);
-      g.fill(x + 9, y + 17, x + 15, y + 18, -9747936);
-      g.fill(x + 11, y + 18, x + 13, y + 19, -9747936);
-      g.fill(x + 15, y + 7, x + 17, y + 11, -9747936);
-      g.fill(x + 13, y + 5, x + 19, y + 8, -13656508);
+      Mystic.tex(g, Mystic.logoNow(), x - 2, y - 2, 28, 28, 192, 192, -1);
    }
 
    private void brand(GuiGraphicsExtractor g, int x, int y) {
-      String s = "SKYNET";
-      int[] stops = new int[]{-11410, -18905, -2344, -10696449, -18905, -11410};
-      double shift = System.currentTimeMillis() % 4000L / 4000.0;
-      float scale = 1.6F;
-      int cx = x;
-
-      for (int i = 0; i < s.length(); i++) {
-         double p = ((double)i / s.length() + shift) % 1.0 * (stops.length - 1);
-         int a = (int)p;
-         int col = Theme.mix(stops[a], stops[Math.min(stops.length - 1, a + 1)], (float)(p - a));
-         String ch = s.substring(i, i + 1);
-         Theme.big(g, this.font, ch, cx, y, scale, col);
-         cx += (int)(this.font.width(ch) * scale) + 2;
-      }
+      Mystic.tex(g, Mystic.wordNow(), x - 25, y - 7, 130, 27, Mystic.WORD_W, Mystic.WORD_H, -1);
    }
 
    @Override
@@ -269,32 +271,54 @@ public class SkyNetScreen extends Screen {
       }
 
       int top = this.navTop();
+      long nowN = System.currentTimeMillis();
 
-      for (int i = 0; i < this.pages.length; i++) {
-         int ny = top + i * this.navH;
-         int nh = this.navH - 3;
-         boolean on = i == this.tab;
-         boolean hov = mx >= bx && mx < bx + bw && my >= ny && my < ny + nh;
-         if (on) {
-            Theme.rrect(g, bx + 1, ny + 1, bw - 2, nh - 2, 3, 654292519);
-            Theme.rrect(g, bx + bw / 2, ny + 1, bw / 2 - 1, nh - 2, 3, 117421607);
-            Theme.ring(g, bx, ny, bw, nh, 4, 1157608999);
-         } else if (hov) {
-            Theme.rrect(g, bx, ny, bw, nh, 4, 268435455);
+      for (int gI = 0; gI < GROUPS.length; gI++) {
+         int gc = GROUP_C[gI];
+         if (!cp) {
+            int hy = this.hdrY[gI];
+            Theme.spaced(g, this.font, Fmt.tr(GROUP_DE[gI], GROUP_EN[gI]), 14, hy + 2, Theme.alpha(gc, 190), 1);
+            Theme.hgrad(g, 14 + Theme.spacedWidth(this.font, Fmt.tr(GROUP_DE[gI], GROUP_EN[gI]), 1) + 6, hy + 6, this.SIDE - 14 - 14 - Theme.spacedWidth(this.font, Fmt.tr(GROUP_DE[gI], GROUP_EN[gI]), 1) - 6, 1, Theme.alpha(gc, 110), Theme.alpha(gc, 0));
+         } else if (gI > 0) {
+            g.fill(6, this.hdrY[gI] + 1, this.SIDE - 6, this.hdrY[gI] + 2, Theme.alpha(gc, 70));
          }
-
-         int ic = on ? -11410 : (hov ? -1446409 : -7892824);
-         int iy = ny + (nh - 9) / 2;
-         if (cp) {
-            Theme.bitmap(g, ICONS[i], this.SIDE / 2 - 4, iy, ic);
-            if (hov) {
-               hoverTab = this.pages[i].title();
+         for (int i : GROUPS[gI]) {
+            int ny = this.rowY[i];
+            int nh = this.navH - 2;
+            boolean on = i == this.tab;
+            boolean hv = mx >= bx && mx < bx + bw && my >= ny && my < ny + nh;
+            this.hov[i] += ((hv ? 1.0F : 0.0F) - this.hov[i]) * 0.3F;
+            float t = this.hov[i];
+            int slide = (int)(t * 2.0F);
+            if (on) {
+               float pu = (float)(0.5 + 0.5 * Math.sin(nowN / 600.0));
+               Theme.rrect(g, bx, ny, bw, nh, 5, Theme.alpha(gc, 40));
+               Theme.hgrad(g, bx + 1, ny + 1, bw - 2, nh - 2, Theme.alpha(gc, 70), Theme.alpha(gc, 6));
+               Theme.ring(g, bx, ny, bw, nh, 5, Theme.alpha(gc, 150));
+               g.fill(bx - 1, ny + 3, bx + 2, ny + nh - 3, gc);
+               Theme.rrect(g, bx - 3, ny + 2, 6, nh - 4, 3, Theme.alpha(gc, (int)(40.0F + 50.0F * pu)));
+            } else if (t > 0.02F) {
+               Theme.rrect(g, bx, ny, bw, nh, 5, Theme.alpha(gc, (int)(34.0F * t)));
             }
-         } else {
-            Theme.bitmap(g, ICONS[i], bx + 9, iy, ic);
-            g.text(
-               this.font, Theme.fit(this.font, this.pages[i].title(), bw - 34), bx + 24, ny + (nh - 8) / 2, on ? -11410 : (hov ? -1446409 : -7892824), false
-            );
+            int ts = Math.min(nh - 2, 18);
+            int tx = cp ? this.SIDE / 2 - ts / 2 : bx + 6 + slide;
+            int ty2 = ny + (nh - ts) / 2;
+            Theme.rrect(g, tx, ty2, ts, ts, 4, Theme.alpha(gc, on ? 120 : (int)(34.0F + 60.0F * t)));
+            Theme.ring(g, tx, ty2, ts, ts, 4, Theme.alpha(gc, on ? 230 : (int)(70.0F + 120.0F * t)));
+            Theme.bitmap(g, ICONS[i], tx + (ts - 9) / 2, ty2 + (ts - 9) / 2, on ? 0xFFFFFFFF : Theme.mix(gc, 0xFFFFFFFF, t * 0.6F));
+            if (cp) {
+               if (hv) {
+                  hoverTab = this.pages[i].title();
+               }
+            } else {
+               int lc = on ? 0xFFFFE6A7 : Theme.mix(0xFFB9B3E0, 0xFFFFFFFF, t);
+               g.text(this.font, Theme.fit(this.font, this.pages[i].title(), bw - ts - 22), tx + ts + 7, ny + (nh - 8) / 2, lc, on);
+               if (on) {
+                  g.text(this.font, "›", bx + bw - 10, ny + (nh - 8) / 2, gc, false);
+               } else if (t > 0.3F) {
+                  g.text(this.font, "›", bx + bw - 10 + (int)((1.0F - t) * 3.0F), ny + (nh - 8) / 2, Theme.alpha(gc, (int)(255.0F * t)), false);
+               }
+            }
          }
       }
 
@@ -424,9 +448,14 @@ public class SkyNetScreen extends Screen {
             this.switchTab(TAB_KEYS.indexOf("preis"));
             return true;
          } else {
-            int i = (int)Math.floor((e.y() - top) / this.navH);
-            if (e.y() >= top && i >= 0 && i < this.pages.length) {
-               this.switchTab(i);
+            int hit = -1;
+            for (int k = 0; k < this.pages.length; k++) {
+               if (e.y() >= this.rowY[k] && e.y() < this.rowY[k] + this.navH) {
+                  hit = k;
+               }
+            }
+            if (hit >= 0) {
+               this.switchTab(hit);
                return true;
             } else if (!cp && e.y() >= this.H - 34 && e.y() < this.H - 8) {
                this.switchTab(TAB_KEYS.indexOf("profil"));

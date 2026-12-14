@@ -205,7 +205,7 @@ public class DianaScreen extends Screen {
          + " §8· §7"
          + (area.isEmpty() ? "?" : area)
          + (Pet.current == null ? "" : " §8· " + (Pet.griffin() ? "§a" : "§c") + (Pet.current.isEmpty() ? Theme.tr("kein Pet", "no pet") : Pet.current));
-      net.skynet.common.Chrome.header(g, this.font, this.W, "diana", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_SHOVEL),
+      net.skynet.common.Chrome.header(g, this.font, this.W, "diana", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.GOLDEN_SHOVEL),
          "Diana", Theme.tr("Mythologisches Ritual · Burrows · Drops", "Mythological ritual · burrows · drops"), AC, status,
          new String[][]{{"Burrows", String.valueOf(Config.D.burrows)}, {"Mobs", String.valueOf(kills)}, {"Coins", "+" + Stats.coins(Stats.sCoins)}},
          mx, my, this.adder());

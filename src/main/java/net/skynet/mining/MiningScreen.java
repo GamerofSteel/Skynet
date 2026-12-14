@@ -39,7 +39,7 @@ public class MiningScreen extends SkillScreen {
    }
 
    protected ItemStack icon() {
-      return new ItemStack(Items.DIAMOND_PICKAXE);
+      return net.skynet.common.Chrome.stack(Items.DIAMOND_PICKAXE);
    }
 
    protected String status() {

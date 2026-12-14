@@ -162,7 +162,7 @@ public class DungeonsScreen extends Screen {
       net.skynet.common.Chrome.begin(g, this.f, this.opened);
       my -= (int)((1.0F - net.skynet.common.Chrome.ease(this.opened)) * 14.0F);
       Score.Parts p0 = Score.compute();
-      net.skynet.common.Chrome.header(g, this.font, this.W, "dungeons", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WITHER_SKELETON_SKULL),
+      net.skynet.common.Chrome.header(g, this.font, this.W, "dungeons", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.WITHER_SKELETON_SKULL),
          "Dungeons", "Catacombs · Secrets · Blood Rush · Score", AC,
          Dungeon.inDungeon ? Theme.tr("§a● Im Dungeon §7· Floor §f", "§a● In dungeon §7· Floor §f") + Dungeon.floor : Theme.tr("§7Nicht in den Catacombs", "§7Not in the Catacombs"),
          new String[][]{{"Score", p0.valid() ? p0.total() + " " + Score.rank(p0.total()) : "–"}, {Theme.tr("Tode", "Deaths"), String.valueOf(Dungeon.deaths)}},

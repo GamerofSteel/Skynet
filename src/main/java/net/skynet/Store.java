@@ -183,6 +183,7 @@ public final class Store {
       public boolean onlyBin = false;
       public boolean directCommands = true;
       public boolean joinAnimation = true;
+      public boolean hypixelAdded = false;
       /** Party-Zustand über Disconnect/Neustart (Hypixel wirft Offline-Mitglieder nach 5 min raus). */
       public boolean partyIn = false;
       public long partySeenAt = 0L;

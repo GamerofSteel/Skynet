@@ -141,7 +141,7 @@ public class MoneyScreen extends Screen {
       boolean anyRun = act != null;
       double sc0 = anyRun ? Tracker.estCoins() : Double.NaN;
       String st = act == null ? "§7No method running" : "§a● §f" + act.name + (Tracker.idle() ? " §8(paused)" : " §7tracking");
-      net.skynet.common.Chrome.header(g, this.font, this.W, "money", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLD_INGOT),
+      net.skynet.common.Chrome.header(g, this.font, this.W, "money", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.GOLD_INGOT),
          "Money", "Money methods · collection & coins per hour", ACC, st,
          new String[][]{{"Methods", String.valueOf(MoneyConfig.D.methods.size())}, {"Coins/h", anyRun ? MoneyHud.coins(Tracker.perHour(sc0)) : "–"}},
          mx, my, this.adder());

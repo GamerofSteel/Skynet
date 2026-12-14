@@ -263,7 +263,7 @@ public class SlayerScreen extends Screen {
       SlayerType t0 = Slayer.type != null ? Slayer.type : Slayer.lastType;
       double pr0 = Session.profit();
       double ph0 = Session.perHour(pr0);
-      net.skynet.common.Chrome.header(g, this.font, this.W, "slayer", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD),
+      net.skynet.common.Chrome.header(g, this.font, this.W, "slayer", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.DIAMOND_SWORD),
          "Slayer", Theme.tr("Boss · Minibosse · RNG", "Boss · minibosses · RNG"), AC,
          Slayer.questActive ? (t0 == null ? "Quest" : t0.display + " " + Slayer.roman(Slayer.tier)) + " §8· §7" + Theme.tr("Quest aktiv", "quest active") : Theme.tr("§7Keine Quest aktiv", "§7No quest active"),
          new String[][]{{"Profit", (pr0 < 0 ? "-" : "") + Slayer.fmt(Math.abs(pr0))}, {"Coins/h", Double.isNaN(ph0) ? "–" : Slayer.fmt(ph0)}, {"Drops", String.valueOf(Config.D.drops.size())}},

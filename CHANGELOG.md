@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.134
+- Simple loading screen when joining Hypixel (logo, SKYNET, progress bar; no island scene)
+- New main menu in a mystic SkyBlock look with animated SKYNET lettering; Hypixel is added to the server list automatically (never joined by itself); styled multiplayer and singleplayer screens
+- New side menu in /skynet (grouped, colored icons) with the animated logo and lettering
+- SkyNet View: /skynet view <name> opens a player's profile with 3D skin; button under "Selected Emblem" in the player menu
+- Faster profile loading (parallel lookup, cached names, cached profile data, more threads)
+- Fix: Player Compare names overlapping
+- Fix: crash when opening Stats and other module menus before joining a world
+
 ## 5.0.133
 - New logo: SN monogram with a block island scene (clock tower hall, void fountain, market, mountain). Animated Discord server icon, new mod icon and bot avatar. Removed the 'Legendary' wording from the bot texts
 

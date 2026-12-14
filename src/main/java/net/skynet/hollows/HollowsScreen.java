@@ -219,7 +219,7 @@ public class HollowsScreen extends Screen {
          {Theme.tr("Schnitt", "Avg"), Config.avg() > 0L ? Theme.time(Config.avg()) : "–"},
          {"Run", Hollows.runStart > 0L ? Theme.time(System.currentTimeMillis() - Hollows.runStart) : "–"}
       };
-      net.skynet.common.Chrome.header(g, this.font, this.W, "hollows", new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.AMETHYST_CLUSTER),
+      net.skynet.common.Chrome.header(g, this.font, this.W, "hollows", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.AMETHYST_CLUSTER),
          "Hollows", "Crystal Hollows · Nucleus Runs", AC, sub, chips, mx, my, this.adder());
       List<Object[]> foot = new ArrayList<>();
       foot.add(new Object[]{Theme.tr("▶ Case-Opening testen", "▶ Test case opening"), (Runnable)() -> {

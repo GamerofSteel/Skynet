@@ -75,7 +75,7 @@ public class ExperimentsScreen extends Screen {
             }
          } catch (RuntimeException ignored) {
          }
-         return new ItemStack(Items.EXPERIENCE_BOTTLE);
+         return net.skynet.common.Chrome.stack(Items.EXPERIENCE_BOTTLE);
       });
    }
 
@@ -146,7 +146,7 @@ public class ExperimentsScreen extends Screen {
             }
          }
       }
-      Chrome.header(g, this.font, this.W, "experiments", new ItemStack(Items.ENCHANTING_TABLE), "Experiments",
+      Chrome.header(g, this.font, this.W, "experiments", net.skynet.common.Chrome.stack(Items.ENCHANTING_TABLE), "Experiments",
          Fmt.tr("Superpairs · Chronomatron · Ultrasequencer", "Superpairs · Chronomatron · Ultrasequencer"), AC,
          all.isEmpty()
             ? Fmt.tr("§7Noch keine Superpairs-Runs – spiel eins am Experimentation Table", "§7No Superpairs runs yet – play one at the Experimentation Table")

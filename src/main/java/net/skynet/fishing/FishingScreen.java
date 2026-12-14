@@ -41,7 +41,7 @@ public class FishingScreen extends SkillScreen {
    }
 
    protected ItemStack icon() {
-      return new ItemStack(Items.FISHING_ROD);
+      return net.skynet.common.Chrome.stack(Items.FISHING_ROD);
    }
 
    protected String status() {

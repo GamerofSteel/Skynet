@@ -73,6 +73,8 @@ public class SkyNetClient implements ClientModInitializer {
                      ChestPortfolio.command(StringArgumentType.getString(c, "skin"));
                      return 1;
                   })))))
+                  .then(viewNode("view"))
+                  .then(viewNode("View"))
                   .then(
                      ClientCommands.argument("bereich", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(SkyNetScreen.TAB_KEYS, b))
@@ -95,6 +97,7 @@ public class SkyNetClient implements ClientModInitializer {
       Alerts.register();
       FindNav.register();
       TitleSkin.register();
+      net.skynet.gui.ViewButton.register();
       SkyBlockJoin.register();
       ModUpdater.register();
       SelfTest.register();
@@ -133,6 +136,33 @@ public class SkyNetClient implements ClientModInitializer {
 
          Perf.tick(mc);
       }));
+   }
+
+   private static LiteralArgumentBuilder<net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource> viewNode(String lit) {
+      return ClientCommands.literal(lit).then(ClientCommands.argument("name", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(onlineNames(), b)).executes(c -> {
+         viewPlayer(StringArgumentType.getString(c, "name"));
+         return 1;
+      }));
+   }
+
+   public static java.util.List<String> onlineNames() {
+      java.util.List<String> out = new java.util.ArrayList<>();
+      try {
+         var con = Minecraft.getInstance().getConnection();
+         if (con != null) {
+            for (var pi : con.getOnlinePlayers()) {
+               out.add(pi.getProfile().name());
+            }
+         }
+      } catch (Throwable t) {
+      }
+      return out;
+   }
+
+   /** SkyNet View: Profil (inkl. 3D-Skin) eines Spielers oeffnen. */
+   public static void viewPlayer(String name) {
+      Profiles.view(name);
+      open(SkyNetScreen.TAB_KEYS.indexOf("profil"));
    }
 
    public static void open(int tab) {

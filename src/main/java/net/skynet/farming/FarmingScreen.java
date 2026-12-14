@@ -40,7 +40,7 @@ public class FarmingScreen extends SkillScreen {
    }
 
    protected ItemStack icon() {
-      return new ItemStack(Items.DIAMOND_HOE);
+      return net.skynet.common.Chrome.stack(Items.DIAMOND_HOE);
    }
 
    protected String status() {
