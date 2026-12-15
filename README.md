@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.136-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.137-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fishing and more in one jar.
 
@@ -105,7 +105,8 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 - Rarity glow behind every item, slot numbers (pet level, book tier, skill/collection level, minion tier, HOTM perks)
 - Inventory search (Ctrl+F), container value for chests, backpacks and Ender Chest
 - Crystal health, mana and defense bars, ability cooldowns on items
-- Wiki lookup (F4), Fetchur and Puzzler solvers, commission highlight, quiver warning
+- Wiki lookup (F4, Fandom wiki), Fetchur and Puzzler solvers, commission highlight, quiver warning
+- Tooltips: dungeon quality and floor, stacking enchant progress, obtained date; drill fuel bars, compact damage numbers
 
 </details>
 
@@ -131,7 +132,7 @@ Changes: [CHANGELOG.md](CHANGELOG.md)
 | `J` | Dungeon drops |
 | `K` | Crystal Hollows |
 | `U` | Music player |
-| `F4` (on an item) | Open its wiki page |
+| `F4` (on an item) | Open its Fandom wiki page |
 | `Ctrl+F` (in a menu) | Search items |
 | `M`, `/mm` | Money methods |
 | `/skynetmi`, `/skynetfa`, `/skynetfi`, `/skynetex` | Mining, Farming, Fishing, Experiments |

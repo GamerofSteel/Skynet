@@ -161,7 +161,7 @@ public final class Gui {
          st.set(DataComponents.PROFILE, ResolvableProfile.createResolved(new GameProfile(uuid, "skynet", new PropertyMap(mm))));
          return st;
       } catch (Throwable t) {
-         return new ItemStack(Items.PLAYER_HEAD);
+         return ItemStack.EMPTY;
       }
    }
 

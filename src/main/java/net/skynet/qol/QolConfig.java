@@ -56,5 +56,15 @@ public final class QolConfig {
       public boolean quiverWarning = true;
       /** Item-Zeiten (Ability-Cooldowns) als Balken auf dem Slot */
       public boolean itemCooldowns = true;
+      /** Drill-Fuel als Balken auf dem Drill (Hotbar und Menüs) */
+      public boolean drillFuel = true;
+      /** Schadenszahlen kompakt (12.3M), kritische Treffer im Kristall-Verlauf */
+      public boolean compactDamage = true;
+      /** Tooltip: Dungeon-Qualität und Floor */
+      public boolean dungeonQuality = true;
+      /** Tooltip: Fortschritt von Expertise, Compact, Cultivating, Champion … */
+      public boolean stackingEnchants = true;
+      /** Tooltip: wann das Item erhalten wurde */
+      public boolean obtainedDate = true;
    }
 }

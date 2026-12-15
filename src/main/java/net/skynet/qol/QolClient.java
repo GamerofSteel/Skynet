@@ -50,6 +50,7 @@ public class QolClient implements ClientModInitializer {
          ScreenKeyboardEvents.allowCharType(screen).register((sc, e) -> Safe.get("qol char", () -> InvSearch.chr(acs, e), true));
       });
 
+      net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((st, ctx, flag, lines) -> Safe.run("qol tooltip", () -> Tooltips.add(st, lines)));
       ClientReceiveMessageEvents.MODIFY_GAME.register((msg, overlay) -> Safe.get("status bars", () -> StatusBars.modify(msg, overlay), msg));
       ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
          if (overlay) {
@@ -99,10 +100,18 @@ public class QolClient implements ClientModInitializer {
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          Safe.run("qol search tick", () -> InvSearch.tick(mc));
          Safe.run("puzzler", () -> Dwarven.tick(mc));
+         Safe.run("compact damage", () -> CompactDamage.tick(mc));
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> QolConfig.flush());
 
+      Identifier late = Identifier.fromNamespaceAndPath("skynet_qol", "late");
+      ClientCommandRegistrationCallback.EVENT.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, late);
+      ClientCommandRegistrationCallback.EVENT.register(late, (d, access) -> Safe.run("qol commands", () -> SkyblockerOff.hideCommands(d)));
+      net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> Safe.run("qol commands join", () -> {
+         var ad = net.fabricmc.fabric.api.client.command.v2.ClientCommands.getActiveDispatcher();
+         if (ad != null) SkyblockerOff.hideCommands(ad);
+      }));
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetqol")
          .executes(c -> {
             Fx.msg("§d[SkyNet]", "§7Inventory & QoL options: §fRight Shift → Inventory & QoL");

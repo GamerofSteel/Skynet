@@ -34,6 +34,8 @@ public final class SlotFx {
       String cdKey = null;
       boolean completed = false;
       String haystack = "";
+      /** Drill-Fuel 0..1, -1 = kein Drill */
+      float fuel = -1.0F;
    }
 
    private static final Map<ItemStack, Info> CACHE = new WeakHashMap<>();
@@ -46,6 +48,7 @@ public final class SlotFx {
    static final Pattern MINION = Pattern.compile(".* Minion ([IVXLCDM]+)$");
    static final Pattern LEVEL = Pattern.compile("^Level (\\d+)(?:/(\\d+))?");
    static final Pattern COOLDOWN = Pattern.compile("^Cooldown: ([\\d.]+)s");
+   static final Pattern FUEL = Pattern.compile("^Fuel: ([\\d,.]+[kKmM]?)/([\\d,.]+[kKmM]?)");
 
    private SlotFx() {
    }
@@ -146,6 +149,17 @@ public final class SlotFx {
             break;
          }
       }
+      for (String l : lore) {
+         Matcher fm = FUEL.matcher(l);
+         if (fm.find()) {
+            double have = num(fm.group(1));
+            double max = num(fm.group(2));
+            if (max > 0) {
+               in.fuel = (float)Math.max(0.0, Math.min(1.0, have / max));
+            }
+            break;
+         }
+      }
       in.completed = title.equals("Commissions") && in.haystack.contains("completed");
       return in;
    }
@@ -176,6 +190,30 @@ public final class SlotFx {
          case '4' -> 9;
          default -> -1;
       };
+   }
+
+   /** „3,000“, „3k“, „1.5M“ → Zahl. */
+   static double num(String s) {
+      try {
+         String t = s.replace(",", "").trim();
+         double mul = 1.0;
+         char c = Character.toLowerCase(t.charAt(t.length() - 1));
+         if (c == 'k' || c == 'm') {
+            mul = c == 'k' ? 1000.0 : 1_000_000.0;
+            t = t.substring(0, t.length() - 1);
+         }
+         return Double.parseDouble(t) * mul;
+      } catch (RuntimeException e) {
+         return 0.0;
+      }
+   }
+
+   /** Drill-Fuel als dünner Balken unten im Slot (Kristallblau, unter 50 % gold, unter 20 % rot). */
+   static void fuelBar(GuiGraphicsExtractor g, int x, int y, float f) {
+      int w = Math.round(13 * f);
+      int c = f < 0.2F ? 0xFFFF5C5C : f < 0.5F ? 0xFFFFC938 : 0xFF5CD0FF;
+      g.fill(x + 2, y + 13, x + 15, y + 15, 0xFF0E0A2A);
+      g.fill(x + 2, y + 13, x + 2 + w, y + 14, c);
    }
 
    private static int parse(String s) {
@@ -242,6 +280,9 @@ public final class SlotFx {
             int tx = br ? x + 17 - tw : x;
             int ty = br ? y + 16 - (int)(8 * sc) : y;
             Theme.big(g, f, in.text, tx, ty, sc, in.textColor);
+         }
+         if (in.fuel >= 0.0F && QolConfig.D.drillFuel) {
+            fuelBar(g, x, y, in.fuel);
          }
          if (in.cdKey != null && QolConfig.D.itemCooldowns) {
             float left = Cooldowns.left(in.cdKey);

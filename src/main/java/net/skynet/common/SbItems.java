@@ -78,7 +78,11 @@ public final class SbItems {
       if (miss != null && System.currentTimeMillis() - miss < 10_000L) {
          return null;
       }
-      ItemStack st = repo(neuId);
+      // 5.0.137: zuerst SkyNets eigene Item-Daten (Hypixel-API, Kopf-Skin), das Repo nur noch für Nicht-Items (z. B. *_SC)
+      ItemStack st = own(neuId);
+      if (st == null) {
+         st = repo(neuId);
+      }
       if (st != null) {
          CACHE.put(k, st);
       } else {
@@ -168,6 +172,20 @@ public final class SbItems {
          MISS.put(k, System.currentTimeMillis());
       }
       return st;
+   }
+
+   /** Kopf aus SkyNets Item-Daten (Hypixel items API: skin.value), sonst null. */
+   private static ItemStack own(String id) {
+      try {
+         net.skynet.Data.Item it = net.skynet.Data.items.get(id);
+         if (it == null || it.skin() == null || it.skin().isEmpty()) {
+            return null;
+         }
+         ItemStack st = net.skynet.qol.Gui.head(it.skin());
+         return st.isEmpty() ? null : st;
+      } catch (Throwable e) {
+         return null;
+      }
    }
 
    /** Skyblocker-NEU-Repo per Reflection (kein harter Abhängigkeitsbruch, falls Skyblocker fehlt). */

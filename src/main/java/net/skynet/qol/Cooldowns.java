@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class Cooldowns {
    private static final Map<String, long[]> RUN = new HashMap<>();
-   private static final Map<ItemStack, String> KEYS = new java.util.WeakHashMap<>();
+   private static final Map<ItemStack, SlotFx.Info> KEYS = new java.util.WeakHashMap<>();
    private static final Pattern ON_CD = Pattern.compile("This ability is on cooldown for (\\d+)s\\.");
    private static String lastKey = null;
    private static long lastUse = 0L;
@@ -85,7 +85,7 @@ public final class Cooldowns {
    /** Hotbar-Schleier (HUD). */
    static void hud(GuiGraphicsExtractor g) {
       Minecraft mc = Minecraft.getInstance();
-      if (RUN.isEmpty() || mc.player == null || !QolConfig.D.itemCooldowns) {
+      if (mc.player == null || !Gui.inSkyBlock()) {
          return;
       }
       int w = mc.getWindow().getGuiScaledWidth();
@@ -95,19 +95,19 @@ public final class Cooldowns {
          if (st.isEmpty()) {
             continue;
          }
-         String key = KEYS.computeIfAbsent(st, k -> {
-            String c = SlotFx.compute(k, "").cdKey;
-            return c == null ? "" : c;
-         });
-         if (key.isEmpty()) {
+         SlotFx.Info in = KEYS.computeIfAbsent(st, k -> SlotFx.compute(k, ""));
+         int x = w / 2 - 91 + i * 20 + 3;
+         int y = h - 22 + 3;
+         if (in.fuel >= 0.0F && QolConfig.D.drillFuel) {
+            SlotFx.fuelBar(g, x, y, in.fuel);
+         }
+         if (in.cdKey == null || !QolConfig.D.itemCooldowns) {
             continue;
          }
-         float left = left(key);
+         float left = left(in.cdKey);
          if (left <= 0.0F) {
             continue;
          }
-         int x = w / 2 - 91 + i * 20 + 3;
-         int y = h - 22 + 3;
          int hh = Math.max(1, Math.round(16 * left));
          g.fill(x, y + 16 - hh, x + 16, y + 16, 0x80140C3A);
          g.fill(x, y + 16 - hh, x + 16, y + 17 - hh, 0xC0B57CFF);

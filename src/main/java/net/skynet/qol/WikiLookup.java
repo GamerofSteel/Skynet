@@ -72,7 +72,7 @@ public final class WikiLookup {
       if (name.isEmpty()) {
          return;
       }
-      String url = "https://wiki.hypixel.net/index.php?search=" + URLEncoder.encode(name, StandardCharsets.UTF_8);
+      String url = "https://hypixel-skyblock.fandom.com/wiki/Special:Search?query=" + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&go=Go";
       try {
          Util.getPlatform().openUri(url);
          Fx.msg("§d[SkyNet]", "§7Opening wiki: §f" + name);

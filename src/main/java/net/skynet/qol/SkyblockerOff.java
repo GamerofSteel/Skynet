@@ -37,6 +37,11 @@ public final class SkyblockerOff {
       {"mining.dwarvenMines.solveFetchur", "false"},
       {"mining.dwarvenMines.solvePuzzler", "false"},
       {"mining.commissionHighlight", "false"},
+      {"mining.enableDrillFuel", "false"},
+      {"uiAndVisuals.compactDamage.enabled", "false"},
+      {"general.itemTooltip.dungeonQuality", "false"},
+      {"general.itemTooltip.enableStackingEnchantProgress", "false"},
+      {"general.itemTooltip.enableObtainedDate", "false"},
       // SkyNet Experiments / Slayer / Farming (eigene Solver, sonst doppelt)
       {"helpers.experiments.enableChronomatronSolver", "false"},
       {"helpers.experiments.enableSuperpairsSolver", "false"},
@@ -176,5 +181,40 @@ public final class SkyblockerOff {
          lastCheck = now;
          apply();
       }
+   }
+
+   /** Removes every root command whose code lives in the bundled library (its own /command and aliases). */
+   static int hideCommands(com.mojang.brigadier.CommandDispatcher<?> d) {
+      int n = 0;
+      try {
+         var root = d.getRoot();
+         List<String> drop = new ArrayList<>();
+         for (var c : root.getChildren()) {
+            if (c.getName().toLowerCase().startsWith("skyblocker") || foreign(c, new java.util.HashSet<>())) drop.add(c.getName());
+         }
+         for (String name : drop) {
+            for (String f : new String[]{"children", "literals", "arguments"}) {
+               Field fl = com.mojang.brigadier.tree.CommandNode.class.getDeclaredField(f);
+               fl.setAccessible(true);
+               ((java.util.Map<?, ?>) fl.get(root)).remove(name);
+            }
+            n++;
+         }
+      } catch (Throwable t) {
+         LOG.warn("command cleanup failed: {}", t.toString());
+      }
+      return n;
+   }
+
+   static boolean foreign(com.mojang.brigadier.tree.CommandNode<?> node, java.util.Set<Object> seen) {
+      if (node == null || !seen.add(node)) return false;
+      if (lib(node.getCommand()) || lib(node.getRequirement()) || lib(node.getRedirectModifier())) return true;
+      if (node.getRedirect() != null && foreign(node.getRedirect(), seen)) return true;
+      for (var c : node.getChildren()) if (foreign(c, seen)) return true;
+      return false;
+   }
+
+   private static boolean lib(Object o) {
+      return o != null && o.getClass().getName().startsWith("de.hysky.skyblocker");
    }
 }

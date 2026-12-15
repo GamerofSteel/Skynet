@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.137
+- Wiki lookup (F4) now opens the Fandom wiki
+- Tooltips: dungeon items show their quality and the floor they dropped from
+- Tooltips: stacking enchants (Expertise, Compact, Cultivating, Champion, Hecatomb, Absorb, Toxophilite) show progress to the next level
+- Tooltips: the date an item was obtained
+- Drills: fuel bar under the item in your hotbar and in menus
+- Compact damage: big damage numbers become short (12.3M); crits glow in a crystal gradient
+- Item heads in menus load faster from SkyNet's own data
+
 ## 5.0.136
 - Quick navigation: crystal tabs above and below every SkyBlock menu and your inventory. One click opens Skills, Collections, Pets, Wardrobe, Sacks, Accessory Bag, Storage, Auction House, Bazaar or Crafting, or warps you to your Island, the Hub, the Garden or the Dungeon Hub. The tab of the open menu glows gold
 - Rarity glow: every item gets a crystal background in its rarity color (opacity adjustable)

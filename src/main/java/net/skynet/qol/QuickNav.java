@@ -128,13 +128,19 @@ public final class QuickNav {
    }
 
    private static ItemStack icon(Tab tab) {
-      return ICONS.computeIfAbsent(tab, k -> {
-         try {
-            return k.icon().get();
-         } catch (Throwable e) {
-            return ItemStack.EMPTY;
-         }
-      });
+      ItemStack st = ICONS.get(tab);
+      if (st != null) {
+         return st;
+      }
+      try {
+         st = tab.icon().get();
+      } catch (Throwable e) {
+         st = ItemStack.EMPTY;
+      }
+      if (!st.isEmpty()) {
+         ICONS.put(tab, st); // leere Icons (Komponenten noch nicht gebunden) nicht merken
+      }
+      return st;
    }
 
    /** Zeichnen (nach dem Menü, damit nichts darüber liegt). */
