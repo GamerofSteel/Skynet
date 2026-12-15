@@ -67,16 +67,21 @@ public class ExperimentsScreen extends Screen {
    }
 
    private static ItemStack icon(String id) {
-      return ICONS.computeIfAbsent(id == null ? "" : id, k -> {
+      String key = id == null ? "" : id;
+      ItemStack r = ICONS.computeIfAbsent(key, k -> {
          try {
             Identifier rid = Identifier.withDefaultNamespace(k);
             if (!k.isEmpty() && BuiltInRegistries.ITEM.containsKey(rid)) {
-               return new ItemStack((Item)BuiltInRegistries.ITEM.getValue(rid));
+               return net.skynet.common.Chrome.stack((Item)BuiltInRegistries.ITEM.getValue(rid));
             }
          } catch (RuntimeException ignored) {
          }
          return net.skynet.common.Chrome.stack(Items.EXPERIENCE_BOTTLE);
       });
+      if (r.isEmpty()) {
+         ICONS.remove(key);
+      }
+      return r;
    }
 
    /** Stufen in der Reihenfolge ihres ersten Auftretens. */

@@ -70,7 +70,7 @@ public final class ItemTex {
       }
 
       ItemStack st = this.build(id, name);
-      if (st != null || ItemData.loaded()) {
+      if (st != null || ItemData.loaded() && Chrome.itemsReady()) {
          this.cache.put(key, st == null ? NONE : st);
       }
 
@@ -123,10 +123,16 @@ public final class ItemTex {
 
    private static ItemStack make(Item item, String skin, String model, boolean glint, int color) {
       if (item != null && item != Items.AIR) {
-         ItemStack st = new ItemStack(item);
+         ItemStack st = Chrome.stack(item);
+         if (st.isEmpty()) {
+            return null;
+         }
          if (skin != null && !skin.isEmpty()) {
             if (item != Items.PLAYER_HEAD) {
-               st = new ItemStack(Items.PLAYER_HEAD);
+               st = Chrome.stack(Items.PLAYER_HEAD);
+               if (st.isEmpty()) {
+                  return null;
+               }
             }
 
             Multimap<String, Property> mm = LinkedHashMultimap.create();

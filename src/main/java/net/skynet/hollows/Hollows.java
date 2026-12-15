@@ -421,7 +421,7 @@ public final class Hollows {
          String type = n.substring(n.indexOf("Keeper of ") + 10).split(" ")[0];
          int[] off = Divan.keeperOffset(type);
          if (off != null) {
-            Divan.setCenter(ex + off[0], ey + off[1], ez + off[2]);
+            Divan.setCenter(ex + off[0], ey + off[1], ez + off[2], true);
             spot(
                Crystal.JADE,
                ex + off[0],

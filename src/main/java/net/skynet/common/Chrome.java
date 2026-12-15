@@ -88,6 +88,11 @@ public final class Chrome {
 
    /** Kopf: Icon + SkyNet, Tagline, großer Name, Status, Modul-Tabs, Chips rechts. */
    /** ItemStack, der vor dem Welt-Beitritt (Item-Komponenten noch nicht geladen) nicht abstuerzt. */
+   /** false, solange die Item-Komponenten noch nicht gebunden sind (Server-Wechsel, Hauptmenü). */
+   public static boolean itemsReady() {
+      return !stack(net.minecraft.world.item.Items.STONE).isEmpty();
+   }
+
    public static ItemStack stack(net.minecraft.world.item.Item it) {
       try {
          return new ItemStack(it);

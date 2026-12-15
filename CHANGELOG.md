@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.135
+- Crystal Hollows: Metal Detector solver (Mines of Divan, Jade Crystal parts) rebuilt. It no longer needs a block-exact Mines center: a center that is 1–4 blocks off (Keeper hologram height) is corrected automatically and learned after the first find per lobby. Before, it found no spot and restarted endlessly
+- Metal Detector: fallback without Keepers now searches in 3D instead of only at your own height; possible spots in one column count as one marker ("dig down here")
+- Fix: crash "Components not bound yet" when menus drew item icons during a server switch or before joining a world (Slayer menu, item textures, fishing icons)
+
 ## 5.0.134
 - Simple loading screen when joining Hypixel (logo, SKYNET, progress bar; no island scene)
 - New main menu in a mystic SkyBlock look with animated SKYNET lettering; Hypixel is added to the server list automatically (never joined by itself); styled multiplayer and singleplayer screens

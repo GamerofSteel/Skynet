@@ -2916,7 +2916,14 @@ public final class RevealScreen extends Screen implements Cinematic {
 
    // ===================================================================== Slayer-Ablauf (neo, 5.0.62)
 
-   private static final ItemStack COIN = new ItemStack(Items.GOLD_NUGGET);
+   private static ItemStack coinStack;
+
+   private static ItemStack coin() {
+      if (coinStack == null || coinStack.isEmpty()) {
+         coinStack = net.skynet.common.Chrome.stack(Items.GOLD_NUGGET);
+      }
+      return coinStack;
+   }
    private static final int GOLD = 0xFFFFC832;
 
    /** 3D-Item (Pixel-Extrusion / Kopf-Würfel); solange es lädt: flach, aber nie unsichtbar (min. 30 % Breite). */
@@ -3165,7 +3172,7 @@ public final class RevealScreen extends Screen implements Cinematic {
             g.pose().pushMatrix();
             g.pose().translate(tx, y + 15.0F * S);
             g.pose().scale(is / 16.0F, is / 16.0F);
-            g.item(COIN, 0, 0);
+            g.item(coin(), 0, 0);
             g.pose().popMatrix();
             long dt = t - at[p];
             String v = dt < 650L ? this.rollText(this.bracket(), t) : this.bracket();
@@ -3944,7 +3951,7 @@ public final class RevealScreen extends Screen implements Cinematic {
    private void coinRain(GuiGraphicsExtractor g, int w, int h, long t, long rt, float fade) {
       if (this.coins == null) {
          this.coins = new ItemStack[]{
-            new ItemStack(Items.GOLD_NUGGET), new ItemStack(Items.GOLD_INGOT), new ItemStack(Items.GOLD_BLOCK), new ItemStack(Items.RAW_GOLD)
+            net.skynet.common.Chrome.stack(Items.GOLD_NUGGET), net.skynet.common.Chrome.stack(Items.GOLD_INGOT), net.skynet.common.Chrome.stack(Items.GOLD_BLOCK), net.skynet.common.Chrome.stack(Items.RAW_GOLD)
          };
       }
 

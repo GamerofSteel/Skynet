@@ -329,16 +329,27 @@ public final class FishGamble {
       return Math.min(main != null ? 2 : 3, byTier);
    }
 
+   /** leere Stacks (Item-Komponenten noch nicht gebunden) nicht dauerhaft merken */
+   private static ItemStack noEmpty(String k, ItemStack s) {
+      if (s.isEmpty()) {
+         ICONS.remove(k);
+      }
+      return s;
+   }
+
    static ItemStack custom(String model) {
-      return ICONS.computeIfAbsent("skynet:" + model, k -> {
-         ItemStack s = new ItemStack(Items.TOTEM_OF_UNDYING);
+      return noEmpty("skynet:" + model, ICONS.computeIfAbsent("skynet:" + model, k -> {
+         ItemStack s = net.skynet.common.Chrome.stack(Items.TOTEM_OF_UNDYING);
+         if (s.isEmpty()) {
+            return s;
+         }
          s.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("skynet", model));
          return s;
-      });
+      }));
    }
 
    static ItemStack vanilla(String id) {
-      return ICONS.computeIfAbsent(id, k -> {
+      return noEmpty(id, ICONS.computeIfAbsent(id, k -> {
          try {
             Identifier rid = Identifier.withDefaultNamespace(k);
             if (BuiltInRegistries.ITEM.containsKey(rid)) {
@@ -346,8 +357,8 @@ public final class FishGamble {
             }
          } catch (Throwable ignored) {
          }
-         return new ItemStack(Items.TROPICAL_FISH);
-      });
+         return net.skynet.common.Chrome.stack(Items.TROPICAL_FISH);
+      }));
    }
 
    /** Original-Kopf per NEU-ID, sonst Ersatz. */

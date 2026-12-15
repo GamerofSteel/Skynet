@@ -115,11 +115,18 @@ public final class SbItems {
    }
 
    private static ItemStack stackFor(String k, Identifier model) {
-      return CACHE.computeIfAbsent("@" + k, x -> {
-         ItemStack st = new ItemStack(Items.PAPER);
-         st.set(DataComponents.ITEM_MODEL, model);
-         return st;
-      });
+      ItemStack hit = CACHE.get("@" + k);
+      if (hit != null) {
+         return hit;
+      }
+      // 5.0.135: vor dem Binden der Item-Komponenten (Server-Wechsel, Hauptmenü) kein Absturz und nichts Leeres cachen
+      ItemStack st = Chrome.stack(Items.PAPER);
+      if (st.isEmpty()) {
+         return null;
+      }
+      st.set(DataComponents.ITEM_MODEL, model);
+      CACHE.put("@" + k, st);
+      return st;
    }
 
    /** Item mit Original-Textur zum Drop-Namen, sonst null. */
@@ -139,7 +146,10 @@ public final class SbItems {
       ItemStack st = null;
       Identifier model = PACK.get(k);
       if (model != null) {
-         st = new ItemStack(Items.PAPER);
+         st = Chrome.stack(Items.PAPER);
+         if (st.isEmpty()) {
+            return null;
+         }
          st.set(DataComponents.ITEM_MODEL, model);
       } else {
          String up = k.toUpperCase(Locale.ROOT);
