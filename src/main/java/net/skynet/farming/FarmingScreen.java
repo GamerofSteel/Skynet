@@ -154,7 +154,6 @@ public class FarmingScreen extends SkillScreen {
       o.head(Fmt.tr("Fenster", "Window"));
       o.toggle(Fmt.tr("Farming-Fenster", "Farming window"), Fmt.tr("Coins/h, Crops/h, Pests und Top-Crops im HUD", "Coins/h, crops/h, pests and top crops on the HUD"), d.hud, () -> d.hud = !d.hud, save);
       o.toggle(Fmt.tr("Inventar mitzählen", "Count inventory"), null, d.inventory, () -> d.inventory = !d.inventory, save);
-      o.toggle(Fmt.tr("Skyblocker-Farming-HUD aus", "Hide Skyblocker farming HUD"), Fmt.tr("Skyblocker bleibt installiert, nur sein Farming-Fenster wird versteckt", "Skyblocker stays installed, only its farming window is hidden"), d.hideSkyblockerHud, () -> d.hideSkyblockerHud = !d.hideSkyblockerHud, save);
       o.toggle(Fmt.tr("Pest-Zeile", "Pest line"), Fmt.tr("Lebende Pests, befallene Plots, nächster Pest", "Alive pests, infested plots, nearest pest"), d.pestLine, () -> d.pestLine = !d.pestLine, save);
       o.stepper(Fmt.tr("Top-Crops", "Top crops"), Fmt.tr("Wie viele Crops das Fenster zeigt (0 = keine)", "How many crops the window lists (0 = none)"),
          () -> String.valueOf(d.topItems), () -> d.topItems = clampI(d.topItems - 1, 0, 10), () -> d.topItems = clampI(d.topItems + 1, 0, 10), save);

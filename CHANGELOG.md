@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.0.136
+- Quick navigation: crystal tabs above and below every SkyBlock menu and your inventory. One click opens Skills, Collections, Pets, Wardrobe, Sacks, Accessory Bag, Storage, Auction House, Bazaar or Crafting, or warps you to your Island, the Hub, the Garden or the Dungeon Hub. The tab of the open menu glows gold
+- Rarity glow: every item gets a crystal background in its rarity color (opacity adjustable)
+- Slot numbers: pet level, enchanted book tier, skill and collection levels, minion tier, HOTM/HOTF perk levels
+- Inventory search: Ctrl+F or the magnifier next to any menu. Matches glow gold, everything else dims, the match count sits in the field. It stays on while you flip through storage pages
+- Container value: total value of chests, backpacks, Ender Chest pages, the vault and minions; hover it for the most valuable items
+- Wiki lookup: press F4 on an item to open its wiki page
+- Status bars: crystal bars for health (absorption in gold), mana (with overflow) and defense replace hearts and hunger. The action bar keeps only the rest (skill XP, abilities, Rift time)
+- Ability cooldowns are shown on the item, in menus and in the hotbar
+- Dwarven Mines: Fetchur's item in chat, Puzzler solver marks the right block, finished commissions glow green
+- Quiver warning at 50, 10 and 0 arrows
+- Player menu: the SkyNet button under "Selected Emblem" now says "Open Profile" and moves so it never covers menu items
+- All new options: Right Shift → Inventory & QoL
+
 ## 5.0.135
 - Crystal Hollows: Metal Detector solver (Mines of Divan, Jade Crystal parts) rebuilt. It no longer needs a block-exact Mines center: a center that is 1–4 blocks off (Keeper hologram height) is corrected automatically and learned after the first find per lobby. Before, it found no spot and restarted endlessly
 - Metal Detector: fallback without Keepers now searches in 3D instead of only at your own height; possible spots in one column count as one marker ("dig down here")

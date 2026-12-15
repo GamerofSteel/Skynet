@@ -1,0 +1,143 @@
+package net.skynet.qol;
+
+import com.mojang.blaze3d.platform.InputConstants.Type;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.KeyMapping.Category;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import net.skynet.Safe;
+import net.skynet.common.Fx;
+import org.lwjgl.glfw.GLFW;
+
+/** SkyNet Inventar & QoL: Quick-Nav, Seltenheit, Slot-Zahlen, Suche, Kistenwert, Wiki, Status-Leisten, Cooldowns, Dwarven-Solver. */
+public class QolClient implements ClientModInitializer {
+   private static boolean quiverEmptyShown = false;
+
+   public void onInitializeClient() {
+      QolConfig.load();
+      SkyblockerOff.muteUpdates();
+      Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_qol", "main"));
+      WikiLookup.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.wiki", Type.KEYSYM, GLFW.GLFW_KEY_F4, cat));
+
+      ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+         if (!(screen instanceof AbstractContainerScreen<?> acs)) {
+            return;
+         }
+         ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> {
+            Safe.run("quick nav", () -> QuickNav.draw(acs, g, mx, my));
+            Safe.run("inv search", () -> InvSearch.draw(acs, g, mx, my));
+            Safe.run("chest value", () -> ChestValue.draw(acs, g, mx, my));
+         });
+         ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> !Safe.get("qol click",
+            () -> QuickNav.click(acs, e.x(), e.y(), e.button()) || InvSearch.click(acs, e.x(), e.y(), e.button()), false));
+         ScreenKeyboardEvents.allowKeyPress(screen).register((sc, e) -> Safe.get("qol key",
+            () -> InvSearch.key(acs, e) && WikiLookup.key(acs, e), true));
+         ScreenKeyboardEvents.allowCharType(screen).register((sc, e) -> Safe.get("qol char", () -> InvSearch.chr(acs, e), true));
+      });
+
+      ClientReceiveMessageEvents.MODIFY_GAME.register((msg, overlay) -> Safe.get("status bars", () -> StatusBars.modify(msg, overlay), msg));
+      ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+         if (overlay) {
+            return;
+         }
+         String s = Gui.strip(msg.getString());
+         Safe.run("dwarven chat", () -> Dwarven.onChat(s));
+         Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
+         Safe.run("quiver chat", () -> quiver(s));
+      });
+
+      HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, old -> (g, dt) -> {
+         if (Safe.get("bars fresh", StatusBars::fresh, false)) {
+            Safe.run("health bar", () -> StatusBars.health(g));
+         } else {
+            old.extractRenderState(g, dt);
+         }
+      });
+      HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, old -> (g, dt) -> {
+         if (Safe.get("bars fresh", StatusBars::fresh, false)) {
+            Safe.run("mana bar", () -> StatusBars.mana(g));
+         } else {
+            old.extractRenderState(g, dt);
+         }
+      });
+      HudElementRegistry.replaceElement(VanillaHudElements.ARMOR_BAR, old -> (g, dt) -> {
+         if (!Safe.get("bars fresh", StatusBars::fresh, false)) {
+            old.extractRenderState(g, dt);
+         }
+      });
+      HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "cooldowns"),
+         (g, dt) -> Safe.run("cooldown hud", () -> Cooldowns.hud(g)));
+
+      UseItemCallback.EVENT.register((player, world, hand) -> {
+         if (world.isClientSide()) {
+            Safe.run("cooldown use", () -> Cooldowns.use(player.getItemInHand(hand)));
+         }
+         return InteractionResult.PASS;
+      });
+      UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+         if (world.isClientSide()) {
+            Safe.run("cooldown use", () -> Cooldowns.use(player.getItemInHand(hand)));
+         }
+         return InteractionResult.PASS;
+      });
+
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Safe.run("qol search tick", () -> InvSearch.tick(mc));
+         Safe.run("puzzler", () -> Dwarven.tick(mc));
+         Safe.run("library off", () -> SkyblockerOff.tick(mc));
+      });
+      ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> QolConfig.flush());
+
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetqol")
+         .executes(c -> {
+            Fx.msg("§d[SkyNet]", "§7Inventory & QoL options: §fRight Shift → Inventory & QoL");
+            return 1;
+         })
+         .then(ClientCommands.literal("bars").executes(c -> {
+            StatusBars.Stats s = StatusBars.last;
+            Fx.msg("§d[SkyNet]", "§7HP §f" + s.hp + "/" + s.maxHp + " §7Def §f" + s.def + " §7Mana §f" + s.mana + "/" + s.maxMana
+               + " §7Overflow §f" + s.overflow + " §7age §f" + (System.currentTimeMillis() - StatusBars.lastAt) + "ms");
+            return 1;
+         }))
+         .then(ClientCommands.literal("fetchur").executes(c -> {
+            Fx.msg("§d[SkyNet]", "§7Fetchur answers: §f" + String.join("§8, §f", Dwarven.ANSWERS.values()));
+            return 1;
+         }))));
+   }
+
+   /** Köcher-Warnung (Hypixel-Meldungen). */
+   static void quiver(String s) {
+      if (!QolConfig.D.quiverWarning || !s.contains("left in your Quiver!")) {
+         return;
+      }
+      if (s.startsWith("You don't have any more")) {
+         if (!quiverEmptyShown) {
+            quiverEmptyShown = true;
+            Fx.title("§c§lQUIVER EMPTY", "§7Refill your arrows", 50);
+            Fx.sound("minecraft:block.note_block.bass", 1.0F, 0.6F);
+         }
+      } else if (s.startsWith("You only have 10")) {
+         quiverEmptyShown = false;
+         Fx.title("§c10 arrows left", "§7Quiver almost empty", 40);
+         Fx.sound("minecraft:block.note_block.pling", 1.0F, 0.8F);
+      } else if (s.startsWith("You only have 50")) {
+         quiverEmptyShown = false;
+         Fx.title("§e50 arrows left", "", 30);
+      }
+   }
+}

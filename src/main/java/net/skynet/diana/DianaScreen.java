@@ -712,7 +712,7 @@ public class DianaScreen extends Screen {
          y,
          w,
          Theme.tr("Andere Mods aus", "Turn off other mods"),
-         Theme.tr("Burrow-Anzeigen von Skyblocker/SkyHanni abschalten", "Disable Skyblocker/SkyHanni burrow displays"),
+         Theme.tr("Burrow-Anzeigen anderer Mods abschalten", "Disable other mods' burrow displays"),
          () -> Config.D.disableOthers,
          () -> Config.D.disableOthers = !Config.D.disableOthers,
          mx,

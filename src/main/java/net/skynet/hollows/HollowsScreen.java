@@ -470,30 +470,10 @@ public class HollowsScreen extends Screen {
          save.run();
       });
 
-      sy = this.head(g, sx, sy, sw, Theme.tr("Wegpunkte & Skyblocker", "Waypoints & Skyblocker"));
+      sy = this.head(g, sx, sy, sw, Theme.tr("Wegpunkte", "Waypoints"));
       sy = this.vt(g, sx, sy, sw, Theme.tr("Geteilte Wegpunkte aus dem Chat", "Shared waypoints from chat"), Config.D.chatWaypoints, mx, my, () -> {
          Config.D.chatWaypoints = !Config.D.chatWaypoints;
          save.run();
-      });
-      sy = this.vt(g, sx, sy, sw, Theme.tr("Orte von Skyblocker übernehmen", "Use Skyblocker's locations"), Config.D.skyblockerBridge, mx, my, () -> {
-         Config.D.skyblockerBridge = !Config.D.skyblockerBridge;
-         save.run();
-      });
-      String sbs = !SkyblockerBridge.installed()
-         ? Theme.tr("§8Skyblocker nicht installiert", "§8Skyblocker not installed")
-         : (SkyblockerBridge.status.isEmpty()
-            ? Theme.tr("§7Skyblocker bereit", "§7Skyblocker ready")
-            : (!SkyblockerBridge.status.contains("nicht") && !SkyblockerBridge.status.contains("not") ? "§a" : "§c")
-               + SkyblockerBridge.status
-               + (SkyblockerBridge.lastCount > 0 ? " §7· " + SkyblockerBridge.lastCount + Theme.tr(" Orte", " places") : ""));
-      g.text(this.font, Theme.fit(this.font, sbs, sw - 8), sx + 7, sy, -1446409, false);
-      sy += 13;
-      sy = this.vt(g, sx, sy, sw, Theme.tr("Skyblocker-Doppelungen aus", "Turn off Skyblocker duplicates"), Config.D.hideSkyblockerDup, mx, my, () -> {
-         Config.D.hideSkyblockerDup = !Config.D.hideSkyblockerDup;
-         save.run();
-         if (Config.D.hideSkyblockerDup) {
-            SkyblockerBridge.tuneSkyblocker();
-         }
       });
       g.disableScissor();
       // Klickflächen außerhalb des sichtbaren Bereichs verwerfen

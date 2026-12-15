@@ -1,0 +1,60 @@
+package net.skynet.qol;
+
+import net.skynet.common.JsonCfg;
+
+/** config/skynet-qol.json: Inventar- und Komfort-Funktionen. Alle public-Booleans erscheinen automatisch in SkyNet Settings. */
+public final class QolConfig {
+   private static final JsonCfg<Data> FILE = new JsonCfg<>("skynet-qol.json", Data.class, Data::new);
+   public static Data D = new Data();
+
+   private QolConfig() {
+   }
+
+   public static void load() {
+      D = FILE.load();
+      if (D == null) {
+         D = new Data();
+      }
+   }
+
+   public static void save() {
+      FILE.save();
+   }
+
+   public static void flush() {
+      FILE.flush();
+   }
+
+   public static final class Data {
+      /** Kristall-Leiste über und unter jedem SkyBlock-Menü (Skills, Collections, Pets, Wardrobe, Sacks, Accessories, Storage, Bazaar, AH, Crafting …) */
+      public boolean quickNav = true;
+      /** Untere Leiste (Auction House, Bazaar, Crafting, Island, Hub, Garden, Dungeon Hub) */
+      public boolean quickNavBottom = true;
+      /** Leuchtender Seltenheits-Hintergrund hinter jedem Item */
+      public boolean rarityBackgrounds = true;
+      /** Deckkraft des Seltenheits-Hintergrunds in Prozent */
+      public int rarityOpacity = 70;
+      /** Zahlen auf Slots: Pet-Level, Buch-Stufe, Skill-/Collection-Level, Minion-Stufe, HOTM-Perks */
+      public boolean slotText = true;
+      /** Gesamtwert von Kisten, Backpacks, Ender Chest und Vault */
+      public boolean chestValue = true;
+      /** Suche in jedem Menü (Strg+F oder Lupe) */
+      public boolean inventorySearch = true;
+      /** Taste über einem Item öffnet die Wiki-Seite */
+      public boolean wikiLookup = true;
+      /** Eigene Lebens-, Mana-, Defense-Leisten statt Herzen und Aktionsleisten-Text */
+      public boolean statusBars = true;
+      /** Zahlen auf den Leisten */
+      public boolean statusBarText = true;
+      /** Fetchur-Rätsel lösen (Dwarven Mines) */
+      public boolean fetchurSolver = true;
+      /** Puzzler-Pfeile lösen und Zielblock markieren */
+      public boolean puzzlerSolver = true;
+      /** Fertige Commissions im Menü grün markieren */
+      public boolean commissionHighlight = true;
+      /** Warnung, wenn der Köcher fast leer ist */
+      public boolean quiverWarning = true;
+      /** Item-Zeiten (Ability-Cooldowns) als Balken auf dem Slot */
+      public boolean itemCooldowns = true;
+   }
+}

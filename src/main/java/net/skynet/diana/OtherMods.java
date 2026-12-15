@@ -51,12 +51,8 @@ public final class OtherMods {
             f.setBoolean(myth, false);
          }
 
-         if (!toldSkyblocker) {
-            toldSkyblocker = true;
-            DianaClient.msg(
-               Theme.tr("§7Skyblockers Diana-Hilfe ausgeschaltet, damit sich nichts überlagert.", "§7Turned off Skyblocker's Diana helper so nothing overlaps.")
-            );
-         }
+         // still abschalten: die Bibliothek läuft nur im Hintergrund, keine Chat-Meldung mehr
+         toldSkyblocker = true;
       }
    }
 

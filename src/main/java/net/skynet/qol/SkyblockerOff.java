@@ -1,0 +1,180 @@
+package net.skynet.qol;
+
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Die eingebaute Bibliothek läuft nur noch im Hintergrund (Dungeons, Crystal Hollows, Item-Daten). Alles, was SkyNet
+ * selbst kann, wird dort beim Start abgeschaltet, ihr eigenes Einstellungsfenster öffnet stattdessen SkyNet Settings.
+ */
+public final class SkyblockerOff {
+   private static final Logger LOG = LoggerFactory.getLogger("SkyNet");
+   /** Pfad im Config-Baum, Wert (Boolean oder Enum-Name). */
+   static final String[][] OFF = {
+      // eigene UI-Elemente der Bibliothek
+      {"uiAndVisuals.showConfigButton", "false"},
+      {"uiAndVisuals.showCustomizeButton", "false"},
+      {"general.enableTips", "false"},
+      // SkyNet Inventar & QoL
+      {"quickNav.enableQuickNav", "false"},
+      {"general.itemInfoDisplay.itemRarityBackgrounds", "false"},
+      {"uiAndVisuals.slotText.slotTextToggled", "false"},
+      {"uiAndVisuals.chestValue.enableChestValue", "false"},
+      {"uiAndVisuals.inventorySearch.enabled", "OFF"},
+      {"general.wikiLookup.enableWikiLookup", "false"},
+      {"uiAndVisuals.bars.enableBars", "false"},
+      {"uiAndVisuals.bars.enableBarsRift", "false"},
+      {"uiAndVisuals.itemCooldown.enableItemCooldowns", "false"},
+      {"general.quiverWarning.enableQuiverWarning", "false"},
+      {"general.quiverWarning.enableQuiverWarningInDungeons", "false"},
+      {"general.quiverWarning.enableQuiverWarningAfterDungeon", "false"},
+      {"mining.dwarvenMines.solveFetchur", "false"},
+      {"mining.dwarvenMines.solvePuzzler", "false"},
+      {"mining.commissionHighlight", "false"},
+      // SkyNet Experiments / Slayer / Farming (eigene Solver, sonst doppelt)
+      {"helpers.experiments.enableChronomatronSolver", "false"},
+      {"helpers.experiments.enableSuperpairsSolver", "false"},
+      {"helpers.experiments.enableUltrasequencerSolver", "false"},
+      {"slayers.endermanSlayer.highlightBeacons", "false"},
+      {"slayers.endermanSlayer.highlightNukekubiHeads", "false"},
+      {"slayers.endermanSlayer.lazerTimer", "false"},
+      {"farming.pestHighlighter.enabled", "false"},
+      {"general.specialEffects.rareDropEffects", "false"},
+      {"general.specialEffects.rareDyeDropEffects", "false"}
+   };
+   private static long lastCheck = 0L;
+
+   private SkyblockerOff() {
+   }
+
+   private static Class<?> mgr() {
+      try {
+         return Class.forName("de.hysky.skyblocker.config.SkyblockerConfigManager");
+      } catch (Throwable t) {
+         return null;
+      }
+   }
+
+   /** Feld am Pfad holen: {Besitzer, Feld} oder null. */
+   static Object[] resolve(Object root, String path) {
+      try {
+         String[] p = path.split("\\.");
+         Object o = root;
+         for (int i = 0; i < p.length - 1; i++) {
+            o = o.getClass().getField(p[i]).get(o);
+            if (o == null) {
+               return null;
+            }
+         }
+         Field f = o.getClass().getField(p[p.length - 1]);
+         return new Object[]{o, f};
+      } catch (Throwable t) {
+         return null;
+      }
+   }
+
+   @SuppressWarnings({"unchecked", "rawtypes"})
+   static Object value(Field f, String v) {
+      Class<?> t = f.getType();
+      if (t == boolean.class || t == Boolean.class) {
+         return Boolean.parseBoolean(v);
+      }
+      if (t.isEnum()) {
+         return Enum.valueOf((Class<? extends Enum>)t, v);
+      }
+      return null;
+   }
+
+   /** Welche Pfade noch nicht stimmen. */
+   static List<String[]> todo(Object cfg) {
+      List<String[]> out = new ArrayList<>();
+      for (String[] d : OFF) {
+         Object[] r = resolve(cfg, d[0]);
+         if (r == null) {
+            continue;
+         }
+         try {
+            Field f = (Field)r[1];
+            Object want = value(f, d[1]);
+            if (want != null && !want.equals(f.get(r[0]))) {
+               out.add(d);
+            }
+         } catch (Throwable ignored) {
+         }
+      }
+      return out;
+   }
+
+   /** Beim Start und danach alle 30 s prüfen (falls etwas den Wert zurücksetzt). */
+   public static void apply() {
+      Class<?> m = mgr();
+      if (m == null) {
+         return;
+      }
+      try {
+         Object cfg = m.getMethod("get").invoke(null);
+         List<String[]> todo = todo(cfg);
+         if (todo.isEmpty()) {
+            return;
+         }
+         Consumer<Object> fix = c -> {
+            for (String[] d : todo) {
+               Object[] r = resolve(c, d[0]);
+               if (r != null) {
+                  try {
+                     Field f = (Field)r[1];
+                     f.set(r[0], value(f, d[1]));
+                  } catch (Throwable ignored) {
+                  }
+               }
+            }
+         };
+         try {
+            m.getMethod("update", Consumer.class).invoke(null, fix);
+         } catch (NoSuchMethodException e) {
+            fix.accept(cfg);
+         }
+         LOG.info("SkyNet: switched {} background features to SkyNet", todo.size());
+      } catch (Throwable t) {
+         LOG.warn("SkyNet: could not adjust background library settings", t);
+      }
+   }
+
+   /** Update-Hinweise der Bibliothek abschalten (SkyNet liefert sie fest mit, Updates kommen mit SkyNet). */
+   public static void muteUpdates() {
+      try {
+         java.nio.file.Path p = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("skyblocker").resolve("update_notifications_v2.json");
+         if (java.nio.file.Files.exists(p)) {
+            String s = java.nio.file.Files.readString(p);
+            String t = s.replaceAll("\"enabled\"\\s*:\\s*true", "\"enabled\": false");
+            if (!t.equals(s)) {
+               java.nio.file.Files.writeString(p, t);
+            }
+         }
+      } catch (Throwable ignored) {
+      }
+   }
+
+   /** Tick: Einstellungsfenster der Bibliothek durch SkyNet Settings ersetzen, alle 30 s nachprüfen. */
+   static void tick(Minecraft mc) {
+      Screen s = mc.gui.screen();
+      if (s != null) {
+         String n = s.getClass().getName();
+         if (n.startsWith("dev.isxander.yacl3.") || n.startsWith("de.hysky.skyblocker.config.")) {
+            mc.gui.setScreen(new net.skynet.gui.SkyNetSettings(null, null));
+            return;
+         }
+      }
+      long now = System.currentTimeMillis();
+      if (now - lastCheck > 30_000L) {
+         lastCheck = now;
+         apply();
+      }
+   }
+}

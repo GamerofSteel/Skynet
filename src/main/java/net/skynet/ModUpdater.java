@@ -42,8 +42,7 @@ import org.slf4j.LoggerFactory;
 public final class ModUpdater {
    private static final String[][] MODS = new String[][]{
       {"fabric-api", "fabric-api", "Fabric API"},
-      {"fabric-language-kotlin", "fabric-language-kotlin", "Fabric Language Kotlin"},
-      {"skyblocker", "skyblocker-liap", "Skyblocker"}
+      {"fabric-language-kotlin", "fabric-language-kotlin", "Fabric Language Kotlin"}
    };
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).followRedirects(Redirect.NORMAL).build();
    private static final ConcurrentLinkedQueue<String> NOTES = new ConcurrentLinkedQueue<>();
@@ -202,9 +201,9 @@ public final class ModUpdater {
                }
             }
 
-            ArrayList var40 = new ArrayList();
+            List<Path> var40 = new ArrayList<>();
 
-            try (Stream var41 = Files.list(mods)) {
+            try (Stream<Path> var41 = Files.list(mods)) {
                for (Path p : var41.filter(px -> px.getFileName().toString().endsWith(".jar")).toList()) {
                   try (ZipFile z = new ZipFile(p.toFile())) {
                      JsonObject o = fmj(z);

@@ -42,6 +42,10 @@ public class HollowsClient implements ClientModInitializer {
             Config.load();
          }
 
+         // Skyblocker laeuft nur noch als Datenquelle im Hintergrund: Bruecke immer an, keine eigenen Schalter mehr
+         Config.D.skyblockerBridge = true;
+         Config.D.hideSkyblockerDup = true;
+         net.skynet.farming.FarmingConfig.D.hideSkyblockerHud = true;
          SkyblockerBridge.probe();
          SkyblockerBridge.tuneSkyblocker();
       });

@@ -51,6 +51,7 @@ public final class ViewButton {
                }
             }).bounds(-100, -100, 18, 18).build();
             b.visible = false;
+            b.setAlpha(0.0F); // nur die eigene Pille ist sichtbar, der Vanilla-Knopf bleibt klickbar, aber unsichtbar
             Screens.getWidgets(screen).add(b);
             ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> net.skynet.Safe.run("view button", () -> place(acs, b, g, mx, my)));
          }
@@ -85,6 +86,34 @@ public final class ViewButton {
       return null;
    }
 
+   /** true, wenn das Rechteck kein Item im Menue und nichts ausserhalb des Bildschirms verdeckt. */
+   private static boolean free(AbstractContainerScreen<?> acs, int l, int t, int x, int y, int w, int h) {
+      Minecraft mc = Minecraft.getInstance();
+      if (x < 2 || y < 2 || x + w > mc.getWindow().getGuiScaledWidth() - 2 || y + h > mc.getWindow().getGuiScaledHeight() - 2) {
+         return false;
+      }
+      if (net.skynet.qol.QuickNav.occupied(acs, x, y, w, h)) {
+         return false; // Quick-Nav-Reiter, Lupe und Suchfeld nicht verdecken (sie würden auch den Klick schlucken)
+      }
+      for (Slot sl : acs.getMenu().slots) {
+         int sx = l + sl.x - 1;
+         int sy = t + sl.y - 1;
+         if (sx < x + w && sx + 18 > x && sy < y + h && sy + 18 > y) {
+            ItemStack it = sl.getItem();
+            if (it != null && !it.isEmpty() && !isFiller(it)) {
+               return false;
+            }
+         }
+      }
+      return true;
+   }
+
+   /** Glasscheiben-Fueller im Hypixel-Menue zaehlen als leer. */
+   private static boolean isFiller(ItemStack it) {
+      String n = strip(it.getHoverName().getString());
+      return n.isEmpty() && it.getItem().toString().contains("glass_pane");
+   }
+
    private static void place(AbstractContainerScreen<?> acs, Button b, GuiGraphicsExtractor g, int mx, int my) {
       Slot em = emblem(acs);
       if (em == null) {
@@ -93,19 +122,42 @@ public final class ViewButton {
          b.setY(-100);
          return;
       }
-      int x = Slots.left(acs) + em.x - 1;
-      int y = Slots.top(acs) + em.y + 17;
+      Font f = Minecraft.getInstance().font;
+      // Ein Knopf: Logo + „Open Profile“, damit klar ist, was er macht
+      String lbl = "Open Profile";
+      int w = 18 + f.width(lbl) + 6;
+      int h = 18;
+      int l = Slots.left(acs);
+      int t = Slots.top(acs);
+      int ex = l + em.x - 1;
+      int ey = t + em.y - 1;
+      // Platz suchen, der keine Items im Menue verdeckt: unter, ueber, rechts, links vom Emblem
+      int[][] cand = {
+         {ex + 9 - w / 2, ey + 18}, {ex + 9 - w / 2, ey - 18}, {ex + 18, ey}, {ex - w, ey},
+         {ex + 9 - w / 2, ey + 36}, {l - w - 4, ey}
+      };
+      int x = cand[cand.length - 1][0]; // Notfall: links neben dem Menü
+      int y = cand[cand.length - 1][1];
+      for (int[] c : cand) {
+         if (free(acs, l, t, c[0], c[1], w, h)) {
+            x = c[0];
+            y = c[1];
+            break;
+         }
+      }
       b.setX(x);
       b.setY(y);
+      b.setWidth(w);
       b.visible = true;
       b.active = true;
-      boolean hov = mx >= x && mx < x + 18 && my >= y && my < y + 18;
+      boolean hov = mx >= x && mx < x + w && my >= y && my < y + h;
       long now = System.currentTimeMillis();
       float pu = (float)(0.5 + 0.5 * Math.sin(now / 450.0));
-      Font f = Minecraft.getInstance().font;
-      Theme.rrect(g, x - 1, y - 1, 20, 20, 4, Theme.alpha(0xFFB57CFF, (int)((hov ? 140.0F : 50.0F + 40.0F * pu))));
-      Theme.box(g, x, y, 18, 18, hov ? 0xFF2B1A6E : 0xFF150F38, hov ? 0xFFFFC938 : 0xFF7A4CFF);
+      Theme.rrect(g, x - 1, y - 1, w + 2, h + 2, 6, Theme.alpha(0xFFB57CFF, (int)((hov ? 140.0F : 50.0F + 40.0F * pu))));
+      Theme.rrect(g, x, y, w, h, 5, hov ? 0xFF2B1A6E : 0xFF1A1240, hov ? 0xFF1E1352 : 0xFF0E0A2A);
+      Theme.ring(g, x, y, w, h, 5, hov ? 0xFFFFC938 : 0xFF7A4CFF);
       Mystic.tex(g, Mystic.logoNow(), x + 2, y + 2, 14, 14, 192, 192, -1);
+      g.text(f, lbl, x + 18, y + 5, hov ? 0xFFFFE08A : 0xFFE9DDFF, true);
       if (hov) {
          String n = target(acs);
          List<Component> tip = n == null

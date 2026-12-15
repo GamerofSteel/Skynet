@@ -48,7 +48,7 @@ public class SkyNetSettings extends Screen {
       new Cat("diana", "Diana", "net.skynet.diana.Config", "diana"),
       new Cat("money", "Money", "net.skynet.money.MoneyConfig", "money"),
       new Cat("music", "Music", "net.skynet.music.Config", "music"),
-      new Cat("skyblocker", "Skyblocker", null, null)
+      new Cat("inventory", "Inventory & QoL", "net.skynet.qol.QolConfig", null)
    );
 
    /** Int-Felder, die einstellbar sind: Name (endsWith) → {min, max, step}. Alles andere ist interner Zustand. */
@@ -73,6 +73,7 @@ public class SkyNetSettings extends Screen {
       RANGE.put("mapPx", new int[]{80, 400, 10});
       RANGE.put("mapSize", new int[]{0, 2, 1});
       RANGE.put("mapOpacity", new int[]{10, 100, 5});
+      RANGE.put("rarityOpacity", new int[]{20, 100, 5});
       RANGE.put("volume", new int[]{0, 100, 5});
       RANGE.put("volStep", new int[]{1, 20, 1});
       RANGE.put("bass", new int[]{-10, 10, 1});
@@ -190,7 +191,6 @@ public class SkyNetSettings extends Screen {
             case "keys" -> cy = this.keysPage(g, cx, cy, cw);
             case "modules" -> cy = this.modulesPage(g, cx, cy, cw);
             case "hud" -> cy = this.hudPage(g, cx, cy, cw);
-            case "skyblocker" -> cy = this.skyblockerPage(g, cx, cy, cw);
             default -> {
                for (Cat c : CATS) {
                   if (c.key.equals(cat)) {
@@ -366,42 +366,6 @@ public class SkyNetSettings extends Screen {
       return y + 10;
    }
 
-   // ---------------- Skyblocker ----------------
-
-   private int skyblockerPage(GuiGraphicsExtractor g, int x, int y, int w) {
-      y = this.header(g, x, y, w, "Skyblocker", "SkyNet works on its own. Skyblocker is optional and only adds extra data.");
-      boolean inst = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("skyblocker");
-      g.text(this.font, "§7Skyblocker: " + (inst ? "§ainstalled" : "§8not installed"), x + 6, y, -1, false);
-      y += 16;
-      String[][] rows = {
-         {"Crystal Hollows locations", "own: zones, NPCs, Corleone, Key Guardian, structure scan, chat coords", "+ Skyblocker waypoints (optional)"},
-         {"Item value (networth)", "own: Bazaar / Lowest BIN prices", "+ Skyblocker networth for upgrades (optional)"},
-         {"Duplicate HUDs", "SkyNet turns off Skyblocker's copies of SkyNet features", "toggle in Crystal Hollows settings"},
-         {"Mining / Farming / Fishing", "100 % own", ""},
-         {"Experiments solver", "100 % own", ""},
-         {"Diana", "100 % own (only disables other mods' burrow guesses)", ""}
-      };
-      for (String[] r : rows) {
-         g.text(this.font, "§f" + r[0], x + 6, y, -1, false);
-         g.text(this.font, Theme.fit(this.font, "§a" + r[1], w - 12), x + 6, y + 11, -1, false);
-         if (!r[2].isEmpty()) {
-            g.text(this.font, Theme.fit(this.font, "§8" + r[2], w - 12), x + 6, y + 22, -1, false);
-            y += 11;
-         }
-         y += 26;
-      }
-      Cat h = null;
-      for (Cat c : CATS) {
-         if (c.key.equals("hollows")) {
-            h = c;
-         }
-      }
-      if (h != null && Modules.on("hollows")) {
-         y = this.configPage(g, h, x, y + 4, w, "skyblocker");
-      }
-      return y;
-   }
-
    // ---------------- Config per Reflection ----------------
 
    static final class Opt {
@@ -474,7 +438,8 @@ public class SkyNetSettings extends Screen {
          List<Opt> l = new ArrayList<>();
          for (Field f : type.getFields()) {
             int mod = f.getModifiers();
-            if (Modifier.isStatic(mod) || Modifier.isTransient(mod) || Modifier.isFinal(mod) || f.getName().equals("keyDefaulted")) {
+            if (Modifier.isStatic(mod) || Modifier.isTransient(mod) || Modifier.isFinal(mod) || f.getName().equals("keyDefaulted")
+               || f.getName().toLowerCase(Locale.ROOT).contains("skyblocker")) {
                continue;
             }
             Class<?> t = f.getType();
@@ -524,10 +489,7 @@ public class SkyNetSettings extends Screen {
       }
       Object h = holder(c);
       for (Opt o : opts(c)) {
-         if (filter != null && !filter.equals("skyblocker") && !this.matches(o, filter)) {
-            continue;
-         }
-         if ("skyblocker".equals(filter) && !o.f.getName().toLowerCase(Locale.ROOT).contains("skyblocker")) {
+         if (filter != null && !this.matches(o, filter)) {
             continue;
          }
          y = this.optRow(g, o, h, x, y, w);

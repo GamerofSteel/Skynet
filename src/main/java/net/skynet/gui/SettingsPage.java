@@ -119,7 +119,7 @@ public class SettingsPage extends Page {
          g,
          this.x + 10,
          this.y + 168,
-         Fmt.tr("Mods automatisch aktualisieren (Skyblocker, Fabric API …)", "Auto-update mods (Skyblocker, Fabric API …)"),
+         Fmt.tr("Mods automatisch aktualisieren (Fabric API …)", "Auto-update mods (Fabric API …)"),
          Store.S.autoUpdateMods,
          mx,
          my,
