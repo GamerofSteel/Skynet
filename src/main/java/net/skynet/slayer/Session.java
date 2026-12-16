@@ -19,11 +19,14 @@ public final class Session {
    private static long lastTick = 0L;
    private static long lastSample = 0L;
    private static int killBase = -1;
+   /** Beginn der Sitzung (Spielstart oder /skynets session). */
+   public static volatile long startAt = System.currentTimeMillis();
 
    private Session() {
    }
 
    public static synchronized void reset() {
+      startAt = System.currentTimeMillis();
       POINTS.clear();
       profit = 0.0;
       activeMs = 0L;
@@ -71,6 +74,45 @@ public final class Session {
             POINTS.remove(i);
          }
       }
+   }
+
+   /** Drops dieser Sitzung (ohne noch verdeckte Spin-Drops), neueste zuerst. */
+   public static List<Config.Drop> drops() {
+      List<Config.Drop> out = new ArrayList<>();
+      for (Config.Drop d : new ArrayList<>(Config.D.drops)) {
+         if (d != null && d.at >= startAt && !d.manual && !Drops.veiled(d)) {
+            out.add(d);
+         }
+      }
+      out.sort((a, b) -> Long.compare(b.at, a.at));
+      return out;
+   }
+
+   /**
+    * Bosse seit dem letzten Drop mit Rang ≥ minRank (für diesen Slayer), aus Kill- und Drop-Verlauf.
+    * Nie gedroppt → alle Kills. Reicht der Kill-Verlauf (500) nicht so weit zurück, endet der Text mit „+“.
+    */
+   public static String since(SlayerType t, int minRank) {
+      long last = 0L;
+      for (Config.Drop d : new ArrayList<>(Config.D.drops)) {
+         if (d != null && !d.manual && t.name().equals(d.slayer) && d.rank >= minRank && !Drops.veiled(d)) {
+            last = Math.max(last, d.at);
+         }
+      }
+      if (last == 0L) {
+         return String.valueOf(Slayer.kills(t));
+      }
+      int n = 0;
+      long oldest = Long.MAX_VALUE;
+      for (Config.Kill k : new ArrayList<>(Config.D.kills)) {
+         if (k != null && t.name().equals(k.slayer)) {
+            oldest = Math.min(oldest, k.at);
+            if (k.at > last) {
+               n++;
+            }
+         }
+      }
+      return n + (oldest > last && Config.D.kills.size() >= 500 ? "+" : "");
    }
 
    public static double profit() {

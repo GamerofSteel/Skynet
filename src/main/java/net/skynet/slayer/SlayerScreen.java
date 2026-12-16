@@ -271,11 +271,13 @@ public class SlayerScreen extends Screen {
       java.util.List<Object[]> foot = new java.util.ArrayList<>();
       foot.add(new Object[]{Theme.tr("✥ HUD bearbeiten", "✥ Edit HUD"), (Runnable)() -> this.minecraft.gui.setScreen(new HudEditScreen(this))});
       net.skynet.common.Chrome.footer(g, this.font, this.W, this.H, AC, mx, my, this.adder(), "slayer", foot, this::onClose);
-      String[] tabs = new String[]{Theme.tr("RNG-Drops", "RNG drops"), Theme.tr("Alle Drops", "All drops"), Theme.tr("MF-Schmiede", "MF Forge")};
+      String[] tabs = new String[]{Theme.tr("RNG-Drops", "RNG drops"), Theme.tr("Alle Drops", "All drops"), Theme.tr("MF-Schmiede", "MF Forge"), "Session"};
       net.skynet.common.Chrome.Cols C = net.skynet.common.Chrome.cols(this.W, this.H);
       int top = C.top;
       // Alle Drops / MF-Schmiede: breite Karte über Live + Mitte, Einstellungen bleiben rechts
-      if (this.tab == 2) {
+      if (this.tab == 3) {
+         this.sessionTab(g, C.lx, top, C.lw + 12 + C.mw, C.ch, mx, my);
+      } else if (this.tab == 2) {
          this.mfTab(g, C.lx, top, C.lw + 12 + C.mw, C.ch, mx, my);
       } else if (this.tab == 1) {
          this.dropsTab(g, C.lx, top, C.lw + 12 + C.mw, C.ch, mx, my);
@@ -1090,7 +1092,7 @@ public class SlayerScreen extends Screen {
          return true;
       }
 
-      if (this.tab != 1 && this.tab != 2) {
+      if (this.tab != 1 && this.tab != 2 && this.tab != 3) {
          return super.mouseScrolled(mx, my, h, v);
       }
 
@@ -1268,6 +1270,143 @@ public class SlayerScreen extends Screen {
          "Live: tab list (cookie/potion) & worn armor · otherwise profile API (up to 1 min old) · slayer cost = T4 quest fees"
       );
       g.text(this.font, Theme.fit(this.font, hint, iw), cx0, y0 + h + 3, -10656384, false);
+   }
+
+   /** Session-Rückblick: Zeit, Kills, Profit, Drops dieser Sitzung samt Wert und „Bosse seit …“ je Slayer. */
+   private void sessionTab(GuiGraphicsExtractor g, int x0, int y0, int w, int h, int mx, int my) {
+      this.card(g, x0, y0, w, h, Theme.tr("Session · seit Spielstart bzw. /skynets session", "Session · since game start or /skynets session"), -1750963);
+      int cx0 = x0 + 12;
+      int top = y0 + 26;
+      int bottom = y0 + h - 8;
+      int iw = w - 24;
+      g.enableScissor(cx0, top, cx0 + iw, bottom);
+      int y = top - (int)this.scroll;
+
+      // Kennzahlen
+      List<Config.Drop> drops = Session.drops();
+      double value = 0.0;
+      for (Config.Drop d : drops) {
+         if (d.value > 0.0) {
+            value += d.value;
+         }
+      }
+      double pr = Session.profit();
+      double ph = Session.perHour(pr);
+      long act = Session.activeMs() / 60000L;
+      String[][] tiles = {
+         {Theme.tr("Aktive Zeit", "Active time"), act >= 60 ? act / 60 + "h " + act % 60 + "m" : act + "m"},
+         {"Kills", String.valueOf(Session.kills())},
+         {"Drops", String.valueOf(drops.size())},
+         {Theme.tr("Drop-Wert", "Drop value"), Slayer.fmt(value)},
+         {"Profit", (pr < 0 ? "-" : "") + Slayer.fmt(Math.abs(pr))},
+         {"Coins/h", Double.isNaN(ph) ? "–" : Slayer.fmt(ph)}
+      };
+      int tw = (iw - 5 * 6) / 6;
+      for (int i = 0; i < tiles.length; i++) {
+         int tx = cx0 + i * (tw + 6);
+         int col = i == 4 ? (pr < 0 ? -303249 : -13315175) : (i == 3 ? -10390 : -5796870);
+         Theme.round(g, tx, y, tw, 30, Theme.alpha(col, 28));
+         g.fill(tx, y + 1, tx + 2, y + 29, col);
+         g.text(this.font, Theme.fit(this.font, tiles[i][0], tw - 10), tx + 7, y + 5, -7892824, false);
+         Theme.big(g, this.font, Theme.fit(this.font, tiles[i][1], (int)((tw - 10) / 1.15F)), tx + 7, y + 16, 1.15F, -1446409);
+      }
+      y += 38;
+
+      // Bosse seit dem letzten Drop
+      String lbl = Theme.tr("BOSSE SEIT DEM LETZTEN …", "BOSSES SINCE LAST …");
+      g.text(this.font, lbl, cx0, y, -2263842, false);
+      g.fill(cx0 + this.font.width(lbl) + 6, y + 4, cx0 + iw, y + 5, Theme.alpha(-2263842, 90));
+      y += 13;
+      String[] heads = {Theme.tr("Drop", "Drop"), "Crazy Rare", "RNGesus", "Golden"};
+      int[] ranks = {1, 3, 4, 5};
+      int nameW = Math.min(150, iw / 3);
+      int colW = (iw - nameW) / 4;
+      for (int c = 0; c < 4; c++) {
+         int hc = c == 0 ? -7892824 : SkyItems.rankColor(ranks[c]);
+         g.text(this.font, heads[c], cx0 + nameW + c * colW + (colW - this.font.width(heads[c])) / 2, y, hc, false);
+      }
+      y += 12;
+      int rows = 0;
+      for (SlayerType t : SlayerType.values()) {
+         if (Slayer.kills(t) <= 0) {
+            continue;
+         }
+         rows++;
+         Theme.round(g, cx0, y, iw, 20, Theme.alpha(t.color, 22));
+         g.fill(cx0, y + 1, cx0 + 2, y + 19, t.color);
+         ItemTex.draw(g, t.iconId, null, cx0 + 5, y + 2, 16, t.color);
+         g.text(this.font, Theme.fit(this.font, t.display, nameW - 30), cx0 + 25, y + 6, t.color, true);
+         for (int c = 0; c < 4; c++) {
+            final int need = ranks[c];
+            boolean has = c == 0 || t.allDrops().stream().anyMatch(d -> d.rank() >= need);
+            String v = has ? Session.since(t, ranks[c]) : "–";
+            int vc = has ? (c == 0 ? -1446409 : SkyItems.rankColor(ranks[c])) : -10656384;
+            Theme.big(g, this.font, v, cx0 + nameW + c * colW + (int)((colW - this.font.width(v) * 1.1F) / 2), y + 5, 1.1F, vc);
+         }
+         y += 23;
+      }
+      if (rows == 0) {
+         g.text(this.font, Theme.tr("§7Noch keine Slayer-Kills erfasst.", "§7No slayer kills recorded yet."), cx0, y + 2, -7892824, false);
+         y += 16;
+      }
+      y += 8;
+
+      // Drops dieser Session (zusammengefasst)
+      lbl = Theme.tr("DROPS DIESER SESSION", "DROPS THIS SESSION");
+      g.text(this.font, lbl, cx0, y, -2263842, false);
+      g.fill(cx0 + this.font.width(lbl) + 6, y + 4, cx0 + iw, y + 5, Theme.alpha(-2263842, 90));
+      y += 13;
+      java.util.Map<String, Object[]> agg = new java.util.LinkedHashMap<>();
+      for (Config.Drop d : drops) {
+         Object[] a = agg.computeIfAbsent(d.slayer + "|" + d.name, k -> new Object[]{d, 0, 0.0});
+         a[1] = (Integer)a[1] + Math.max(1, d.count);
+         a[2] = (Double)a[2] + Math.max(0.0, d.value);
+      }
+      List<Object[]> list = new ArrayList<>(agg.values());
+      list.sort((a, b) -> {
+         int r = ((Config.Drop)b[0]).rank - ((Config.Drop)a[0]).rank;
+         return r != 0 ? r : Double.compare((Double)b[2], (Double)a[2]);
+      });
+      int cellW = 200;
+      int cellH = 22;
+      int cols = Math.max(1, (iw + 6) / (cellW + 6));
+      cellW = (iw - (cols - 1) * 6) / cols;
+      for (int i = 0; i < list.size(); i++) {
+         Object[] a = list.get(i);
+         Config.Drop d = (Config.Drop)a[0];
+         int cx = cx0 + i % cols * (cellW + 6);
+         int cy = y + i / cols * (cellH + 4);
+         int rc = SkyItems.rankColor(d.rank);
+         Theme.round(g, cx, cy, cellW, cellH, Theme.alpha(rc, 34));
+         g.fill(cx, cy + 1, cx + 2, cy + cellH - 1, rc);
+         ItemTex.draw(g, d.id, d.name, cx + 5, cy + 3, 16, rc);
+         String cnt = "x" + a[1];
+         String val = (Double)a[2] > 0.0 ? Slayer.fmt((Double)a[2]) : "";
+         int vw = this.font.width(val);
+         g.text(this.font, val, cx + cellW - 6 - vw, cy + 7, -10390, false);
+         g.text(this.font, cnt, cx + cellW - 12 - vw - this.font.width(cnt), cy + 7, -1446409, false);
+         g.text(this.font, Theme.fit(this.font, d.name, cellW - 50 - vw - this.font.width(cnt)), cx + 25, cy + 7, rc, false);
+      }
+      y += (list.size() + cols - 1) / cols * (cellH + 4);
+      if (list.isEmpty()) {
+         g.text(this.font, Theme.tr("§7In dieser Session noch keine Drops.", "§7No drops this session yet."), cx0, y + 2, -7892824, false);
+         y += 16;
+      }
+      y += 8;
+
+      // Profit-Verlauf
+      lbl = Theme.tr("PROFIT-VERLAUF", "PROFIT OVER TIME");
+      g.text(this.font, lbl, cx0, y, -2263842, false);
+      g.fill(cx0 + this.font.width(lbl) + 6, y + 4, cx0 + iw, y + 5, Theme.alpha(-2263842, 90));
+      y += 13;
+      Session.draw(g, cx0, y, iw, 60);
+      y += 68;
+
+      g.disableScissor();
+      this.maxScroll = Math.max(0, y + (int)this.scroll - bottom);
+      if (this.scroll > this.maxScroll) {
+         this.scroll = this.maxScroll;
+      }
    }
 
    private void dropsTab(GuiGraphicsExtractor g, int x0, int y0, int w, int h, int mx, int my) {

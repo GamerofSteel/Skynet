@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.153
+- Slayer menu: new "Session" tab with a full recap of your current session: active time, kills, drops, drop value, profit, coins/h and the profit chart
+- Every drop of the session with count and value, sorted by rarity
+- "Bosses since last …" for every slayer: since the last drop, last Crazy Rare, last RNGesus and last Golden drop (built from your kill and drop history)
+
 ## 5.0.152
 - Plinko rebuilt: bigger board with 12 peg rows and 13 slots. The ball now glides smoothly on real bounce arcs, with a glowing trail, squash on every hit, light rings on the pegs and slot dividers. It slows down over the last rows, and when a rare drop sits next to your slot the ball heads right for it until the very last peg
 - Wheel rebuilt: golden metal rim with chasing lights, gold dividers with pins, a pointer that gets flicked by the pins and springs back, motion trails at high speed, a shiny hub, and the winning segment lights up while the rest dims
