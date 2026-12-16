@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.155
+- Chat filter (Settings → Inventory & QoL, each part can be turned off):
+  - Hides ability cooldown messages (the cooldown is already shown on the item), Kill Combo messages, "No … Slayer Boss found!" and Bloodfrenzy spam
+  - Hides heal messages, Implosion / Molten Wave / Spirit Sceptre damage messages, "There are blocks in the way!" and teleport pad messages
+  - Optional: hides the daily Sky Mall, Lottery and Beekeeper buff messages (off by default)
+- Compact stash: the 7-line stash reminder becomes one clickable line per stash
+
 ## 5.0.154
 - "Bosses since last …" now counts without limit: SkyNet remembers your kill count at every drop, so long dry streaks (e.g. 2000 bosses without a golden drop) are shown exactly
 

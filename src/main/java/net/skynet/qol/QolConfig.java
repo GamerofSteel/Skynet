@@ -56,6 +56,24 @@ public final class QolConfig {
       public boolean quiverWarning = true;
       /** Item-Zeiten (Ability-Cooldowns) als Balken auf dem Slot */
       public boolean itemCooldowns = true;
+      /** Chat: „This ability is on cooldown“ / „No more charges“ ausblenden (Cooldown steht schon auf dem Slot) */
+      public boolean hideAbilityCooldown = true;
+      /** Chat: Kill-Combo-Meldungen ausblenden */
+      public boolean hideKillCombo = true;
+      /** Chat: „No … Slayer Boss found!“ und „Removed N Bloodfrenzy!“ ausblenden */
+      public boolean hideSlayerSpam = true;
+      /** Chat: Heil-Meldungen ausblenden */
+      public boolean hideHealMessages = true;
+      /** Chat: Treffer-Meldungen von Implosion, Molten Wave und Spirit Sceptre ausblenden */
+      public boolean hideAbilityDamage = true;
+      /** Chat: „There are blocks in the way!“ ausblenden */
+      public boolean hideBlocksInTheWay = true;
+      /** Chat: Teleport-Pad-Meldungen ausblenden */
+      public boolean hideTeleportPad = true;
+      /** Chat: tägliche Sky-Mall-, Lottery- und Beekeeper-Buff-Meldungen ausblenden */
+      public boolean hideDailyBuffs = false;
+      /** Chat: Stash-Erinnerung als eine klickbare Zeile statt sieben */
+      public boolean compactStash = true;
       /** Drill-Fuel als Balken auf dem Drill (Hotbar und Menüs) */
       public boolean drillFuel = true;
       /** Schadenszahlen kompakt (12.3M), kritische Treffer im Kristall-Verlauf */

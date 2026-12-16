@@ -61,6 +61,11 @@ public class QolClient implements ClientModInitializer {
          Safe.run("pet chat", () -> PetHud.onChat(s, msg));
       });
 
+      // Chat-Filter: späte Phase, damit Slayer-/Hollows-Parser die Zeilen vorher sehen
+      Identifier lateChat = Identifier.fromNamespaceAndPath("skynet_qol", "late");
+      ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, lateChat);
+      ClientReceiveMessageEvents.ALLOW_GAME.register(lateChat, (msg, overlay) -> overlay || Safe.get("chat filter", () -> ChatFilter.allow(msg), true));
+
       // Status-Kapseln; Herzen, Hunger und Rüstung blendet HudBarsMixin aus
       HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "bars"),
          (g, dt) -> Safe.run("status bars hud", () -> StatusBars.hud(g)));
