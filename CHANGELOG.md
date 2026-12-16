@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.162
+- Weekly Slayer Contest: new players show up instantly instead of waiting for the next update, with live points
+- Your kills count from the moment you join, even if the ranking update is delayed
+- Everyone who takes part is listed, also with 0 points
+- Opening the contest window signs you up right away
+
 ## 5.0.161
 - Weekly Slayer Contest is much faster: while the contest window is open, your own points and the top 10 update live about every minute ("● Live")
 - The ranking refreshes every 5 minutes instead of every 30

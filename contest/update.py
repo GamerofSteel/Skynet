@@ -47,6 +47,26 @@ UUID_RE = re.compile(r"^[0-9a-f]{32}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9_]{2,16}$")
 
 
+INB = {}
+
+
+def decode(s):
+    """\"z0,z1,..;s0,..\" (Reihenfolge SLAYERS) -> {slayer: [5 Tiers]} oder None."""
+    try:
+        parts = s.split(";")
+        if len(parts) != len(SLAYERS):
+            return None
+        return {SLAYERS[i]: [int(x) for x in parts[i].split(",")][:5] for i in range(len(SLAYERS))}
+    except Exception:
+        return None
+
+
+def clamp(base, cur, since_s):
+    """Höchstens 1 Boss pro 15 s seit der Anmeldung (+2): zu kleiner Startwert wird angehoben."""
+    lim = max(0, int(since_s)) // 15 + 2
+    return {s: [max(base[s][t], cur[s][t] - lim) if cur[s][t] - base[s][t] > lim else min(base[s][t], cur[s][t]) for t in range(5)] for s in SLAYERS}
+
+
 def inbox():
     """Anmeldungen der Mod (\"<uuid> <name>\") der letzten 13 h aus dem ntfy-Briefkasten."""
     out = {}
@@ -61,8 +81,8 @@ def inbox():
                 if ev.get("event") != "message":
                     continue
                 parts = str(ev.get("message", "")).strip().split()
-                if len(parts) == 2 and UUID_RE.match(parts[0].lower()) and NAME_RE.match(parts[1]):
-                    out[parts[0].lower()] = parts[1]
+                if len(parts) >= 2 and UUID_RE.match(parts[0].lower()) and NAME_RE.match(parts[1]):
+                    out[parts[0].lower()] = (parts[1], decode(parts[2]) if len(parts) >= 3 else None, int(ev.get("time", 0)))
     except Exception as e:
         print("inbox error", e)
     return out
@@ -74,7 +94,7 @@ def registry(players_file, data_dir):
     path = os.path.join(data_dir, "registry.json")
     reg = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
     new = 0
-    for uuid, name in inbox().items():
+    for uuid, (name, _snap, _t) in INB.items():
         if uuid in reg or new >= 200:
             continue
         pl = get("https://playerdb.co/api/player/minecraft/" + uuid)
@@ -116,6 +136,8 @@ def main(players_file, data_dir):
         for u, p in prev.items():
             state["players"].append({"uuid": u, "name": p["name"], "base": p["cur"], "cur": p["cur"], "joined": state["start"]})
     known = {p["uuid"]: p for p in state["players"]}
+    global INB
+    INB = inbox()
     reg = registry(players_file, data_dir)
     for uuid, name in sorted(reg.items(), key=lambda x: x[1].lower()):
         member = get("https://sky.coflnet.com/api/profile/%s/auto" % uuid)
@@ -126,7 +148,11 @@ def main(players_file, data_dir):
         cur = kills(member)
         p = known.get(uuid)
         if p is None:
-            p = {"uuid": uuid, "name": name, "base": cur, "cur": cur, "joined": int(now.timestamp() * 1000)}
+            base = cur
+            sig = INB.get(uuid)
+            if sig and sig[1] and sig[2] * 1000 >= state["start"]:
+                base = clamp(sig[1], cur, now.timestamp() - sig[2])  # Startstand aus der Anmeldung
+            p = {"uuid": uuid, "name": name, "base": base, "cur": cur, "joined": int(now.timestamp() * 1000)}
             state["players"].append(p)
             known[uuid] = p
         p["name"] = name

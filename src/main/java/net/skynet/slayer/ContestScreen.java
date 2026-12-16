@@ -40,6 +40,7 @@ public class ContestScreen extends Screen {
             this.sel = i;
          }
       }
+      Contest.register(); // beim Öffnen anmelden (höchstens 1× pro 20 h)
       Contest.refresh(true);
    }
 
@@ -138,9 +139,8 @@ public class ContestScreen extends Screen {
          super.extractRenderState(g, mx, my, pt);
          return;
       }
-      List<Contest.Entry> list = Contest.standings(data, Contest.KEYS[this.sel]);
+      List<Contest.Entry> list = Contest.standings(data, Contest.KEYS[this.sel], !this.lastWeek);
       String me = this.minecraft.getUser() != null ? this.minecraft.getUser().getName() : "";
-      list.removeIf(e -> e.points() <= 0 && !e.name().equalsIgnoreCase(me)); // alle Mod-User nehmen teil: nur wer Punkte hat (und man selbst)
       if (!this.lastWeek) {
          // Live: man selbst + die sichtbaren Top 10 direkt aus der Profil-API (Datei kommt nur alle ~5 min)
          List<String> lu = new ArrayList<>();

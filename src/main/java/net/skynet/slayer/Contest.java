@@ -51,18 +51,138 @@ public final class Contest {
       if (mc.getUser() == null || mc.getUser().getProfileId() == null) {
          return;
       }
-      String body = mc.getUser().getProfileId().toString().replace("-", "") + " " + mc.getUser().getName();
+      String uuid = norm(mc.getUser().getProfileId().toString());
+      String name = mc.getUser().getName();
       Config.D.contestSentAt = System.currentTimeMillis();
       Config.save();
       CompletableFuture.runAsync(() -> {
          try {
+            // Startstand mitschicken: so zählt alles ab jetzt, auch wenn die Action erst später läuft
+            String snap = "";
+            try {
+               String url = "https://sky.coflnet.com/api/profile/" + uuid + "/auto?maxAge="
+                  + java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.now().minusSeconds(60L).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
+               HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20)).header("User-Agent", "SkyNet").GET().build(),
+                  HttpResponse.BodyHandlers.ofString());
+               if (r.statusCode() == 200) {
+                  snap = encode(bosses(JsonParser.parseString(r.body()).getAsJsonObject()));
+               }
+            } catch (Exception ignored) {
+            }
+            String body = uuid + " " + name + (snap.isEmpty() ? "" : " " + snap);
             HttpRequest rq = HttpRequest.newBuilder(URI.create(INBOX)).timeout(Duration.ofSeconds(15)).header("User-Agent", "SkyNet")
                .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             HTTP.send(rq, HttpResponse.BodyHandlers.discarding());
+            loadedAt = 0L; // Fenster offen: gleich neu laden, damit man sich selbst sofort sieht
          } catch (Exception e) {
             Config.D.contestSentAt = 0L; // beim nächsten Kill nochmal
          }
       });
+   }
+
+   /** slayer.slayer_bosses aus einer Profil-Antwort oder null. */
+   static JsonObject bosses(JsonObject m) {
+      JsonObject sl = m != null && m.has("slayer") && m.get("slayer").isJsonObject() ? m.getAsJsonObject("slayer") : null;
+      return sl != null && sl.has("slayer_bosses") && sl.get("slayer_bosses").isJsonObject() ? sl.getAsJsonObject("slayer_bosses") : null;
+   }
+
+   static int[] bossTiers(JsonObject sb, String key) {
+      int[] out = new int[5];
+      JsonObject b = sb != null && sb.has(key) && sb.get(key).isJsonObject() ? sb.getAsJsonObject(key) : null;
+      for (int t = 0; t < 5 && b != null; t++) {
+         String k = "boss_kills_tier_" + t;
+         out[t] = b.has(k) ? b.get(k).getAsInt() : 0;
+      }
+      return out;
+   }
+
+   /** „z0,z1,z2,z3,z4;s0,…“ in KEYS-Reihenfolge. */
+   static String encode(JsonObject sb) {
+      if (sb == null) {
+         return "";
+      }
+      StringBuilder s = new StringBuilder();
+      for (int i = 0; i < KEYS.length; i++) {
+         int[] t = bossTiers(sb, KEYS[i]);
+         s.append(i > 0 ? ";" : "").append(t[0]).append(',').append(t[1]).append(',').append(t[2]).append(',').append(t[3]).append(',').append(t[4]);
+      }
+      return s.toString();
+   }
+
+   /** Gegenstück zu encode: [Slayer][Tier] oder null. */
+   static int[][] decode(String s) {
+      try {
+         String[] sl = s.split(";");
+         if (sl.length != KEYS.length) {
+            return null;
+         }
+         int[][] out = new int[KEYS.length][5];
+         for (int i = 0; i < sl.length; i++) {
+            String[] t = sl[i].split(",");
+            for (int k = 0; k < 5; k++) {
+               out[i][k] = Integer.parseInt(t[k].trim());
+            }
+         }
+         return out;
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
+   /** Anmeldung aus dem Briefkasten: noch nicht von der Action verarbeitet. */
+   public record Signup(String uuid, String name, int[][] snap, long at) {
+   }
+
+   public static volatile List<Signup> signups = List.of();
+
+   /** Anmeldungen der letzten 12 h direkt aus dem Briefkasten (neue Spieler erscheinen sofort). */
+   static List<Signup> readInbox() {
+      List<Signup> out = new ArrayList<>();
+      try {
+         HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(INBOX + "/json?poll=1&since=12h")).timeout(Duration.ofSeconds(15))
+            .header("User-Agent", "SkyNet").GET().build(), HttpResponse.BodyHandlers.ofString());
+         if (r.statusCode() != 200) {
+            return signups;
+         }
+         for (String line : r.body().split("\n")) {
+            Signup s = parseSignup(line);
+            if (s != null) {
+               out.removeIf(o -> o.uuid().equals(s.uuid()));
+               out.add(s);
+            }
+         }
+      } catch (Exception e) {
+         return signups;
+      }
+      return out;
+   }
+
+   static Signup parseSignup(String line) {
+      try {
+         JsonObject ev = JsonParser.parseString(line).getAsJsonObject();
+         if (!"message".equals(ev.get("event").getAsString())) {
+            return null;
+         }
+         String[] p = ev.get("message").getAsString().trim().split("\\s+");
+         if (p.length < 2 || !p[0].matches("[0-9a-f]{32}") || !p[1].matches("[A-Za-z0-9_]{2,16}")) {
+            return null;
+         }
+         return new Signup(p[0], p[1], p.length >= 3 ? decode(p[2]) : null, ev.get("time").getAsLong() * 1000L);
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
+   /** Plausibel: höchstens 1 Boss pro 15 s seit dem Zeitpunkt t (+2 Puffer). Zu kleiner Startwert wird angehoben. */
+   static int[] clampBase(int[] base, int[] cur, long sinceMs) {
+      long lim = Math.max(0L, sinceMs) / 15000L + 2L;
+      int[] b = base.clone();
+      for (int t = 0; t < 5; t++) {
+         if (cur[t] - b[t] > lim) {
+            b[t] = (int)(cur[t] - lim);
+         }
+      }
+      return b;
    }
 
    /** Laden, wenn älter als 2 min (nur wenn das Fenster offen ist). */
@@ -80,6 +200,7 @@ public final class Contest {
                lastAt = System.currentTimeMillis();
             }
             week = w;
+            signups = readInbox();
             error = w == null ? "no data yet" : "";
          } catch (Exception e) {
             error = String.valueOf(e.getMessage());
@@ -245,6 +366,44 @@ public final class Contest {
          }
          out.add(new Entry(p.get("uuid").getAsString(), p.get("name").getAsString(), points(b, c), d, p.has("reset") && p.get("reset").getAsBoolean()));
       }
+      return sorted(out);
+   }
+
+   /** Wie standings, plus frische Anmeldungen aus dem Briefkasten, die die Action noch nicht verarbeitet hat. */
+   public static List<Entry> standings(JsonObject data, String key, boolean withSignups) {
+      List<Entry> out = new ArrayList<>(standings(data, key));
+      if (!withSignups || data == null) {
+         return out;
+      }
+      java.util.Set<String> have = new java.util.HashSet<>();
+      for (Entry e : out) {
+         have.add(norm(e.uuid()));
+      }
+      int idx = java.util.Arrays.asList(KEYS).indexOf(key);
+      long start = num(data, "start");
+      long now = System.currentTimeMillis();
+      for (Signup s : signups) {
+         if (have.contains(s.uuid()) || s.at() < start) {
+            continue;
+         }
+         int[] lv = liveTiers(s.uuid(), key);
+         int[] b = s.snap() != null ? s.snap()[idx] : lv;
+         if (b == null) {
+            out.add(new Entry(s.uuid(), s.name(), 0, new int[5], false));
+            continue;
+         }
+         int[] c = lv != null ? lv : b;
+         b = clampBase(b, c, now - s.at());
+         int[] d = new int[5];
+         for (int t = 0; t < 5; t++) {
+            d[t] = Math.max(0, c[t] - b[t]);
+         }
+         out.add(new Entry(s.uuid(), s.name(), points(b, c), d, false));
+      }
+      return sorted(out);
+   }
+
+   static List<Entry> sorted(List<Entry> out) {
       out.sort((a, b) -> a.points() != b.points() ? Integer.compare(b.points(), a.points()) : a.name().compareToIgnoreCase(b.name()));
       return out;
    }
