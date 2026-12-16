@@ -131,13 +131,25 @@ public final class Deco {
    private static void goo(GuiGraphicsExtractor g, int w, int h, long now, int bright, int dark) {
       int mid = blend(bright, dark);
       int y0 = h - 1;
-      for (int x = 1; x < w - 1; x++) {
-         double wv = Math.sin(x * 0.21 + now / 900.0) + 0.6 * Math.sin(x * 0.07 - now / 1400.0);
-         int th = 2 + (int)Math.round(wv + 1.0);
-         g.fill(x, y0 + th, x + 1, y0 + th + 2, withA(bright, 40));
-         g.fill(x, y0, x + 1, y0 + th, withA(mid, 235));
-         g.fill(x, y0 + th - 1, x + 1, y0 + th, withA(dark, 235));
-         g.fill(x, y0, x + 1, y0 + 1, withA(bright, 255));
+      // Spalten gleicher Dicke zusammenfassen (vorher 4 Rechtecke pro Pixelspalte)
+      g.fill(1, y0, w - 1, y0 + 1, withA(bright, 255));
+      int runX = 1;
+      int runTh = -1;
+      for (int x = 1; x <= w - 1; x++) {
+         int th = -1;
+         if (x < w - 1) {
+            double wv = Math.sin(x * 0.21 + now / 900.0) + 0.6 * Math.sin(x * 0.07 - now / 1400.0);
+            th = 2 + (int)Math.round(wv + 1.0);
+         }
+         if (th != runTh) {
+            if (runTh > 0) {
+               g.fill(runX, y0 + runTh, x, y0 + runTh + 2, withA(bright, 40));
+               g.fill(runX, y0 + 1, x, y0 + runTh - 1, withA(mid, 235));
+               g.fill(runX, y0 + runTh - 1, x, y0 + runTh, withA(dark, 235));
+            }
+            runX = x;
+            runTh = th;
+         }
       }
       int n = Math.max(2, w / 45);
       for (int i = 0; i < n; i++) {
@@ -178,10 +190,10 @@ public final class Deco {
    }
 
    private static void flames(GuiGraphicsExtractor g, int w, long now) {
-      for (int x = 3; x < w - 3; x += 2) {
+      g.fill(2, -2, w - 2, 0, 0x30FF8A1A); // Glut-Saum in einem Stück statt pro Flamme
+      for (int x = 3; x < w - 3; x += 3) {
          double n = Math.sin(x * 0.7 + now / 110.0) + Math.sin(x * 0.23 - now / 170.0);
          int fh = (int)(3 + 3 * (n + 2) / 2);
-         g.fill(x - 1, -fh - 1, x + 3, 0, 0x30FF8A1A);
          g.fill(x, -fh, x + 2, 0, 0xB0FF7A1A);
          g.fill(x, -Math.max(1, fh / 2), x + 2, 0, 0xD0FFD84A);
       }
@@ -202,11 +214,17 @@ public final class Deco {
    private static void mirror(GuiGraphicsExtractor g, String[] a, int x, int y, int col) {
       for (int r = 0; r < a.length; r++) {
          String row = a[r];
-         for (int c = 0; c < row.length(); c++) {
-            if (row.charAt(c) != '.') {
-               int mx = x + row.length() - 1 - c;
-               g.fill(mx, y + r, mx + 1, y + r + 1, col);
+         for (int c = 0; c < row.length(); ) {
+            int e = c + 1;
+            boolean on = row.charAt(c) != '.';
+            while (e < row.length() && (row.charAt(e) != '.') == on) {
+               e++;
             }
+            if (on) {
+               // gespiegelt: Spalten c..e-1 → x+len-e .. x+len-c
+               g.fill(x + row.length() - e, y + r, x + row.length() - c, y + r + 1, col);
+            }
+            c = e;
          }
       }
    }
@@ -227,17 +245,22 @@ public final class Deco {
             break;
          }
          String row = rows[r];
-         for (int c = 0; c < row.length(); c++) {
+         // gleiche Zeichen nebeneinander als EIN Rechteck (jedes fill kostet im HUD spürbar Zeit)
+         for (int c = 0; c < row.length(); ) {
             char ch = row.charAt(c);
-            if (ch == '.' || ch == ' ') {
-               continue;
+            int e = c + 1;
+            while (e < row.length() && row.charAt(e) == ch) {
+               e++;
             }
-            for (int k = 0; k + 1 < pal.length; k += 2) {
-               if ((Character)pal[k] == ch) {
-                  g.fill(x + c, yy, x + c + 1, yy + 1, withA((Integer)pal[k + 1], a));
-                  break;
+            if (ch != '.' && ch != ' ') {
+               for (int k = 0; k + 1 < pal.length; k += 2) {
+                  if ((Character)pal[k] == ch) {
+                     g.fill(x + c, yy, x + e, yy + 1, withA((Integer)pal[k + 1], a));
+                     break;
+                  }
                }
             }
+            c = e;
          }
       }
    }

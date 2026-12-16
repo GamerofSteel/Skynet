@@ -182,7 +182,10 @@ public final class Session {
       int zero = y + h - 1 - (int)((0.0 - lo) / (hi - lo) * (h - 2));
       int idx = 0;
       int prevY = -1;
-      for (int c = 0; c < w; c++) {
+      // 2-px-Spalten: halb so viele Rechtecke (jedes fill kostet im HUD spürbar Zeit), optisch gleich
+      int step = 2;
+      for (int c = 0; c < w; c += step) {
+         int cw = Math.min(step, w - c);
          double tc = tMax * c / Math.max(1, w - 1);
          while (idx < POINTS.size() - 2 && POINTS.get(idx + 1)[0] < tc) {
             idx++;
@@ -194,10 +197,10 @@ public final class Session {
          int py = y + h - 1 - (int)((v - lo) / (hi - lo) * (h - 2));
          boolean pos = v >= 0.0;
          int col = pos ? -13315175 : -43691;
-         g.fill(x + c, Math.min(py, zero), x + c + 1, Math.max(py, zero) + 1, Theme.alpha(col, 70));
+         g.fill(x + c, Math.min(py, zero), x + c + cw, Math.max(py, zero) + 1, Theme.alpha(col, 70));
          int top = prevY < 0 ? py : Math.min(py, prevY);
          int bot = prevY < 0 ? py : Math.max(py, prevY);
-         g.fill(x + c, top, x + c + 1, bot + 1, col);
+         g.fill(x + c, top, x + c + cw, bot + 1, col);
          prevY = py;
       }
       g.fill(x, zero, x + w, zero + 1, Theme.alpha(-1, 60));

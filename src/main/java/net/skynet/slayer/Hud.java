@@ -305,7 +305,9 @@ public final class Hud {
          g.fillGradient(2, 2, W - 2, 22, Theme.alpha(col, 38), Theme.alpha(col, 0));
          g.fill(3, 1, W - 3, 2, col);
          if (icon != null) {
+            long ti0 = System.nanoTime();
             ItemTex.draw(g, icon, null, 6, 5, 16, col);
+            net.skynet.Safe.took("slayer hud: box icon", ti0);
          }
 
          // rechts oben bleibt Platz für die Slayer-Deko
@@ -341,7 +343,9 @@ public final class Hud {
                   g.text(f, Theme.fit(f, r.label, x1 - x0), x0, y, r.color, false);
                   break;
                case 4:
+                  long tr0 = System.nanoTime();
                   ItemTex.draw(g, r.id, r.label, x0, y - 1, 10, r.color);
+                  net.skynet.Safe.took("slayer hud: row icons", tr0);
                   int vw = f.width(r.value);
                   g.text(f, Theme.fit(f, r.label, x1 - x0 - 14 - vw - 4), x0 + 13, y, r.color, false);
                   g.text(f, r.value, x1 - vw, y, -1446409, false);
@@ -350,14 +354,18 @@ public final class Hud {
                   bar(g, f, x0, y + 9, x1 - x0, 6, r.color, r.pct > 0.0);
                   break;
                case 7:
+                  long tc0 = System.nanoTime();
                   Session.draw(g, x0, y, x1 - x0, 30);
+                  net.skynet.Safe.took("slayer hud: session chart", tc0);
                   break;
                case 6: {
                   // Profit-Zeile: Icon, „Anzahl x“ grau, Name in Rang-Farbe, Coins rechts, Anteil-Balken darunter.
                   int cut = r.value.indexOf('|');
                   String cnt = r.value.substring(0, cut);
                   String coins = r.value.substring(cut + 1);
+                  long tr1 = System.nanoTime();
                   ItemTex.draw(g, r.id, r.label, x0, y - 1, 10, r.color);
+                  net.skynet.Safe.took("slayer hud: row icons", tr1);
                   int cw = f.width(coins);
                   int nx = x0 + 13;
                   if (!cnt.isEmpty()) {
@@ -375,7 +383,9 @@ public final class Hud {
          }
 
          try {
+            long td0 = System.nanoTime();
             Deco.draw(g, Slayer.type != null ? Slayer.type : Slayer.lastType, W, H, true);
+            net.skynet.Safe.took("slayer hud: deco", td0);
          } catch (Throwable ex) {
             // Deko darf nie das HUD (und den verschobenen Pose-Stack für Music & Co.) mitreißen.
          }

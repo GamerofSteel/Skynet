@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.165
+- Slayer HUD and boss bar draw far fewer shapes per frame (merged pixel decorations, lighter profit chart) for better FPS
+- Finer performance log for the slayer HUD (config/skynet/perf.txt)
+
 ## 5.0.164
 - Weekly Slayer Contest: points now double per tier (T1 1 · T2 2 · T3 4 · T4 8 · T5 16), so harder bosses count much more
 - New tier display: colored tier badges, a points bar split by tier, a points legend and a breakdown on hover

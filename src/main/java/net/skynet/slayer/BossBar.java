@@ -168,7 +168,9 @@ public final class BossBar {
       g.fillGradient(2, 2, W - 2, 14, Theme.alpha(col, 46), Theme.alpha(col, 0));
       g.fill(3, 1, W - 3, 2, col);
       if (t != null) {
+         long ti0 = System.nanoTime();
          ItemTex.draw(g, t.iconId, null, 4, 3, 12, col);
+         net.skynet.Safe.took("slayer bossbar: icon", ti0);
       }
 
       int sw = f.width(state);
@@ -208,7 +210,9 @@ public final class BossBar {
          int rw = f.width(right);
          g.text(f, right, W - 5 - rw, 27, -1446409, false);
       }
+      long td0 = System.nanoTime();
       Deco.draw(g, t, W, H, false);
+      net.skynet.Safe.took("slayer bossbar: deco", td0);
       g.pose().popMatrix();
    }
 
