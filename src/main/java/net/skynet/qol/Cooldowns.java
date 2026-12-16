@@ -66,6 +66,17 @@ public final class Cooldowns {
       }
    }
 
+   /** Aktionsleiste: „NOT ENOUGH MANA“ direkt nach dem Klick = Ability lief nicht, Cooldown zurücknehmen. */
+   static void onBar(String s) {
+      if (lastKey != null && System.currentTimeMillis() - lastUse < 800L && s.toUpperCase(java.util.Locale.ROOT).contains("NOT ENOUGH MANA")) {
+         long[] r = RUN.get(lastKey);
+         if (r != null && r[0] >= lastUse - 50L) {
+            RUN.remove(lastKey);
+         }
+         lastKey = null;
+      }
+   }
+
    /** Chat: Restzeit vom Server übernehmen. */
    static void onChat(String s) {
       Matcher m = ON_CD.matcher(s);

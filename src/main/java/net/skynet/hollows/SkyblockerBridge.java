@@ -136,7 +136,7 @@ public final class SkyblockerBridge {
 
       tried = true;
       if (!installed()) {
-         status = Theme.tr("Skyblocker nicht installiert", "Skyblocker not installed");
+         status = Theme.tr("Scan nicht verfügbar", "Scan unavailable");
          return false;
       }
 
@@ -152,7 +152,7 @@ public final class SkyblockerBridge {
          return true;
       } catch (Throwable t) {
          activeWaypoints = null;
-         status = Theme.tr("Skyblocker-Version nicht kompatibel", "Skyblocker version not compatible");
+         status = Theme.tr("Scan nicht kompatibel", "Scan not compatible");
          LoggerFactory.getLogger("SkyNet Hollows").warn("Skyblocker bridge failed", t);
          return false;
       }
@@ -242,7 +242,9 @@ public final class SkyblockerBridge {
          if (want.equals("false")) {
             f.setBoolean(r[0], false);
          } else {
-            f.set(r[0], Enum.valueOf(f.getType(), want));
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            Object ev = Enum.valueOf((Class) f.getType(), want);
+            f.set(r[0], ev);
          }
       } catch (Throwable var5) {
       }
@@ -431,7 +433,7 @@ public final class SkyblockerBridge {
             w.from = "Skyblocker";
             Config.D.waypoints.add(w);
             Config.save();
-            HollowsClient.msg(Theme.tr("§b✦ Von Skyblocker: §f", "§b✦ From Skyblocker: §f") + k.name() + " §8(" + x + " " + y + " " + z + ")");
+            HollowsClient.msg(Theme.tr("§b✦ Wegpunkt gefunden: §f", "§b✦ Waypoint found: §f") + k.name() + " §8(" + x + " " + y + " " + z + ")");
          } else if (have.prec <= 2) {
             int moved = Math.abs(have.x - x) + Math.abs(have.y - y) + Math.abs(have.z - z);
             if (!"Skyblocker".equals(have.from) || moved >= 2) {
@@ -445,7 +447,7 @@ public final class SkyblockerBridge {
                Config.save();
                if (wasOurs || moved >= 8) {
                   HollowsClient.msg(
-                     Theme.tr("§b✦ Genauer dank Skyblocker: §f", "§b✦ Refined by Skyblocker: §f") + k.name() + " §8(" + x + " " + y + " " + z + ")"
+                     Theme.tr("§b✦ Wegpunkt genauer: §f", "§b✦ Waypoint refined: §f") + k.name() + " §8(" + x + " " + y + " " + z + ")"
                   );
                }
             }

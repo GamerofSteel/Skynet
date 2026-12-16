@@ -18,6 +18,8 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 public final class CompactDamage {
    static final Pattern DMG = Pattern.compile("^([✧✯]?)([\\d,]+)([✧✯]?)(\\D{0,2})$");
    private static final int[] GRAD = {0xFFFFE08A, 0xFFFFC938, 0xFFFF9AD5, 0xFFE07CFF, 0xFFB57CFF, 0xFF8C6CFF};
+   private static final int[] LEGACY_RGB = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
+   private static final Pattern LEGACY = Pattern.compile("§([0-9a-fA-F])");
    private static final Map<Entity, Boolean> DONE = new WeakHashMap<>();
 
    private CompactDamage() {
@@ -54,7 +56,8 @@ public final class CompactDamage {
          if (name == null) {
             continue;
          }
-         Matcher m = DMG.matcher(name.getString());
+         String rawName = name.getString();
+         Matcher m = DMG.matcher(rawName.replaceAll("§.", ""));
          if (!m.matches()) {
             continue;
          }
@@ -79,6 +82,12 @@ public final class CompactDamage {
             }
          } else {
             TextColor col = firstColor(name);
+            if (col == null) {
+               Matcher lc = LEGACY.matcher(rawName);
+               if (lc.find()) {
+                  col = TextColor.fromRgb(LEGACY_RGB[Character.digit(lc.group(1).charAt(0), 16)]);
+               }
+            }
             MutableComponent t = Component.literal(num + m.group(4));
             if (col != null) {
                t = t.withColor(col.getValue());

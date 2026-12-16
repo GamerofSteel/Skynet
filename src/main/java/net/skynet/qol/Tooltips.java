@@ -34,6 +34,48 @@ public final class Tooltips {
    private Tooltips() {
    }
 
+   static final java.util.regex.Pattern PERSONAL = java.util.regex.Pattern.compile("^PERSONAL_(COMPACTOR|DELETOR)_(\\d+)$");
+   static final java.util.regex.Pattern SLOT_KEY = java.util.regex.Pattern.compile("^personal_(?:compact|compactor|deletor|deleter)_(\\d+)$");
+
+   /** Personal Compactor/Deletor: eingestellte Items als Liste. */
+   static void compactor(CompoundTag t, List<Component> lines) {
+      java.util.regex.Matcher pm = PERSONAL.matcher(t.getStringOr("id", ""));
+      if (!pm.matches()) {
+         return;
+      }
+      boolean deletor = pm.group(1).equals("DELETOR");
+      java.util.TreeMap<Integer, String> slots = new java.util.TreeMap<>();
+      for (String k : t.keySet()) {
+         java.util.regex.Matcher km = SLOT_KEY.matcher(k.toLowerCase(Locale.ROOT));
+         if (km.matches()) {
+            String v = t.getStringOr(k, "");
+            if (!v.isEmpty()) {
+               slots.put(Integer.parseInt(km.group(1)), v);
+            }
+         }
+      }
+      String head = "§6SkyNet §7" + (deletor ? "Deletes" : "Compacts") + ": ";
+      if (deletor && t.contains("PERSONAL_DELETOR_ACTIVE")) {
+         head = "§6SkyNet " + (t.getBooleanOr("PERSONAL_DELETOR_ACTIVE", false) ? "§a● Active" : "§c● Off") + " §7· " + (deletor ? "Deletes" : "Compacts") + ": ";
+      }
+      if (slots.isEmpty()) {
+         lines.add(Component.literal(head + "§8nothing set"));
+         return;
+      }
+      lines.add(Component.literal(head + "§f" + slots.size() + " item" + (slots.size() == 1 ? "" : "s")));
+      for (String id : slots.values()) {
+         String n = null;
+         try {
+            n = net.skynet.Data.name(id);
+         } catch (Throwable ignored) {
+         }
+         if (n == null || n.isBlank()) {
+            n = id.replace("_", " ").toLowerCase(Locale.ROOT);
+         }
+         lines.add(Component.literal("  §d✦ §f" + Gui.strip(n)));
+      }
+   }
+
    static void add(ItemStack st, List<Component> lines) {
       if (st == null || st.isEmpty() || !Gui.inSkyBlock()) {
          return;
@@ -68,6 +110,9 @@ public final class Tooltips {
                lines.add(Component.literal(line));
             }
          }
+      }
+      if (QolConfig.D.compactorPreview) {
+         compactor(t, lines);
       }
       if (QolConfig.D.obtainedDate) {
          String d = obtained(t);

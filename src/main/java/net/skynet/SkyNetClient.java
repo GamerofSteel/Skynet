@@ -75,23 +75,22 @@ public class SkyNetClient implements ClientModInitializer {
                   })))))
                   .then(viewNode("view"))
                   .then(viewNode("View"))
-                  .then(
-                     ClientCommands.argument("bereich", StringArgumentType.word())
-                        .suggests((c, b) -> SharedSuggestionProvider.suggest(SkyNetScreen.TAB_KEYS, b))
-                        .executes(c -> {
-                           String k = StringArgumentType.getString(c, "bereich").toLowerCase(Locale.ROOT);
-                           int i = SkyNetScreen.TAB_KEYS.indexOf(k);
-                           if (i < 0) {
-                              msg(Fmt.tr("§cUnbekannter Bereich. Möglich: ", "§cUnknown section. Options: ") + String.join(", ", SkyNetScreen.TAB_KEYS));
-                           } else {
-                              open(i);
-                           }
-
-                           return 1;
-                        })
-                  )
             )
          );
+      // Bereiche als eigene Literals (ein Argument daneben gab Brigadier-Mehrdeutigkeits-Warnungen bei view/portfolio)
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
+         for (int i = 0; i < SkyNetScreen.TAB_KEYS.size(); i++) {
+            String k = SkyNetScreen.TAB_KEYS.get(i);
+            if (k.equals("view") || k.equals("portfolio")) {
+               continue;
+            }
+            int idx = i;
+            d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
+               open(idx);
+               return 1;
+            })));
+         }
+      });
       ItemTooltipCallback.EVENT.register(SkyNetClient::tooltip);
       ChestPortfolio.register();
       Alerts.register();

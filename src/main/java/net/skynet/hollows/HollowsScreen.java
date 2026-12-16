@@ -323,7 +323,7 @@ public class HollowsScreen extends Screen {
                   : (w.prec == 4
                      ? Theme.tr(" §a✔ bestätigt", " §a✔ verified")
                      : (w.prec == 3 ? Theme.tr(" §b(vermutet)", " §b(suspected)") : (w.prec == 2 ? Theme.tr(" §7(Mitte, wird genauer)", " §7(center, refining)") : "")))))
-            + (w.from != null && !w.from.isEmpty() && !w.name.contains(w.from) ? " §8· " + w.from : "");
+            + (w.from != null && !w.from.isEmpty() && !w.name.contains(w.from) ? " §8· " + ("Skyblocker".equals(w.from) ? "Auto" : w.from) : "");
          g.text(this.font, Theme.fit(this.font, nm, mapW - 96), mapX + 16, yy + 6, -1446409, false);
          g.text(this.font, d, mapX + mapW - 50 - this.font.width(d), yy + 6, -10696449, false);
          if (my >= listTop && my < listTop + listH && yy >= listTop - 4 && !w.approx) {

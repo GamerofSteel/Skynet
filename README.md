@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.138-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.139-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fishing and more in one jar.
 
@@ -106,7 +106,8 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 - Inventory search (Ctrl+F), container value for chests, backpacks and Ender Chest
 - Crystal health, mana and defense bars, ability cooldowns on items
 - Wiki lookup (F4, Fandom wiki), Fetchur and Puzzler solvers, commission highlight, quiver warning
-- Tooltips: dungeon quality and floor, stacking enchant progress, obtained date; drill fuel bars, compact damage numbers
+- Tooltips: dungeon quality and floor, stacking enchant progress, obtained date, compactor/deletor contents; drill fuel bars, compact damage numbers
+- Storage preview: hover a backpack or Ender Chest page in /storage
 
 </details>
 

@@ -42,6 +42,9 @@ public final class SkyblockerOff {
       {"general.itemTooltip.dungeonQuality", "false"},
       {"general.itemTooltip.enableStackingEnchantProgress", "false"},
       {"general.itemTooltip.enableObtainedDate", "false"},
+      // 139: Compactor/Deletor- und Storage-Vorschau kommen von SkyNet
+      {"uiAndVisuals.compactorDeletorPreview", "false"},
+      {"uiAndVisuals.backpackPreviewWithoutShift", "false"},
       // SkyNet Experiments / Slayer / Farming (eigene Solver, sonst doppelt)
       {"helpers.experiments.enableChronomatronSolver", "false"},
       {"helpers.experiments.enableSuperpairsSolver", "false"},

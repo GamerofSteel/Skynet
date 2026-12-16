@@ -66,5 +66,9 @@ public final class QolConfig {
       public boolean stackingEnchants = true;
       /** Tooltip: wann das Item erhalten wurde */
       public boolean obtainedDate = true;
+      /** Storage: Maus über Backpack/Ender-Chest-Seite zeigt den Inhalt */
+      public boolean storagePreview = true;
+      /** Tooltip: Inhalt von Personal Compactor/Deletor */
+      public boolean compactorPreview = true;
    }
 }

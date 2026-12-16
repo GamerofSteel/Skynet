@@ -14,10 +14,10 @@ import net.skynet.gui.Theme;
  * Ohne frische Werte (> 3 s) zeigt Minecraft wieder die normalen Herzen.
  */
 public final class StatusBars {
-   static final Pattern HP = Pattern.compile("§([0-9a-fA-F])([\\d,]+)/([\\d,]+)❤");
-   static final Pattern DEF = Pattern.compile("§a([\\d,]+)(?:§.)*❈ Defense");
-   static final Pattern MANA = Pattern.compile("§b([\\d,]+)/([\\d,]+)✎(?: Mana)?");
-   static final Pattern OVERFLOW = Pattern.compile("§3([\\d,]+)ʬ");
+   static final Pattern HP = Pattern.compile("(?:§([0-9a-fA-F]))?([\\d,]+)/([\\d,]+)❤");
+   static final Pattern DEF = Pattern.compile("(?:§a)?([\\d,]+)(?:§.)*❈ Defense");
+   static final Pattern MANA = Pattern.compile("(?:§b)?([\\d,]+)/([\\d,]+)✎(?: Mana)?");
+   static final Pattern OVERFLOW = Pattern.compile("(?:§3)?([\\d,]+)ʬ");
 
    /** Letzte Werte. */
    static final class Stats {
@@ -56,7 +56,7 @@ public final class StatusBars {
       if (m.find()) {
          s.hp = num(m.group(2));
          s.maxHp = num(m.group(3));
-         s.absorb = m.group(1).equalsIgnoreCase("6");
+         s.absorb = m.group(1) != null && m.group(1).equalsIgnoreCase("6");
          rest = rest.replace(m.group(0), "");
       }
       m = DEF.matcher(raw);

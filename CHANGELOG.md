@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.139
+- Storage preview: hover a backpack or an Ender Chest page in /storage and see its contents in a crystal grid (rarity glow included). Contents are remembered from the last time you opened it
+- Personal Compactor / Deletor: the tooltip lists every item it is set to, and whether the Deletor is on
+- Status bars also work when the action bar comes without color codes
+- Compact damage numbers now also catch color-coded damage tags
+- Ability cooldowns no longer start when the ability failed because of missing mana
+- Crystal Hollows: waypoint messages are clearer ("Waypoint found", "Waypoint refined")
+- /skynet <section> works as before, without console warnings
+
 ## 5.0.138
 - Item tooltips now always sit on top of the quick navigation tabs, the search field and the container value
 - Crystal Hollows gamble: the Crystal Nucleus loot, RNG meter and rare drop messages stay hidden until the reel has landed. No more spoilers in chat; they show up right after

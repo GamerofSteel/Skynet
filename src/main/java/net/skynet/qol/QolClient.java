@@ -50,10 +50,11 @@ public class QolClient implements ClientModInitializer {
       net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((st, ctx, flag, lines) -> Safe.run("qol tooltip", () -> Tooltips.add(st, lines)));
       ClientReceiveMessageEvents.MODIFY_GAME.register((msg, overlay) -> Safe.get("status bars", () -> StatusBars.modify(msg, overlay), msg));
       ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
+         String s = Gui.strip(msg.getString());
          if (overlay) {
+            Safe.run("cooldown bar", () -> Cooldowns.onBar(s));
             return;
          }
-         String s = Gui.strip(msg.getString());
          Safe.run("dwarven chat", () -> Dwarven.onChat(s));
          Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
          Safe.run("quiver chat", () -> quiver(s));
@@ -98,6 +99,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("qol search tick", () -> InvSearch.tick(mc));
          Safe.run("puzzler", () -> Dwarven.tick(mc));
          Safe.run("compact damage", () -> CompactDamage.tick(mc));
+         Safe.run("storage preview", () -> StoragePreview.tick(mc));
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> QolConfig.flush());
