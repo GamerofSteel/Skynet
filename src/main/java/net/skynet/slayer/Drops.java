@@ -251,6 +251,10 @@ public final class Drops {
          SlayerType.DropInfo di = SlayerType.info(fixName(d.name));
          if (di != null && di.rank() != d.rank) { // auch Herabstufung (z. B. Overflux Capacitor → Crazy Rare)
             d.rank = di.rank();
+            if (Config.D.dropAtKill != null) {
+               String pre = d.slayer + ":";
+               Config.D.dropAtKill.keySet().removeIf(k -> k.startsWith(pre)); // Rang geändert: „Bosse seit“ neu berechnen
+            }
             changed = true;
          }
 

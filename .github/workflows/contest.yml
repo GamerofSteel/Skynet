@@ -1,0 +1,32 @@
+name: Weekly Slayer Contest
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: contest
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: main
+      - name: Daten-Branch holen
+        run: |
+          REPO="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
+          git clone -q --depth 1 --branch contest-data "$REPO" data || (mkdir -p data && cd data && git init -q -b contest-data && git remote add origin "$REPO")
+      - name: Kills holen
+        run: python3 main/contest/update.py main/contest/players.json data
+      - name: Speichern (ein einzelner Commit, Branch waechst nicht)
+        run: |
+          cd data
+          git config user.name "SkyNet Contest"
+          git config user.email "contest@users.noreply.github.com"
+          git checkout -q --orphan snap
+          git add -A
+          git commit -q -m "contest update"
+          git push -q -f origin snap:contest-data

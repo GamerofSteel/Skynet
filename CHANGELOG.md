@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.159
+- Weekly Slayer Contest (slayer menu → "★ Weekly Contest"): a weekly leaderboard for every slayer between all participants
+  - Points per boss: Tier 1 = 1 up to Tier 5 = 5, counted from the real boss kills in the SkyBlock profile, so nothing can be faked
+  - Animated podium for the top 3 with heads, crown and sound, full ranking below with kills per tier
+  - Switch between this week and last week (final results); the week resets every Monday 00:00 UTC
+
 ## 5.0.158
 - Sven Packmaster: Ever Regenerating Heart is now a Crazy Rare drop and Nature Spirit an RNGesus drop (your drop history is updated automatically)
 

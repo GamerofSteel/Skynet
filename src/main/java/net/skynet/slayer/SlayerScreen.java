@@ -269,6 +269,7 @@ public class SlayerScreen extends Screen {
          new String[][]{{"Profit", (pr0 < 0 ? "-" : "") + Slayer.fmt(Math.abs(pr0))}, {"Coins/h", Double.isNaN(ph0) ? "–" : Slayer.fmt(ph0)}, {"Drops", String.valueOf(Config.D.drops.size())}},
          mx, my, this.adder());
       java.util.List<Object[]> foot = new java.util.ArrayList<>();
+      foot.add(new Object[]{"★ Weekly Contest", (Runnable)() -> this.minecraft.gui.setScreen(new ContestScreen(this))});
       foot.add(new Object[]{Theme.tr("✥ HUD bearbeiten", "✥ Edit HUD"), (Runnable)() -> this.minecraft.gui.setScreen(new HudEditScreen(this))});
       net.skynet.common.Chrome.footer(g, this.font, this.W, this.H, AC, mx, my, this.adder(), "slayer", foot, this::onClose);
       String[] tabs = new String[]{Theme.tr("RNG-Drops", "RNG drops"), Theme.tr("Alle Drops", "All drops"), Theme.tr("MF-Schmiede", "MF Forge"), "Session", Theme.tr("Analyse", "Analysis")};
