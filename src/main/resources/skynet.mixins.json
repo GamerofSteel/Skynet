@@ -9,7 +9,8 @@
     "LivingEntitySwingMixin",
     "SoundMuteMixin",
     "ScreenEffectRendererMixin",
-    "ContainerSlotMixin"
+    "ContainerSlotMixin",
+    "ContainerOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 0

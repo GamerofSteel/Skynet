@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 
 public final class Gamble {
    private static final Pattern START = Pattern.compile("^\\s+CRYSTAL NUCLEUS LOOT BUNDLE.*");
@@ -17,8 +18,76 @@ public final class Gamble {
    private static boolean parsing = false;
    private static long parseStart = 0L;
    private static final List<Object[]> LOOT = new ArrayList<>();
+   // Spoiler-Schutz: Loot-Nachricht, RNG-Meter und Rare Drops bleiben versteckt, bis die Walze steht.
+   private static final Pattern SPOIL = Pattern.compile("(?i).*(rng meter|crystal nucleus|loot bundle).*");
+   private static final Pattern SPOIL_AFTER = Pattern.compile("(?i).*(rare drop|divan's alloy|jade dye|quick claw|flawless .* gemstone|rng meter|pickonimbus).*");
+   private static final List<Component> HELD = new ArrayList<>();
+   private static long holdUntil = 0L;
+   private static boolean spinning = false;
+   private static boolean replaying = false;
+   private static long spinAt = 0L;
 
    private Gamble() {
+   }
+
+
+   /** ALLOW_GAME: parses the loot and hides every spoiler line until the reel has landed. */
+   public static boolean allow(Component msg) {
+      if (replaying || !Config.D.spin) {
+         return true;
+      }
+      String raw = msg.getString().replaceAll("§.", "");
+      boolean hide = false;
+      for (String line : raw.split("\n")) {
+         boolean wasParsing = parsing;
+         try {
+            handle(line);
+         } catch (Throwable t) {
+            spinning = false; // Walze kam nicht: Zeilen nach dem Timeout freigeben
+         }
+         if (parsing || wasParsing) {
+            hide = true;
+         }
+      }
+      long now = System.currentTimeMillis();
+      if (!hide && (Hollows.inHollows || parsing) && SPOIL.matcher(raw).matches()) {
+         hide = true;
+         holdUntil = Math.max(holdUntil, now + 3000L);
+      }
+      if (!hide && (spinning || now < holdUntil) && SPOIL_AFTER.matcher(raw).matches()) {
+         hide = true;
+      }
+      if (hide) {
+         HELD.add(msg);
+      }
+      return !hide;
+   }
+
+   /** Called when the reel screen closes: the hidden chat lines come back. */
+   public static void reveal() {
+      spinning = false;
+      holdUntil = System.currentTimeMillis() + 400L;
+      release();
+   }
+
+   private static void release() {
+      if (HELD.isEmpty()) {
+         return;
+      }
+      List<Component> l = new ArrayList<>(HELD);
+      HELD.clear();
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null) {
+         return;
+      }
+      replaying = true;
+      try {
+         for (Component c : l) {
+            mc.player.sendSystemMessage(c);
+         }
+      } finally {
+         replaying = false;
+      }
    }
 
    public static void onChat(String raw) {
@@ -69,10 +138,19 @@ public final class Gamble {
       if (parsing && System.currentTimeMillis() - parseStart > 2000L) {
          finish();
       }
+      long now = System.currentTimeMillis();
+      if (spinning && now - spinAt > 90000L) {
+         reveal();
+      }
+      if (!spinning && !parsing && now >= holdUntil) {
+         release();
+      }
    }
 
    private static void finish() {
       parsing = false;
+      spinning = true;
+      spinAt = System.currentTimeMillis();
       List<Object[]> loot = new ArrayList<>(LOOT);
       LOOT.clear();
       loot.removeIf(o -> NucleusLoot.GUARANTEED.contains(o[0]));
@@ -126,7 +204,7 @@ public final class Gamble {
          );
       }
 
-      Minecraft.getInstance().gui.setScreen(new CaseScreen(w));
+      Minecraft.getInstance().gui.setScreen(new NucleusSpin(w));
    }
 
    public static void simulate() {

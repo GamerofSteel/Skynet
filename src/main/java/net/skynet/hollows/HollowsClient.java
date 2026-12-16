@@ -103,12 +103,11 @@ public class HollowsClient implements ClientModInitializer {
                Safe.run("hollows actionbar", () -> Divan.onActionBar(message.getString()));
             }
 
-            return true;
+            return overlay || Safe.get("hollows gamble hide", () -> Gamble.allow(message), true);
          });
          ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
             if (!overlay) {
                Safe.run("hollows chat", () -> Hollows.onChat(message.getString()));
-               Safe.run("hollows gamble chat", () -> Gamble.onChat(message.getString()));
                Safe.run("hollows waypoint chat", () -> SharedWaypoints.onChat(message.getString()));
             }
          });

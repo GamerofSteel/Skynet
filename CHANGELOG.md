@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.138
+- Item tooltips now always sit on top of the quick navigation tabs, the search field and the container value
+- Crystal Hollows gamble: the Crystal Nucleus loot, RNG meter and rare drop messages stay hidden until the reel has landed. No more spoilers in chat; they show up right after
+- Crystal Hollows gamble: new reel in the same style as Slayer and Dungeons, with wheel and plinko modes, mystery "?" baits and teases. Divan's Alloy and Jade Dye are golden, Flawless gemstones glow purple
+
 ## 5.0.137
 - Wiki lookup (F4) now opens the Fandom wiki
 - Tooltips: dungeon items show their quality and the floor they dropped from

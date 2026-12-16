@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.skynet.Safe;
@@ -38,11 +39,7 @@ public class QolClient implements ClientModInitializer {
          if (!(screen instanceof AbstractContainerScreen<?> acs)) {
             return;
          }
-         ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> {
-            Safe.run("quick nav", () -> QuickNav.draw(acs, g, mx, my));
-            Safe.run("inv search", () -> InvSearch.draw(acs, g, mx, my));
-            Safe.run("chest value", () -> ChestValue.draw(acs, g, mx, my));
-         });
+         ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> overlays(acs, g, mx, my, false));
          ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> !Safe.get("qol click",
             () -> QuickNav.click(acs, e.x(), e.y(), e.button()) || InvSearch.click(acs, e.x(), e.y(), e.button()), false));
          ScreenKeyboardEvents.allowKeyPress(screen).register((sc, e) -> Safe.get("qol key",
@@ -148,5 +145,19 @@ public class QolClient implements ClientModInitializer {
          quiverEmptyShown = false;
          Fx.title("§e50 arrows left", "", 30);
       }
+   }
+
+   private static AbstractContainerScreen<?> drawnBy;
+
+   /** Called from the mixin (before the tooltip) or, if that hook is missing, from afterExtract. */
+   public static void overlays(AbstractContainerScreen<?> acs, GuiGraphicsExtractor g, int mx, int my, boolean early) {
+      if (!early && drawnBy == acs) {
+         drawnBy = null;
+         return;
+      }
+      if (early) drawnBy = acs;
+      Safe.run("quick nav", () -> QuickNav.draw(acs, g, mx, my));
+      Safe.run("inv search", () -> InvSearch.draw(acs, g, mx, my));
+      Safe.run("chest value", () -> ChestValue.draw(acs, g, mx, my));
    }
 }
