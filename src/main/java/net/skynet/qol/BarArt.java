@@ -107,6 +107,54 @@ public final class BarArt {
       ring(p, x, y, w, h, r, alpha(ca[1], 0xB0));
    }
 
+   public static final int LINE_H = 5;
+
+   /**
+    * Schlanker Strich (Stil 5.0.142) mit Kristall-Look: lila Fassung, dunkle Spur, 3-Ton-Füllung a (dahinter b),
+    * Glanzlinie, helle Kante am Füllstand, sanfter Schimmer und funkelnder Kristallsplitter am Ende.
+    */
+   public static void line(Px p, int x, int y, int w, float a, int[] ca, float b, int[] cb, long now) {
+      int h = LINE_H;
+      float pulse = 0.5F + 0.5F * (float)Math.sin(now / 650.0);
+      // Schatten, Glow, Fassung
+      rrect(p, x - 1, y, w + 2, h + 2, 3, 0x48000000);
+      rrect(p, x - 2, y - 2, w + 4, h + 4, 4, alpha(0xFFB57CFF, (int)(0x14 + 0x1C * pulse)));
+      rrect(p, x - 1, y - 1, w + 2, h + 2, 3, 0xFFD9C2FF, 0xFF7A4DE0, 0xFF3A1D8C);
+      rrect(p, x, y, w, h, 2, 0xFF07041A, 0xFF1A1140);
+      int fa = Math.round(w * Math.max(0.0F, Math.min(1.0F, a)));
+      int fb = Math.round(w * Math.max(0.0F, Math.min(1.0F - Math.min(1.0F, a), b)));
+      int fw = fa + fb;
+      if (fb > 0) {
+         rrect(p, x, y, fw, h, 2, cb[0], cb[1], cb[2]);
+      }
+      if (fa > 0) {
+         rrect(p, x, y, fa, h, 2, ca[0], ca[1], ca[2]);
+      }
+      if (fw > 3) {
+         // Glanz oben, Schatten unten
+         p.fill(x + 1, y + 1, x + fw - 1, y + 2, alpha(0xFFFFFFFF, 0x90));
+         p.fill(x + 2, y + h - 1, x + fw - 2, y + h, alpha(0xFF000000, 0x40));
+         // Schimmer, alle 3,2 s
+         long cyc = now % 3200L;
+         int sx = x - 10 + (int)(cyc * (w + 20) / 1600L);
+         for (int i = 0; i < h; i++) {
+            int s0 = Math.max(x + 1, sx + (h - i));
+            int s1 = Math.min(x + fw - 1, sx + (h - i) + 3);
+            if (s1 > s0) {
+               p.fill(s0, y + i, s1, y + i + 1, alpha(0xFFFFFFFF, 0x58));
+            }
+         }
+         // Kristallsplitter am Füllstand
+         if (fw < w) {
+            int cx = x + fw - 1;
+            int sa = (int)(0xA0 + 0x5F * pulse);
+            p.fill(cx, y - 2, cx + 1, y + h + 2, alpha(0xFFFFFFFF, sa / 2));
+            p.fill(cx - 1, y + 1, cx + 2, y + h - 1, alpha(0xFFFFFFFF, sa));
+            p.fill(cx, y, cx + 1, y + h, alpha(0xFFFFFFFF, sa));
+         }
+      }
+   }
+
    /** 1-px-Rand eines abgerundeten Rechtecks. */
    public static void ring(Px p, int x, int y, int w, int h, int r, int c) {
       r = Math.min(r, Math.min(w, h) / 2);

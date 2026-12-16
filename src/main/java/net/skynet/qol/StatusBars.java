@@ -134,13 +134,11 @@ public final class StatusBars {
       lastOut = Component.literal(s.rest);
       return lastOut;
    }
-
-   /** Breite eines Balkens: wie Vanilla (Herzen links, Hunger rechts), 10 px Platz fürs XP-Level in der Mitte. */
    private static final int W = 81;
 
    /**
-    * Leben links / Mana rechts in der Reihe der Vanilla-Herzen, Defense und Overflow/Rift-Zeit eine Reihe darüber
-    * (wie Rüstung/Luft). Nichts reicht in den Bereich des Item-Namens.
+    * Schlanke Kristall-Striche wie Vanilla-Herzen/Hunger (links Leben, rechts Mana), direkt über der XP-Leiste.
+    * Darüber die Werte: links Leben + Defense, rechts Mana (+ Overflow), in der Rift links die Restzeit.
     */
    public static void hud(GuiGraphicsExtractor g) {
       if (!fresh()) {
@@ -153,11 +151,11 @@ public final class StatusBars {
       Font f = mc.font;
       int sw = mc.getWindow().getGuiScaledWidth();
       int sh = mc.getWindow().getGuiScaledHeight();
-      int y = sh - 39;
-      int top = sh - 49;
+      int y = sh - 35;
       int lx = sw / 2 - 91;
       int rx = sw / 2 + 10;
       Stats s = last;
+      long now = System.currentTimeMillis();
       BarArt.Px px = g::fill;
 
       // Leben: rot bis zum Maximum, Absorption gold dahinter
@@ -169,37 +167,53 @@ public final class StatusBars {
       float extra = cur > max ? (cur - max) / total : 0.0F;
       shownHp = ease(shownHp, base + extra);
       float k = base + extra > 0.0F ? shownHp / (base + extra) : 0.0F;
-      int[] hpPal = rift ? BarArt.GREEN : BarArt.RED;
-      BarArt.bar(px, lx, y, W, base * k, hpPal, extra * k, BarArt.GOLD);
-      BarArt.icon(px, BarArt.HEART_ICON, sw / 2 - 102, y, cur > max && !rift ? BarArt.GOLD : hpPal);
-      if (QolConfig.D.statusBarText) {
-         value(g, f, cur, max, lx, y, W, cur > max ? 0xFFFFE9A0 : 0xFFFFFFFF);
-      }
+      BarArt.line(px, lx, y, W, base * k, rift ? BarArt.GREEN : BarArt.RED, extra * k, BarArt.GOLD, now);
 
-      // Mana: blau bis zum Maximum, Overflow türkis dahinter
-      if (s.maxMana > 0) {
+      boolean hasMana = s.maxMana > 0;
+      if (hasMana) {
          float mt = Math.max(s.maxMana, s.mana + s.overflow);
          float mb = Math.min(s.mana, s.maxMana) / mt;
          float mo = s.overflow > 0 ? s.overflow / mt : 0.0F;
          shownMana = ease(shownMana, mb + mo);
          float km = mb + mo > 0.0F ? shownMana / (mb + mo) : 0.0F;
-         BarArt.bar(px, rx, y, W, mb * km, BarArt.BLUE, mo * km, BarArt.TEAL);
-         BarArt.icon(px, BarArt.MANA_ICON, sw / 2 + 93, y, BarArt.BLUE);
-         if (QolConfig.D.statusBarText) {
-            value(g, f, s.mana, s.maxMana, rx, y, W, 0xFFFFFFFF);
-         }
+         BarArt.line(px, rx, y, W, mb * km, BarArt.BLUE, mo * km, BarArt.TEAL, now);
       }
 
-      // obere Reihe: Defense links (wie Rüstung), Overflow/Rift-Zeit rechts (wie Luft)
+      // Beschriftung in voller Größe; zu lang → ohne Kommas, notfalls etwas kleiner (beide Seiten gleich groß)
+      boolean txt = QolConfig.D.statusBarText;
+      String hpL = (rift ? "♥ " : "❤ ") + (txt ? fit(f, cur, max, W - f.width("❤ ")) : "");
+      String manaL = hasMana ? (txt ? fit(f, s.mana, s.maxMana, W - f.width(" ✎")) + " " : "") + "✎" : "";
+      float sc = Math.min(1.0F, Math.min(W / (float)Math.max(1, f.width(hpL)), W / (float)Math.max(1, f.width(manaL))));
+      sc = Math.max(0.7F, sc);
+      float ty = y - 2 - 8 * sc;
+      int hpCol = rift ? 0xFF8CFFB0 : cur > max ? 0xFFFFD45A : 0xFFFF7A88;
+      label(g, f, hpL, lx, ty, sc, hpCol);
+      if (hasMana) {
+         label(g, f, manaL, rx + W - f.width(manaL) * sc, ty, sc, 0xFF8CD2FF);
+      }
+      // außen neben der Hotbar: links Defense, rechts Overflow bzw. Rift-Zeit
       if (s.def >= 0) {
-         BarArt.icon(px, BarArt.SHIELD_ICON, sw / 2 - 102, top, BarArt.GREEN);
-         g.text(f, fmt(s.def), lx + 1, top + 1, 0xFF6BFF8C, true);
+         String d = "❈ " + fmt(s.def);
+         label(g, f, d, lx - 5 - f.width(d) * sc, ty, sc, 0xFF6BFF8C);
       }
-      String right = s.rift != null ? s.rift : (s.overflow > 0 ? "+" + fmt(s.overflow) : null);
-      if (right != null) {
-         int col = s.rift != null ? 0xFF8CFFB0 : 0xFF7CFFE8;
-         g.text(f, right, sw / 2 + 91 - f.width(right) + 1, top + 1, col, true);
+      String side = s.rift != null ? "ф " + s.rift : (hasMana && s.overflow > 0 ? "ʬ " + fmt(s.overflow) : null);
+      if (side != null) {
+         label(g, f, side, rx + W + 5, ty, sc, s.rift != null ? 0xFF8CFFB0 : 0xFF7CFFE8);
       }
+   }
+
+   /** „cur/max“ mit Kommas, wenn es in room passt, sonst ohne. */
+   static String fit(Font f, int cur, int max, int room) {
+      String t = fmt(cur) + "/" + fmt(max);
+      return f == null || f.width(t) <= room ? t : cur + "/" + max;
+   }
+
+   private static void label(GuiGraphicsExtractor g, Font f, String t, float x, float y, float sc, int col) {
+      g.pose().pushMatrix();
+      g.pose().translate(x, y);
+      g.pose().scale(sc, sc);
+      g.text(f, t, 0, 0, col, true);
+      g.pose().popMatrix();
    }
 
    private static float ease(float shown, float target) {
@@ -208,13 +222,6 @@ public final class StatusBars {
 
    static String fmt(int v) {
       return String.format(java.util.Locale.US, "%,d", v);
-   }
-
-   /** „cur/max“ pixelgenau mittig im Balken, normale Schriftgröße; zu lang → ohne Tausenderkommas, notfalls kürzer. */
-   private static void value(GuiGraphicsExtractor g, Font f, int cur, int max, int x, int y, int w, int col) {
-      String t = text(f, cur, max, w - 6);
-      int tw = f.width(t) - 1;
-      g.text(f, t, x + (w - tw + 1) / 2, y + 1, col, true);
    }
 
    static String text(Font f, int cur, int max, int room) {

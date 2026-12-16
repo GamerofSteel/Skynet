@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.147
+- Status bars back to the slim lines right above the XP bar, now in crystal style: purple frame with a soft glow, glossy fill, a shimmer running through and a twinkling crystal sparkle at the fill level
+- Absorption continues in gold inside the health line, overflow mana in turquoise inside the mana line
+- Bigger labels above the lines (full font size). Defense sits to the left of the hotbar, overflow mana or the Rift time to the right
+
 ## 5.0.146
 - Status bars in a clean, modern SkyNet look: slim rounded bars in the same style as the other SkyNet panels, sitting exactly where hearts and hunger used to be. Small pixel icons sit next to them (heart, mana quill)
 - Numbers in normal size and exactly centered in the bar, easy to read. Very long values automatically drop the commas
