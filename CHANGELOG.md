@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.154
+- "Bosses since last …" now counts without limit: SkyNet remembers your kill count at every drop, so long dry streaks (e.g. 2000 bosses without a golden drop) are shown exactly
+
 ## 5.0.153
 - Slayer menu: new "Session" tab with a full recap of your current session: active time, kills, drops, drop value, profit, coins/h and the profit chart
 - Every drop of the session with count and value, sorted by rarity

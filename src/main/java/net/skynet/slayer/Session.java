@@ -92,7 +92,25 @@ public final class Session {
     * Bosse seit dem letzten Drop mit Rang ≥ minRank (für diesen Slayer), aus Kill- und Drop-Verlauf.
     * Nie gedroppt → alle Kills. Reicht der Kill-Verlauf (500) nicht so weit zurück, endet der Text mit „+“.
     */
+   /** Drop ab Rang 1/3/4/5: Kill-Stand merken. */
+   public static void markDrop(SlayerType t, int rank) {
+      if (Config.D.dropAtKill == null) {
+         Config.D.dropAtKill = new java.util.HashMap<>();
+      }
+      // Drop kam vor „SLAYER QUEST COMPLETE“ (Boss lebt noch / gerade tot) → dieser Kill wird gleich noch gezählt
+      int pending = Slayer.status == Slayer.Status.BOSS ? 1 : 0;
+      for (int r : new int[]{1, 3, 4, 5}) {
+         if (rank >= r) {
+            Config.D.dropAtKill.put(t.name() + ":" + r, Slayer.kills(t) + pending);
+         }
+      }
+   }
+
    public static String since(SlayerType t, int minRank) {
+      Integer at = Config.D.dropAtKill == null ? null : Config.D.dropAtKill.get(t.name() + ":" + minRank);
+      if (at != null) {
+         return String.valueOf(Math.max(0, Slayer.kills(t) - at));
+      }
       long last = 0L;
       for (Config.Drop d : new ArrayList<>(Config.D.drops)) {
          if (d != null && !d.manual && t.name().equals(d.slayer) && d.rank >= minRank && !Drops.veiled(d)) {
@@ -112,7 +130,15 @@ public final class Session {
             }
          }
       }
-      return n + (oldest > last && Config.D.kills.size() >= 500 ? "+" : "");
+      if (oldest > last && Config.D.kills.size() >= 500) {
+         return n + "+";
+      }
+      // exakt aus dem Verlauf → Kill-Stand festhalten, damit es auch nach 500 Kills exakt bleibt
+      if (Config.D.dropAtKill == null) {
+         Config.D.dropAtKill = new java.util.HashMap<>();
+      }
+      Config.D.dropAtKill.put(t.name() + ":" + minRank, Slayer.kills(t) - n);
+      return String.valueOf(n);
    }
 
    public static double profit() {

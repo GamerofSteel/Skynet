@@ -519,6 +519,9 @@ public final class Drops {
                }
             }
          }
+         if (owner != null) {
+            Session.markDrop(owner, rank);
+         }
          Config.D.drops.add(nd);
          Config.save();
          if (!veiled(nd)) {

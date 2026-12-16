@@ -238,6 +238,8 @@ public final class Config {
       public Map<String, Double> costFactor = new HashMap<>();
       public Map<String, Config.Stat> stats = new HashMap<>();
       public Map<String, Integer> killCount = null;
+      /** „SLAYER:minRank“ → Kill-Stand beim letzten Drop ab diesem Rang (für „Bosse seit …“ ohne 500er-Grenze). */
+      public Map<String, Integer> dropAtKill = new HashMap<>();
       public boolean markOwnBoss = true;
       public boolean markOtherBosses = false;
       public boolean markMinibosses = true;
