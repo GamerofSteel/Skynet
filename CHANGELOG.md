@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.152
+- Plinko rebuilt: bigger board with 12 peg rows and 13 slots. The ball now glides smoothly on real bounce arcs, with a glowing trail, squash on every hit, light rings on the pegs and slot dividers. It slows down over the last rows, and when a rare drop sits next to your slot the ball heads right for it until the very last peg
+- Wheel rebuilt: golden metal rim with chasing lights, gold dividers with pins, a pointer that gets flicked by the pins and springs back, motion trails at high speed, a shiny hub, and the winning segment lights up while the rest dims
+- Wheel fix: segment colors now always match the drop rarity (Crazy Rare no longer looks like RNGesus), plus small rank gems on every segment
+
 ## 5.0.151
 - The Vitality column is now compact: just "♨ 420" with a short bar, no wider than the Defense value above it
 

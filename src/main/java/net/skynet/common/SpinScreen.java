@@ -44,8 +44,13 @@ public abstract class SpinScreen extends Screen implements Cinematic {
    private static final int WHEEL_N = 12;
    private static final int ROWS = 9;
    private final SpinScreen.Card[] wheel = new SpinScreen.Card[12];
-   private final SpinScreen.Card[] slots = new SpinScreen.Card[10];
-   private final boolean[] rights = new boolean[9];
+   /** Plinko: Entscheidungs-Reihen (Fächer = PN + 1). */
+   private static final int PN = 12;
+   private static final int PSP = 24;
+   private static final int RH = 17;
+   private final SpinScreen.Card[] slots = new SpinScreen.Card[PN + 1];
+   private final boolean[] rights = new boolean[PN];
+   private int teaseSide;
    private final int wheelWin;
    private final int plinkoWin;
    private final double wheelStart;
@@ -107,7 +112,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
       this.randomOffset = r.nextInt(-36, 37);
       this.mode = set.gambleMode() == 3 ? r.nextInt(3) : Math.max(0, Math.min(2, set.gambleMode()));
       long base = Math.max(3, Math.min(15, set.spinSec())) * 1000L;
-      this.durationMs = this.mode == 2 ? Math.max(3200L, Math.min(base, 6500L)) : base;
+      this.durationMs = this.mode == 2 ? Math.max(4800L, Math.min(base, 7500L)) : base;
 
       for (int i = 0; i < 12; i++) {
          this.wheel[i] = this.roll(r, 0);
@@ -132,26 +137,32 @@ public abstract class SpinScreen extends Screen implements Cinematic {
       double end = (-Math.PI / 2) - this.wheelWin * seg + jitter;
       double delta = ((end - this.wheelStart) % (Math.PI * 2) + (Math.PI * 4)) % (Math.PI * 2);
       this.wheelDelta = delta + (Math.PI * 2) * (5 + r.nextInt(2));
-      this.plinkoWin = 1 + r.nextInt(8);
+      this.plinkoWin = 1 + r.nextInt(PN - 1);
+      // Köder: ein seltener Nachbar; der Ball läuft bis zum letzten Stift genau auf die Kante zu und kippt dann weg
+      this.teaseSide = r.nextInt(100) < set.teaseChance() ? (r.nextBoolean() ? 1 : -1) : 0;
+      boolean last = this.teaseSide > 0 ? false : (this.teaseSide < 0 ? true : r.nextBoolean());
+      int need = this.plinkoWin - (last ? 1 : 0);
       List<Boolean> path = new ArrayList<>();
 
-      for (int i = 0; i < 9; i++) {
-         path.add(i < this.plinkoWin);
+      for (int i = 0; i < PN - 1; i++) {
+         path.add(i < need);
       }
 
       Collections.shuffle(path, new Random(r.nextLong()));
 
-      for (int i = 0; i < 9; i++) {
+      for (int i = 0; i < PN - 1; i++) {
          this.rights[i] = path.get(i);
       }
 
-      for (int i = 0; i <= 9; i++) {
+      this.rights[PN - 1] = last;
+
+      for (int i = 0; i <= PN; i++) {
          this.slots[i] = this.roll(r, 0);
       }
 
       this.slots[this.plinkoWin] = this.cards[40];
-      if (r.nextInt(100) < set.teaseChance()) {
-         this.slots[this.plinkoWin + (r.nextBoolean() ? 1 : -1)] = this.roll(r, 3);
+      if (this.teaseSide != 0) {
+         this.slots[this.plinkoWin + this.teaseSide] = this.roll(r, 3);
       }
 
       this.start = System.nanoTime();
@@ -241,6 +252,42 @@ public abstract class SpinScreen extends Screen implements Cinematic {
       }
    }
 
+   private static int mixc(int a, int b, float t) {
+      t = Math.max(0.0F, Math.min(1.0F, t));
+      int r = 0;
+      for (int s = 0; s < 32; s += 8) {
+         int ca = a >>> s & 0xFF;
+         int cb = b >>> s & 0xFF;
+         r |= ((int)(ca + (cb - ca) * t + 0.5F) & 0xFF) << s;
+      }
+      return r;
+   }
+
+   /** Kreis-Umriss (für Ringe/Wellen). */
+   private static void ring(GuiGraphicsExtractor g, float cx, float cy, float r, int col) {
+      int n = Math.max(12, (int)(r * 2.2F));
+      for (int i = 0; i < n; i++) {
+         double a = i * Math.PI * 2.0 / n;
+         int x = Math.round(cx + (float)Math.cos(a) * r);
+         int y = Math.round(cy + (float)Math.sin(a) * r);
+         g.fill(x, y, x + 1, y + 1, col);
+      }
+   }
+
+   /** Weiche Kugel mit Glanz (an Float-Position, damit sie ruckelfrei gleitet). */
+   private static void ball(GuiGraphicsExtractor g, float x, float y, float r, int tint, float squash, int alpha) {
+      g.pose().pushMatrix();
+      g.pose().translate(x, y);
+      g.pose().scale(1.0F + squash * 0.25F, 1.0F - squash * 0.25F);
+      int ir = Math.max(1, Math.round(r));
+      disc(g, 0, 1, ir, Theme.alpha(0xFF000000, alpha / 3));
+      disc(g, 0, 0, ir, Theme.alpha(mixc(0xFFFFFFFF, tint, 0.35F), alpha));
+      disc(g, 1, 1, Math.max(1, ir - 2), Theme.alpha(mixc(tint, 0xFF000000, 0.15F), alpha));
+      disc(g, 0, 0, Math.max(1, ir - 2), Theme.alpha(mixc(0xFFFFFFFF, tint, 0.2F), alpha));
+      g.fill(-ir / 2 - 1, -ir / 2 - 1, -ir / 2 + 1, -ir / 2 + 1, Theme.alpha(0xFFFFFFFF, alpha));
+      g.pose().popMatrix();
+   }
+
    private void wheel(GuiGraphicsExtractor g, int w, int h, float t, boolean done, long since, float appear) {
       double seg = Math.PI / 6;
       double over = seg * 0.22;
@@ -269,202 +316,346 @@ public abstract class SpinScreen extends Screen implements Cinematic {
       int R = (int)(Math.max(60.0F, Math.min(h / 2.0F - 46.0F, 118.0F)) * Math.max(0.05F, appear));
       int cx = w / 2;
       int cy = h / 2 + 16;
-      float pulse = (float)(0.5 + 0.5 * Math.sin(now() / 160.0));
+      long nw = now();
+      float pulse = (float)(0.5 + 0.5 * Math.sin(nw / 160.0));
+      int tc = this.type.color();
 
-      for (int k = 6; k >= 1; k--) {
-         disc(g, cx, cy, R + 8 + k * 3, Theme.alpha(this.type.color(), 12 * (7 - k)));
+      // Glow, Schatten, metallischer Goldrand in Stufen
+      for (int k = 7; k >= 1; k--) {
+         disc(g, cx, cy, R + 10 + k * 3, Theme.alpha(tc, 10 * (8 - k)));
       }
-
-      disc(g, cx, cy, R + 8, -14016240);
-      disc(g, cx, cy, R + 5, -18905);
-      disc(g, cx, cy, R + 3, -16052714);
+      disc(g, cx, cy + 3, R + 11, 0x70000000);
+      disc(g, cx, cy, R + 11, 0xFF1A1206);
+      disc(g, cx, cy, R + 10, 0xFF8A5A10);
+      disc(g, cx, cy - 1, R + 9, 0xFFFFD36A);
+      disc(g, cx, cy, R + 8, 0xFFE0A030);
+      disc(g, cx, cy + 1, R + 7, 0xFFB07818);
+      disc(g, cx, cy, R + 5, 0xFF2A1E08);
+      disc(g, cx, cy, R + 3, 0xFF0B0716);
       float half = (float)Math.tan(seg / 2.0);
+      boolean settled = done && since > 380L;
 
+      // Segmente: einheitlicher Verlauf je Seltenheit (kein Wechsel-Schatten mehr, der Farben verfälscht)
       for (int i = 0; i < 12; i++) {
          SpinScreen.Card c = this.wheel[i];
          int rc = this.rc(c.rank());
-         int fill = shade(rc, i % 2 == 0 ? 0.55F : 0.38F);
+         int inner = shade(rc, 0.16F);
+         int outer = shade(rc, 0.62F);
+         boolean win = settled && i == this.wheelWin;
          g.pose().pushMatrix();
          g.pose().translate(cx, cy);
          g.pose().rotate((float)(ang + i * seg));
-
-         for (int x = 0; x < R; x += 2) {
+         for (int x = 0; x < R; x++) {
             int hw = (int)(x * half) + 1;
-            g.fill(x, -hw, x + 2, hw, fill);
+            g.fill(x, -hw, x + 1, hw, mixc(inner, outer, (float)x / R));
          }
-
-         g.fill(R - 6, -((int)(R * half)), R, (int)(R * half), Theme.alpha(rc, 192));
-         g.pose().popMatrix();
-         g.pose().pushMatrix();
-         g.pose().translate(cx, cy);
-         g.pose().rotate((float)(ang + i * seg + seg / 2.0));
-         g.fill(0, 0, R, 1, -1862270977);
+         // Glanz-Kante innen, Rangband außen
+         int hwR = (int)(R * half);
+         g.fill(R - 8, -hwR, R - 1, hwR, Theme.alpha(rc, 230));
+         g.fill(R - 8, -hwR, R - 7, hwR, Theme.alpha(0xFFFFFFFF, 90));
+         // Rang-Rauten (★-Ersatz): Anzahl = Rang, golden/RNGesus funkeln
+         int rank = c.rank();
+         if (rank >= 1) {
+            int n = Math.min(5, rank);
+            int px = R - 16;
+            for (int p = 0; p < n; p++) {
+               int py = (int)((p - (n - 1) / 2.0F) * 5.0F);
+               int pc = rank >= 4 ? mixc(rc, 0xFFFFFFFF, 0.35F + 0.35F * (float)Math.sin(nw / 180.0 + p + i)) : mixc(rc, 0xFFFFFFFF, 0.3F);
+               g.fill(px - 1, py, px + 2, py + 1, pc);
+               g.fill(px, py - 1, px + 1, py + 2, pc);
+            }
+         }
+         if (win) {
+            for (int x = 0; x < R; x += 1) {
+               int hw = (int)(x * half) + 1;
+               g.fill(x, -hw, x + 1, hw, Theme.alpha(0xFFFFFFFF, (int)(26 + 34 * pulse)));
+            }
+         } else if (settled) {
+            for (int x = 0; x < R; x += 1) {
+               int hw = (int)(x * half) + 1;
+               g.fill(x, -hw, x + 1, hw, 0x60000000);
+            }
+         }
          g.pose().popMatrix();
       }
 
-      int is = Math.max(12, Math.min(24, R / 5));
-
+      // Trennlinien (Gold) und Stifte am Rand
       for (int i = 0; i < 12; i++) {
-         double a = ang + i * seg;
-         int ix = (int)(cx + Math.cos(a) * R * 0.68);
-         int iy = (int)(cy + Math.sin(a) * R * 0.68);
+         double a = ang + i * seg + seg / 2.0;
+         g.pose().pushMatrix();
+         g.pose().translate(cx, cy);
+         g.pose().rotate((float)a);
+         g.fill(4, 0, R, 1, 0xC0FFD36A);
+         g.fill(4, 1, R, 2, 0x50000000);
+         g.pose().popMatrix();
+         int px = (int)Math.round(cx + Math.cos(a) * (R - 1));
+         int py = (int)Math.round(cy + Math.sin(a) * (R - 1));
+         disc(g, px, py + 1, 2, 0x80000000);
+         disc(g, px, py, 2, 0xFFFFE6A0);
+         g.fill(px - 1, py - 1, px, py, 0xFFFFFFFF);
+      }
+
+      // Icons (mit leichtem Schweif bei hoher Drehzahl)
+      int is = Math.max(12, Math.min(24, R / 5));
+      for (int i = 0; i < 12; i++) {
          SpinScreen.Card c = this.wheel[i];
+         double a = ang + i * seg;
+         if (speed > 0.8F) {
+            for (int gh = 2; gh >= 1; gh--) {
+               double ga = a - gh * Math.min(0.12, speed * 0.03);
+               int gx = (int)(cx + Math.cos(ga) * R * 0.6);
+               int gy = (int)(cy + Math.sin(ga) * R * 0.6);
+               disc(g, gx, gy, is / 2 - 1, Theme.alpha(this.rc(c.rank()), 40 / gh));
+            }
+         }
+         int ix = (int)(cx + Math.cos(a) * R * 0.6);
+         int iy = (int)(cy + Math.sin(a) * R * 0.6);
          this.drawAny(g, c.id(), c.name(), ix - is / 2, iy - is / 2, is, this.rc(c.rank()));
       }
 
+      // Lauflichter im Goldrand
       int bulbs = 24;
-
       for (int k = 0; k < bulbs; k++) {
          double a = k * Math.PI * 2.0 / bulbs;
-         boolean on = done ? (now() / 250L + k) % 2L == 0L : (k + (int)((float)now() / Math.max(40.0F, 160.0F - speed * 30.0F))) % 3 == 0;
-         int bx = (int)(cx + Math.cos(a) * (R + 5));
-         int by = (int)(cy + Math.sin(a) * (R + 5));
-         g.fill(bx - 2, by - 2, bx + 2, by + 2, on ? -2896 : -9743328);
+         boolean on = done ? (nw / 250L + k) % 2L == 0L : (k + (int)((float)nw / Math.max(40.0F, 160.0F - speed * 30.0F))) % 3 == 0;
+         int bx = (int)Math.round(cx + Math.cos(a) * (R + 7));
+         int by = (int)Math.round(cy + Math.sin(a) * (R + 7));
+         if (on) {
+            disc(g, bx, by, 3, 0x50FFF2B0);
+         }
+         disc(g, bx, by, 1, on ? 0xFFFFFDE8 : 0xFF6B4A10);
       }
 
-      disc(g, cx, cy, Math.max(8, R / 7) + 2, -18905);
-      disc(g, cx, cy, Math.max(8, R / 7), -15460314);
-      int hs = Math.max(10, R / 7);
-      this.drawItem(g, this.type.iconId(), null, cx - hs / 2, cy - hs / 2, hs, this.type.color());
-      float fl = Math.max(0.0F, 1.0F - (float)(now() - this.tickFlashAt) / 120.0F);
-      int py = cy - R - 4 - (int)(fl * 3.0F);
-      int pc = done ? this.rc(this.shownRank()) : Theme.alpha(-18905, 208 + (int)(47.0F * fl));
-      tri(g, cx, py + 13, 11, true, -16777216);
-      tri(g, cx, py + 11, 9, true, pc);
+      // Nabe: Goldring, dunkler Kern, Icon, wandernder Glanz
+      int hub = Math.max(10, R / 6);
+      disc(g, cx, cy + 2, hub + 4, 0x70000000);
+      disc(g, cx, cy, hub + 4, 0xFFB07818);
+      disc(g, cx, cy - 1, hub + 3, 0xFFFFD36A);
+      disc(g, cx, cy, hub + 2, 0xFFE0A030);
+      disc(g, cx, cy, hub, 0xFF120A22);
+      double ha = ang * 0.5;
+      g.fill((int)(cx + Math.cos(ha) * (hub + 2)) - 1, (int)(cy + Math.sin(ha) * (hub + 2)) - 1, (int)(cx + Math.cos(ha) * (hub + 2)) + 1, (int)(cy + Math.sin(ha) * (hub + 2)) + 1, 0xFFFFFFFF);
+      int hs = Math.max(10, hub + 2);
+      this.drawItem(g, this.type.iconId(), null, cx - hs / 2, cy - hs / 2, hs, tc);
+
+      // Zeiger: wird von den Stiften angestoßen und federt zurück
+      double top = -Math.PI / 2;
+      double near = Double.MAX_VALUE;
+      for (int i = 0; i < 12; i++) {
+         double d = Math.IEEEremainder(ang + i * seg + seg / 2.0 - top, Math.PI * 2);
+         if (Math.abs(d) < Math.abs(near)) {
+            near = d;
+         }
+      }
+      float push = done ? 0.0F : (float)Math.max(0.0, 1.0 - Math.abs(near) / 0.16) * (near < 0 ? 1.0F : 0.4F);
+      float fl = Math.max(0.0F, 1.0F - (float)(nw - this.tickFlashAt) / 120.0F);
+      int py = cy - R - 8;
+      int pc = done ? this.rc(this.shownRank()) : Theme.alpha(0xFFFFB627, 208 + (int)(47.0F * fl));
+      g.pose().pushMatrix();
+      g.pose().translate(cx, py - 6);
+      g.pose().rotate(-push * 0.55F);
+      tri(g, 0, 21, 12, true, 0xFF000000);
+      tri(g, 0, 19, 10, true, 0xFFFFE6A0);
+      tri(g, 0, 18, 8, true, pc);
+      disc(g, 0, 2, 5, 0xFF2A1E08);
+      disc(g, 0, 2, 4, 0xFFFFD36A);
+      disc(g, 0, 2, 2, 0xFFFFFFFF);
+      g.pose().popMatrix();
       if (done && since < 980L) {
-         disc(g, cx, py - 2, 3 + (int)(pulse * 2.0F), Theme.alpha(pc, 192));
+         disc(g, cx, py - 4, 3 + (int)(pulse * 2.0F), Theme.alpha(pc, 192));
       }
    }
 
+   /** Zeitgewicht je Plinko-Abschnitt: Einwurf, Reihen, die letzten beiden langsamer (Spannung). */
+   private static float segWeight(int k) {
+      if (k == 0) {
+         return 1.3F;
+      }
+      if (k == PN) {
+         return 2.4F;
+      }
+      return k == PN - 1 ? 1.7F : 1.0F;
+   }
+
+   private static float segTotal() {
+      float s = 0.0F;
+      for (int k = 0; k <= PN; k++) {
+         s += segWeight(k);
+      }
+      return s;
+   }
+
+   /** Fortschritt t (0..1) → Abschnitt + Bruchteil als u = k + f. */
+   private static float progress(float t) {
+      float left = Math.max(0.0F, Math.min(1.0F, t)) * segTotal();
+      for (int k = 0; k <= PN; k++) {
+         float wk = segWeight(k);
+         if (left <= wk) {
+            return k + left / wk;
+         }
+         left -= wk;
+      }
+      return PN + 1;
+   }
+
    private void plinko(GuiGraphicsExtractor g, int w, int h, float t, boolean done, long since, float appear) {
-      int boardH = 260;
-      float sc = Math.min(1.0F, (h - 90.0F) / boardH) * Math.max(0.05F, appear);
+      int top = 26;
+      int lastPeg = top + (PN - 1) * RH;
+      int slotY = lastPeg + 24;
+      int bw = (PN + 1) * PSP + 22;
+      int boardH = slotY + 48;
+      float sc = Math.min(Math.min(1.0F, (h - 70.0F) / boardH), (w - 20.0F) / bw) * Math.max(0.05F, appear);
       int cx = w / 2;
-      int top0 = h / 2 - boardH / 2 + 24;
+      int top0 = (int)(h / 2.0F - boardH * sc / 2.0F + 14);
+      long nw = now();
+      int tc = this.type.color();
       g.pose().pushMatrix();
       g.pose().translate(cx, top0);
       g.pose().scale(sc, sc);
-      int top = 24;
-      int slotY = top + 176 + 18;
-      int bw = 296;
-      Theme.box(g, -bw / 2, -6, bw, slotY + 44, -804581866, Theme.alpha(this.type.color(), 192));
-      g.fillGradient(-bw / 2 + 1, -5, bw / 2 - 1, 30, Theme.alpha(this.type.color(), 48), Theme.alpha(this.type.color(), 0));
-      int segs = 10;
-      float u = done ? segs : t * segs;
-      int k = Math.min(segs - 1, (int)u);
-      if (done) {
-         float f = 1.0F;
-      } else {
-         float f = u - k;
+      // Brett: Glas-Panel mit Glow und Lichtkante
+      for (int k = 4; k >= 1; k--) {
+         Theme.box(g, -bw / 2 - k * 2, -6 - k * 2, bw + k * 4, boardH + k * 4, Theme.alpha(tc, 10 * (5 - k)), Theme.alpha(tc, 10 * (5 - k)));
       }
+      Theme.box(g, -bw / 2, -6, bw, boardH, 0xF00C0918, Theme.alpha(tc, 200));
+      g.fillGradient(-bw / 2 + 1, -5, bw / 2 - 1, 40, Theme.alpha(tc, 56), Theme.alpha(tc, 0));
+      g.fill(-bw / 2 + 4, -5, bw / 2 - 4, -4, 0x40FFFFFF);
 
-      int[] rk = new int[10];
-
-      for (int i = 0; i < 9; i++) {
+      float u = done ? PN + 1 : progress(t);
+      int k = Math.min(PN, (int)u);
+      int[] rk = new int[PN + 1];
+      for (int i = 0; i < PN; i++) {
          rk[i + 1] = rk[i] + (this.rights[i] ? 1 : 0);
       }
 
       if (!done && k != this.pegRow && k >= 1) {
          this.pegRow = k;
          this.pegCol = rk[k - 1];
-         this.pegFlashAt = now();
-         sound((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F + k * 0.08F, 0.6F);
+         this.pegFlashAt = nw;
+         float near = k >= PN - 1 ? 0.2F : 0.0F;
+         sound((SoundEvent)SoundEvents.NOTE_BLOCK_HAT.value(), 1.0F + k * 0.07F, 0.55F + near);
+         if (k >= PN - 1) {
+            sound((SoundEvent)SoundEvents.NOTE_BLOCK_CHIME.value(), 1.3F + (k - PN + 1) * 0.25F, 0.35F);
+         }
       }
 
-      if (done && this.pegRow != 10) {
-         this.pegRow = 10;
+      if (done && this.pegRow != PN + 1) {
+         this.pegRow = PN + 1;
          sound((SoundEvent)SoundEvents.NOTE_BLOCK_BELL.value(), 1.4F, 0.9F);
+         sound((SoundEvent)SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 0.8F);
       }
 
-      for (int r = 0; r < 9; r++) {
+      // Stifte mit Glanz; getroffener Stift leuchtet und sendet eine Welle aus
+      for (int r = 0; r < PN; r++) {
          for (int j = 0; j <= r; j++) {
             float px = pegX(r, j);
-            int py = top + r * 22;
-            boolean hit = r == this.pegRow - 1 && j == this.pegCol && now() - this.pegFlashAt < 220L;
-            if (hit) {
-               disc(g, (int)px, py, 5, Theme.alpha(-10390, 144));
+            int py = top + r * RH;
+            boolean hit = r == this.pegRow - 1 && j == this.pegCol;
+            long age = nw - this.pegFlashAt;
+            if (hit && age < 420L) {
+               float a = 1.0F - age / 420.0F;
+               ring(g, px, py, 3.0F + (1.0F - a) * 9.0F, Theme.alpha(0xFFFFE6A0, (int)(200 * a)));
+               disc(g, (int)px, py, 5, Theme.alpha(0xFFFFD36A, (int)(140 * a)));
             }
-
-            disc(g, (int)px, py, 2, hit ? -18905 : -4669224);
+            disc(g, (int)px, py + 1, 2, 0x90000000);
+            disc(g, (int)px, py, 2, hit && age < 260L ? 0xFFFFF2B0 : 0xFFB8B0D8);
+            g.fill((int)px - 1, py - 1, (int)px, py, 0xFFFFFFFF);
          }
       }
 
-      for (int s = 0; s <= 9; s++) {
+      // Ball-Position (für Vorfreude-Glow im Fach darunter)
+      float[] bp = this.ballAt(u, rk, top, slotY, done ? since : -1L);
+      int hover = Math.round(bp[0] / PSP + PN / 2.0F);
+      boolean low = bp[1] > lastPeg - RH;
+
+      // Fächer mit Trennwänden
+      for (int s = 0; s <= PN; s++) {
          SpinScreen.Card c = this.slots[s];
          int rc = this.rc(c.rank());
-         int sx = (int)((s - 4.5F) * 28.0F) - 14 + 1;
+         int sx = (int)((s - PN / 2.0F) * PSP) - PSP / 2 + 1;
          boolean win = done && s == this.plinkoWin;
-         int a = win ? 255 : 208;
-         Theme.box(g, sx, slotY, 26, 34, Theme.alpha(win ? shade(rc, 0.45F) : -15460314, a), Theme.alpha(rc, win ? 255 : 144));
-         g.fill(sx + 1, slotY + 31, sx + 28 - 3, slotY + 33, rc);
-         this.drawAny(g, c.id(), c.name(), sx + 13 - 9, slotY + 6, 18, rc);
-         if (win) {
+         boolean hov = !done && low && s == hover;
+         int bwid = PSP - 2;
+         if (win || hov) {
             for (int q = 1; q <= 4; q++) {
-               g.fill(sx - q, slotY - q, sx + 28 - 2 + q, slotY + 34 + q, Theme.alpha(rc, 32 * (5 - q)));
+               g.fill(sx - q, slotY - q, sx + bwid + q, slotY + 34 + q, Theme.alpha(rc, (win ? 34 : 18) * (5 - q)));
             }
          }
-      }
-
-      for (int tr2 = 4; tr2 >= 0; tr2--) {
-         float uu = Math.max(0.0F, u - tr2 * 0.06F);
-         float[] p = this.ballAt(uu, rk, top, slotY, done ? since : -1L);
-         int a = tr2 == 0 ? 255 : 64 - tr2 * 8;
-         disc(g, (int)p[0], (int)p[1], tr2 == 0 ? 5 : 4, tr2 == 0 ? -1 : Theme.alpha(-10390, a));
-         if (tr2 == 0) {
-            disc(g, (int)p[0] - 1, (int)p[1] - 2, 1, -2896);
+         Theme.box(g, sx, slotY, bwid, 34, Theme.alpha(win ? shade(rc, 0.45F) : (hov ? shade(rc, 0.25F) : 0xFF120C22), win ? 255 : 220), Theme.alpha(rc, win ? 255 : 150));
+         g.fillGradient(sx + 1, slotY + 1, sx + bwid - 1, slotY + 12, 0x30FFFFFF, 0x00FFFFFF);
+         g.fill(sx + 1, slotY + 31, sx + bwid - 1, slotY + 33, rc);
+         this.drawAny(g, c.id(), c.name(), sx + bwid / 2 - 8, slotY + 8, 16, rc);
+         if (s < PN) {
+            int wx = sx + bwid + 1;
+            g.fill(wx - 1, slotY - 8, wx + 1, slotY + 34, 0xFF2A2240);
+            g.fill(wx - 1, slotY - 8, wx, slotY + 34, 0xFF6A5C9A);
          }
       }
 
+      // Schweif + Kugel (Float-Positionen → flüssig)
+      int tint = mixc(tc, 0xFFFFE6A0, 0.5F);
+      if (!done) {
+         for (int tr = 7; tr >= 1; tr--) {
+            float uu = Math.max(0.0F, u - tr * 0.045F);
+            float[] p = this.ballAt(uu, rk, top, slotY, -1L);
+            ball(g, p[0], p[1], 4.5F - tr * 0.35F, tint, 0.0F, (int)(90 - tr * 11));
+         }
+      }
+      float f = u - (int)u;
+      float squash = !done && (int)u >= 1 && f < 0.12F ? (1.0F - f / 0.12F) : 0.0F;
+      if (done && since < 160L) {
+         squash = 1.0F - since / 160.0F;
+      }
+      ball(g, bp[0], bp[1], 5.0F, tint, squash, 255);
       g.pose().popMatrix();
    }
 
+   /** Kugel auf Wurfparabeln zwischen den Stiften (konstante Seitwärts-, beschleunigte Fallbewegung). */
    private float[] ballAt(float u, int[] rk, int top, int slotY, long landed) {
-      int segs = 10;
-      if (u >= segs) {
-         float x = (this.plinkoWin - 4.5F) * 28.0F;
-         float y = slotY + 22;
-         if (landed >= 0L && landed < 500L) {
-            y -= (float)Math.abs(Math.sin(landed / 500.0 * Math.PI * 2.0)) * 6.0F * (1.0F - (float)landed / 500.0F);
+      float binX = (this.plinkoWin - PN / 2.0F) * PSP;
+      float binY = slotY + 22;
+      if (u >= PN + 1) {
+         float y = binY;
+         if (landed >= 0L && landed < 650L) {
+            float k = landed / 650.0F;
+            y -= (float)Math.abs(Math.sin(k * Math.PI * 3.0)) * 7.0F * (1.0F - k) * (1.0F - k);
          }
-
-         return new float[]{x, y};
-      } else {
-         int k = (int)u;
-         float f = u - k;
-         float x0;
-         float y0;
-         float x1;
-         float y1;
-         float hop;
-         if (k == 0) {
-            x0 = 0.0F;
-            y0 = -2.0F;
-            x1 = pegX(0, rk[0]);
-            y1 = top - 6;
-            hop = 0.0F;
-         } else if (k < 9) {
-            x0 = pegX(k - 1, rk[k - 1]);
-            y0 = top + (k - 1) * 22 - 6;
-            x1 = pegX(k, rk[k]);
-            y1 = top + k * 22 - 6;
-            hop = 7.0F;
-         } else {
-            x0 = pegX(8, rk[8]);
-            y0 = top + 176 - 6;
-            x1 = (this.plinkoWin - 4.5F) * 28.0F;
-            y1 = slotY + 22;
-            hop = 7.0F;
-         }
-
-         float sm = f * f * (3.0F - 2.0F * f);
-         float x = x0 + (x1 - x0) * sm;
-         float y = y0 + (y1 - y0) * f * f - hop * 4.0F * f * (1.0F - f);
-         return new float[]{x, y};
+         return new float[]{binX, y};
       }
+      int k = (int)u;
+      float f = u - k;
+      float x0;
+      float y0;
+      float x1;
+      float y1;
+      float hop;
+      if (k == 0) {
+         x0 = 0.0F;
+         y0 = -4.0F;
+         x1 = pegX(0, rk[0]);
+         y1 = top - 7;
+         hop = 0.0F;
+      } else if (k < PN) {
+         x0 = pegX(k - 1, rk[k - 1]);
+         y0 = top + (k - 1) * RH - 7;
+         x1 = pegX(k, rk[k]);
+         y1 = top + k * RH - 7;
+         hop = 5.0F + ((k * 7 + this.plinkoWin * 3) % 5);
+      } else {
+         x0 = pegX(PN - 1, rk[PN - 1]);
+         y0 = top + (PN - 1) * RH - 7;
+         x1 = binX;
+         y1 = binY;
+         hop = 7.0F;
+      }
+      // Wurfparabel: y = y0 - hop·f + (Δy + hop)·f², x gleichmäßig (leicht geglättet an den Enden)
+      float xs = f + 0.12F * (float)Math.sin(f * Math.PI * 2.0) / (float)(Math.PI * 2.0) * -1.0F;
+      float x = x0 + (x1 - x0) * xs;
+      float y = y0 - hop * f + (y1 - y0 + hop) * f * f;
+      return new float[]{x, y};
    }
 
    private static float pegX(int r, int c) {
-      return (c - r / 2.0F) * 28.0F;
+      return (c - r / 2.0F) * PSP;
    }
 
    private int fx(double h) {
@@ -527,7 +718,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
                   }
                }
 
-               for (int i = 0; i <= 9; i++) {
+               for (int i = 0; i <= PN; i++) {
                   if (tease(this.slots[i], Math.abs(i - this.plinkoWin) == 1)) {
                      this.slots[i] = q;
                   }
