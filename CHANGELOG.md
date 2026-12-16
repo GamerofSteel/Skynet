@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.149
+- Fix: in your own inventory (and crafting table / furnace menus), item tooltips now render above the quick-nav tabs and the search button again
+
 ## 5.0.148
 - Vitality is now always visible: shown under Defense next to the status bars (read from the tab list stats or your SkyBlock profile and remembered)
 - Fix: in the Skills and Collections menus, level numbers no longer overlap

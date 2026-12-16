@@ -14,7 +14,8 @@
     "LocalPlayerDropMixin",
     "ActionBarMixin",
     "HudBarsMixin",
-    "WindowTitleMixin"
+    "WindowTitleMixin",
+    "RecipeBookOverlayMixin"
   ],
   "injectors": {
     "defaultRequire": 0
