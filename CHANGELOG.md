@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.158
+- Sven Packmaster: Ever Regenerating Heart is now a Crazy Rare drop and Nature Spirit an RNGesus drop (your drop history is updated automatically)
+
 ## 5.0.157
 - Analysis: odds are now calibrated on your rare drops only, so the forecast for RNGesus and golden drops is more accurate
 - Drops SkyNet does not list yet still count in the bad-luck meter (rarity estimated from their chance)

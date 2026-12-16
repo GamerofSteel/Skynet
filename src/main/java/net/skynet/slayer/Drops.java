@@ -23,6 +23,7 @@ import net.skynet.common.GroundItems;
 import net.skynet.common.Party;
 
 public final class Drops {
+   private static final java.util.Set<String> FIXED_RANK = java.util.Set.of("Ever Regenerating Heart");
    private static final Pattern DROP = Pattern.compile("^(RARE|VERY RARE|CRAZY RARE|PRAY TO RNGESUS|INSANE|ULTRA RARE|RNGESUS INCARNATE) DROP!\\s+(.+)$");
    private static final Pattern PARTY = Pattern.compile(
       "^Party > (?:\\[[^\\]]+\\] )?([A-Za-z0-9_]{1,16})\\s*[^:]*: \\[SkyNet\\] RNG Drop: (.+?)(?: \\((.+?)\\))?(?: R(\\d))?(?: #([0-9a-f]{1,8}(?:-\\d{1,3}){4,10}))?$"
@@ -457,7 +458,8 @@ public final class Drops {
          di = new SlayerType.DropInfo(chatName, chatRank, null, null, null);
       }
 
-      if (chatRank > di.rank() && di.rank() < 5) {
+      // Fest eingestufte Drops (eigene Wahl statt Hypixel-Chat), z. B. Ever Regenerating Heart = Crazy Rare
+      if (chatRank > di.rank() && di.rank() < 5 && !FIXED_RANK.contains(di.name())) {
          di = new SlayerType.DropInfo(di.name(), chatRank, di.fixedId(), di.fallback(), di.alias());
       }
 
