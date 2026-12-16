@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.156
+- Session card: one click in the slayer "Session" tab renders a shareable image of your session (drops with icons and values, profit, coins/h, bosses since last drop with bad-luck bars). It is saved to your screenshots folder and copied to the clipboard on Windows, ready to paste into Discord
+- New slayer tab "Analysis":
+  - Drop forecast: chance, average bosses, average time and the chance to get each drop within the next hour
+  - Bad-luck meter: how many players would already have had the drop after as many bosses as you (any drop, Crazy Rare, RNGesus, Golden)
+  - Best RNG meter: which drop gains you the most coins per hour when you set the meter on it (XP goals are learned from the RNG meter menu)
+  - Slayer comparison: bosses per hour, profit per boss and coins per hour for every slayer, from your own data
+- Odds are calibrated on your own drop history, so your Magic Find is included automatically
+- Session tab: bad-luck percentage under every "bosses since" value
+
 ## 5.0.155
 - Chat filter (Settings → Inventory & QoL, each part can be turned off):
   - Hides ability cooldown messages (the cooldown is already shown on the item), Kill Combo messages, "No … Slayer Boss found!" and Bloodfrenzy spam

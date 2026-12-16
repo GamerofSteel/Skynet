@@ -121,14 +121,19 @@ public final class Session {
          return String.valueOf(Slayer.kills(t));
       }
       int n = 0;
+      int total = 0;
       long oldest = Long.MAX_VALUE;
       for (Config.Kill k : new ArrayList<>(Config.D.kills)) {
          if (k != null && t.name().equals(k.slayer)) {
             oldest = Math.min(oldest, k.at);
+            total++;
             if (k.at > last) {
                n++;
             }
          }
+      }
+      if (total == 0 && last > 0L) {
+         return "?"; // keine Kills dieses Slayers mehr im Verlauf: unbekannt bis zum nächsten Drop
       }
       if (oldest > last && Config.D.kills.size() >= 500) {
          return n + "+";

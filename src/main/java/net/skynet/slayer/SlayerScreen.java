@@ -271,11 +271,13 @@ public class SlayerScreen extends Screen {
       java.util.List<Object[]> foot = new java.util.ArrayList<>();
       foot.add(new Object[]{Theme.tr("✥ HUD bearbeiten", "✥ Edit HUD"), (Runnable)() -> this.minecraft.gui.setScreen(new HudEditScreen(this))});
       net.skynet.common.Chrome.footer(g, this.font, this.W, this.H, AC, mx, my, this.adder(), "slayer", foot, this::onClose);
-      String[] tabs = new String[]{Theme.tr("RNG-Drops", "RNG drops"), Theme.tr("Alle Drops", "All drops"), Theme.tr("MF-Schmiede", "MF Forge"), "Session"};
+      String[] tabs = new String[]{Theme.tr("RNG-Drops", "RNG drops"), Theme.tr("Alle Drops", "All drops"), Theme.tr("MF-Schmiede", "MF Forge"), "Session", Theme.tr("Analyse", "Analysis")};
       net.skynet.common.Chrome.Cols C = net.skynet.common.Chrome.cols(this.W, this.H);
       int top = C.top;
       // Alle Drops / MF-Schmiede: breite Karte über Live + Mitte, Einstellungen bleiben rechts
-      if (this.tab == 3) {
+      if (this.tab == 4) {
+         this.analysisTab(g, C.lx, top, C.lw + 12 + C.mw, C.ch, mx, my);
+      } else if (this.tab == 3) {
          this.sessionTab(g, C.lx, top, C.lw + 12 + C.mw, C.ch, mx, my);
       } else if (this.tab == 2) {
          this.mfTab(g, C.lx, top, C.lw + 12 + C.mw, C.ch, mx, my);
@@ -1092,7 +1094,7 @@ public class SlayerScreen extends Screen {
          return true;
       }
 
-      if (this.tab != 1 && this.tab != 2 && this.tab != 3) {
+      if (this.tab != 1 && this.tab != 2 && this.tab != 3 && this.tab != 4) {
          return super.mouseScrolled(mx, my, h, v);
       }
 
@@ -1273,6 +1275,238 @@ public class SlayerScreen extends Screen {
    }
 
    /** Session-Rückblick: Zeit, Kills, Profit, Drops dieser Sitzung samt Wert und „Bosse seit …“ je Slayer. */
+   private SlayerType anaType;
+
+   private static String oneIn(double p) {
+      if (!(p > 0.0)) {
+         return "–";
+      }
+      double n = 1.0 / p;
+      return n < 10.0 ? String.format(java.util.Locale.ROOT, "1/%.1f", n) : "1/" + Slayer.fmt(Math.round(n));
+   }
+
+   private static String dur(double hours) {
+      if (Double.isNaN(hours) || hours <= 0.0) {
+         return "–";
+      }
+      if (hours < 1.0) {
+         return Math.max(1, Math.round(hours * 60.0)) + "m";
+      }
+      if (hours < 48.0) {
+         return String.format(java.util.Locale.ROOT, "%.1fh", hours);
+      }
+      return Math.round(hours / 24.0) + "d";
+   }
+
+   private int section(GuiGraphicsExtractor g, String lbl, int x, int y, int w) {
+      g.text(this.font, lbl, x, y, -2263842, false);
+      g.fill(x + this.font.width(lbl) + 6, y + 4, x + w, y + 5, Theme.alpha(-2263842, 90));
+      return y + 14;
+   }
+
+   /** Analyse: Drop-Prognose, Pech-Meter, bester RNG-Meter (pro Slayer) und Slayer-Vergleich. */
+   private void analysisTab(GuiGraphicsExtractor g, int x0, int y0, int w, int h, int mx, int my) {
+      this.card(g, x0, y0, w, h, Theme.tr("Analyse · Chancen aus dem Wiki, mit deinen Drops geeicht", "Analysis · wiki odds, calibrated on your drops"), -1750963);
+      int cx0 = x0 + 12;
+      int top = y0 + 26;
+      int bottom = y0 + h - 8;
+      int iw = w - 24;
+      List<SlayerType> played = new ArrayList<>();
+      for (SlayerType t : SlayerType.values()) {
+         if (Slayer.kills(t) > 0) {
+            played.add(t);
+         }
+      }
+      if (this.anaType == null || !played.contains(this.anaType)) {
+         SlayerType m = SessionCard.mainSlayer();
+         this.anaType = m != null && played.contains(m) ? m : (played.isEmpty() ? null : played.get(0));
+      }
+      g.enableScissor(cx0, top, cx0 + iw, bottom);
+      int y = top - (int)this.scroll;
+      if (this.anaType == null) {
+         g.text(this.font, Theme.tr("§7Noch keine Slayer-Kills erfasst.", "§7No slayer kills recorded yet."), cx0, y + 2, -7892824, false);
+         g.disableScissor();
+         return;
+      }
+      // Slayer-Auswahl
+      int bx = cx0;
+      for (SlayerType t : played) {
+         int bw = this.font.width(t.display) + 30;
+         boolean sel = t == this.anaType;
+         boolean hov = y >= top && this.over(mx, my, bx, y, bw, 20);
+         Theme.round(g, bx, y, bw, 20, Theme.alpha(t.color, sel ? 70 : hov ? 40 : 18));
+         if (sel) {
+            g.fill(bx, y + 18, bx + bw, y + 20, t.color);
+         }
+         ItemTex.draw(g, t.iconId, null, bx + 4, y + 2, 16, t.color);
+         g.text(this.font, t.display, bx + 24, y + 6, sel ? t.color : -7892824, sel);
+         if (y >= top) {
+            this.hits.add(new SlayerScreen.Hit(bx, y, bw, 20, () -> {
+               this.anaType = t;
+               this.scroll = 0.0;
+            }));
+         }
+         bx += bw + 6;
+      }
+      y += 28;
+      SlayerType t = this.anaType;
+      int tier = Odds.tier(t);
+      double f = Odds.factor(t);
+      double kph = Odds.killsPerHour(t);
+      String info = "T" + tier + " · " + Slayer.kills(t) + " Kills · "
+         + (f > 1.0 ? Theme.tr("deine Chancen ≈ ", "your odds ≈ ") + String.format(java.util.Locale.ROOT, "%.2f", f) + Theme.tr("× Basis (inkl. Magic Find)", "× base (incl. Magic Find)")
+            : Theme.tr("Basis-Chancen (zu wenig Daten zum Eichen)", "base odds (not enough data to calibrate)"))
+         + (Double.isNaN(kph) ? "" : " · " + Math.round(kph) + Theme.tr(" Bosse/h", " bosses/h"));
+      g.text(this.font, Theme.fit(this.font, info, iw), cx0, y, -7892824, false);
+      y += 14;
+
+      // Pech-Meter
+      y = this.section(g, Theme.tr("PECH-METER", "BAD-LUCK METER"), cx0, y, iw);
+      String[] heads = {Theme.tr("Irgendein Drop", "Any drop"), "Crazy Rare", "RNGesus", "Golden"};
+      int[] ranks = {1, 3, 4, 5};
+      int colW = (iw - 3 * 6) / 4;
+      for (int c = 0; c < 4; c++) {
+         int x = cx0 + c * (colW + 6);
+         double p = Odds.chanceRank(t, ranks[c]);
+         String v = Session.since(t, ranks[c]);
+         long n = SessionCard.parse(v);
+         int rc = c == 0 ? -1446409 : SkyItems.rankColor(ranks[c]);
+         Theme.round(g, x, y, colW, 50, Theme.alpha(rc, 24));
+         g.fill(x, y + 1, x + 2, y + 49, rc);
+         g.text(this.font, heads[c], x + 7, y + 4, rc, false);
+         if (!(p > 0.0)) {
+            g.text(this.font, Theme.tr("§8kein solcher Drop", "§8no such drop"), x + 7, y + 20, -10656384, false);
+            continue;
+         }
+         double u = n >= 0 ? Odds.unlucky(p, n) : 0.0;
+         int uc = u < 0.5 ? -9765218 : (u < 0.8 ? -10390 : -38037);
+         Theme.big(g, this.font, v, x + 7, y + 15, 1.15F, -1446409);
+         String exp = "Ø " + Slayer.fmt(Math.round(1.0 / p));
+         g.text(this.font, exp, x + colW - 6 - this.font.width(exp), y + 17, -7892824, false);
+         int bw = colW - 14;
+         g.fill(x + 7, y + 31, x + 7 + bw, y + 34, Theme.alpha(-1, 30));
+         g.fill(x + 7, y + 31, x + 7 + Math.max(2, (int)(bw * u)), y + 34, uc);
+         g.text(this.font, Theme.fit(this.font, Theme.tr("Pech: ", "Bad luck: ") + Math.round(u * 100.0) + "%", bw), x + 7, y + 38, uc, false);
+      }
+      y += 56;
+      g.text(this.font, Theme.fit(this.font, Theme.tr("§8Pech = Anteil der Spieler, die nach so vielen Bossen schon einen Drop hätten · Ø = erwartete Bosse pro Drop",
+         "§8Bad luck = share of players who would have a drop after this many bosses · Ø = expected bosses per drop"), iw), cx0, y, -10656384, false);
+      y += 14;
+
+      // Drop-Prognose
+      y = this.section(g, Theme.tr("DROP-PROGNOSE", "DROP FORECAST"), cx0, y, iw);
+      int c1 = cx0 + Math.min(220, iw * 2 / 5);
+      int cw = (cx0 + iw - c1) / 4;
+      String[] ph = {Theme.tr("Chance", "Chance"), Theme.tr("Ø Bosse", "Avg bosses"), Theme.tr("Ø Zeit", "Avg time"), Theme.tr("nächste Std.", "next hour")};
+      for (int c = 0; c < 4; c++) {
+         g.text(this.font, ph[c], c1 + c * cw + cw - 6 - this.font.width(ph[c]), y, -7892824, false);
+      }
+      y += 12;
+      List<Odds.Base> rows = new ArrayList<>();
+      for (Odds.Base b : Odds.table(t)) {
+         if (Odds.chance(t, b.name()) > 0.0) {
+            rows.add(b);
+         }
+      }
+      rows.sort((a, b) -> Double.compare(Odds.chance(t, a.name()), Odds.chance(t, b.name())));
+      for (Odds.Base b : rows) {
+         double p = Odds.chance(t, b.name());
+         SlayerType.DropInfo di = SlayerType.info(b.name());
+         int rank = di != null ? di.rank() : 1;
+         int rc = SkyItems.rankColor(rank);
+         Theme.round(g, cx0, y, iw, 18, Theme.alpha(rc, 18));
+         g.fill(cx0, y + 1, cx0 + 2, y + 17, rc);
+         ItemTex.draw(g, SkyItems.idOf(b.name()), b.name(), cx0 + 4, y + 1, 16, rc);
+         g.text(this.font, Theme.fit(this.font, b.name(), c1 - cx0 - 30), cx0 + 24, y + 5, rc, false);
+         String[] vals = {oneIn(p), Slayer.fmt(Math.round(1.0 / p)), Double.isNaN(kph) ? "–" : dur(1.0 / p / kph),
+            Double.isNaN(kph) ? "–" : Math.round(Odds.within(p, kph) * 1000.0) / 10.0 + "%"};
+         for (int c = 0; c < 4; c++) {
+            g.text(this.font, vals[c], c1 + c * cw + cw - 6 - this.font.width(vals[c]), y + 5, c == 3 ? -10390 : -1446409, false);
+         }
+         y += 20;
+      }
+      y += 6;
+
+      // Bester RNG-Meter
+      y = this.section(g, Theme.tr("BESTER RNG-METER", "BEST RNG METER"), cx0, y, iw);
+      List<Odds.MeterPick> picks = Odds.meterPicks(t);
+      int shown = 0;
+      boolean missingGoal = false;
+      for (Odds.MeterPick mp : picks) {
+         if (shown >= 6) {
+            break;
+         }
+         shown++;
+         SlayerType.DropInfo di = SlayerType.info(mp.base().name());
+         int rc = SkyItems.rankColor(di != null ? di.rank() : 3);
+         boolean best = shown == 1 && !Double.isNaN(mp.gainPerHour());
+         Theme.round(g, cx0, y, iw, 18, Theme.alpha(best ? -10390 : rc, best ? 40 : 18));
+         g.fill(cx0, y + 1, cx0 + 2, y + 17, best ? -10390 : rc);
+         ItemTex.draw(g, SkyItems.idOf(mp.base().name()), mp.base().name(), cx0 + 4, y + 1, 16, rc);
+         g.text(this.font, Theme.fit(this.font, (best ? "★ " : "") + mp.base().name(), c1 - cx0 - 30), cx0 + 24, y + 5, best ? -10390 : rc, false);
+         String r;
+         if (Double.isNaN(mp.goal())) {
+            missingGoal = true;
+            r = Theme.tr("§8Ziel unbekannt · Ø ", "§8goal unknown · avg ") + Slayer.fmt(Math.round(mp.eNo())) + Theme.tr(" Bosse", " bosses");
+         } else {
+            r = "Ø " + Slayer.fmt(Math.round(mp.eNo())) + " → " + Slayer.fmt(Math.round(mp.eMeter())) + Theme.tr(" Bosse", " bosses")
+               + (Double.isNaN(mp.gainPerHour()) ? "" : " §8· §6+" + Slayer.fmt(mp.gainPerHour()) + "/h");
+         }
+         g.text(this.font, Theme.fit(this.font, r, cx0 + iw - c1), cx0 + iw - 6 - Math.min(this.font.width(r), cx0 + iw - c1), y + 5, -1446409, false);
+         y += 20;
+      }
+      if (missingGoal) {
+         g.text(this.font, Theme.fit(this.font, Theme.tr("§8Öffne einmal das RNG-Meter-Menü des Slayers, dann kennt SkyNet die XP-Ziele aller Drops.",
+            "§8Open the slayer's RNG meter menu once so SkyNet learns every drop's XP goal."), iw), cx0, y, -10656384, false);
+         y += 12;
+      }
+      y += 8;
+
+      // Slayer-Vergleich
+      y = this.section(g, Theme.tr("SLAYER-VERGLEICH · deine echten Zahlen", "SLAYER COMPARISON · your real numbers"), cx0, y, iw);
+      List<Odds.Compare> cmp = Odds.compare();
+      double maxH = 1.0;
+      for (Odds.Compare c : cmp) {
+         if (!Double.isNaN(c.perHour())) {
+            maxH = Math.max(maxH, Math.abs(c.perHour()));
+         }
+      }
+      String[] chd = {Theme.tr("Bosse/h", "Bosses/h"), Theme.tr("Profit/Boss", "Profit/boss"), "Coins/h"};
+      int cc1 = cx0 + iw - 3 * 80;
+      for (int c = 0; c < 3; c++) {
+         g.text(this.font, chd[c], cc1 + c * 80 + 74 - this.font.width(chd[c]), y, -7892824, false);
+      }
+      y += 12;
+      boolean first = true;
+      for (Odds.Compare c : cmp) {
+         int col = c.t().color;
+         Theme.round(g, cx0, y, iw, 20, Theme.alpha(col, 20));
+         if (!Double.isNaN(c.perHour()) && c.perHour() > 0.0) {
+            int bw = (int)((cc1 - cx0 - 140) * Math.min(1.0, c.perHour() / maxH));
+            g.fill(cx0 + 130, y + 8, cx0 + 130 + bw, y + 12, Theme.alpha(col, 160));
+         }
+         ItemTex.draw(g, c.t().iconId, null, cx0 + 4, y + 2, 16, col);
+         g.text(this.font, (first && !Double.isNaN(c.perHour()) ? "★ " : "") + c.t().display + " T" + c.tier(), cx0 + 24, y + 6, col, true);
+         String[] v = {Double.isNaN(c.kph()) ? "–" : String.valueOf(Math.round(c.kph())), (c.profitPerKill() < 0 ? "-" : "") + Slayer.fmt(Math.abs(c.profitPerKill())),
+            Double.isNaN(c.perHour()) ? "–" : (c.perHour() < 0 ? "-" : "") + Slayer.fmt(Math.abs(c.perHour()))};
+         for (int k = 0; k < 3; k++) {
+            int vc = k == 2 ? (Double.isNaN(c.perHour()) || c.perHour() >= 0 ? -10390 : -38037) : -1446409;
+            g.text(this.font, v[k], cc1 + k * 80 + 74 - this.font.width(v[k]), y + 6, vc, false);
+         }
+         first = false;
+         y += 22;
+      }
+      g.text(this.font, Theme.fit(this.font, Theme.tr("§8Profit/Boss = alle Einnahmen − Quest-Kosten geteilt durch Kills · Bosse/h aus deinen echten Abständen zwischen Kills",
+         "§8Profit/boss = all income − quest cost divided by kills · bosses/h from your real time between kills"), iw), cx0, y, -10656384, false);
+      y += 14;
+
+      g.disableScissor();
+      this.maxScroll = Math.max(0, y + (int)this.scroll - bottom);
+      if (this.scroll > this.maxScroll) {
+         this.scroll = this.maxScroll;
+      }
+   }
+
    private void sessionTab(GuiGraphicsExtractor g, int x0, int y0, int w, int h, int mx, int my) {
       this.card(g, x0, y0, w, h, Theme.tr("Session · seit Spielstart bzw. /skynets session", "Session · since game start or /skynets session"), -1750963);
       int cx0 = x0 + 12;
@@ -1281,6 +1515,21 @@ public class SlayerScreen extends Screen {
       int iw = w - 24;
       g.enableScissor(cx0, top, cx0 + iw, bottom);
       int y = top - (int)this.scroll;
+
+      // Session-Karte (Bild zum Teilen)
+      {
+         String bl = Theme.tr("✦ Session-Karte teilen", "✦ Share session card");
+         int bw = this.font.width(bl) + 16;
+         int bx = cx0 + iw - bw;
+         boolean hov = y >= top && this.over(mx, my, bx, y, bw, 16);
+         Theme.box(g, bx, y, bw, 16, hov ? Theme.alpha(-1750963, 90) : Theme.alpha(-1750963, 40), -1750963);
+         g.text(this.font, bl, bx + 8, y + 4, hov ? -1 : -1446409, false);
+         g.text(this.font, Theme.tr("§7Bild mit Drops, Profit und Pech-Meter · Strg+V in Discord", "§7Image with drops, profit and bad-luck meter · Ctrl+V in Discord"), cx0, y + 4, -7892824, false);
+         if (y >= top) {
+            this.hits.add(new SlayerScreen.Hit(bx, y, bw, 16, SessionCard::export));
+         }
+         y += 22;
+      }
 
       // Kennzahlen
       List<Config.Drop> drops = Session.drops();
@@ -1332,18 +1581,27 @@ public class SlayerScreen extends Screen {
             continue;
          }
          rows++;
-         Theme.round(g, cx0, y, iw, 20, Theme.alpha(t.color, 22));
-         g.fill(cx0, y + 1, cx0 + 2, y + 19, t.color);
-         ItemTex.draw(g, t.iconId, null, cx0 + 5, y + 2, 16, t.color);
-         g.text(this.font, Theme.fit(this.font, t.display, nameW - 30), cx0 + 25, y + 6, t.color, true);
+         Theme.round(g, cx0, y, iw, 28, Theme.alpha(t.color, 22));
+         g.fill(cx0, y + 1, cx0 + 2, y + 27, t.color);
+         ItemTex.draw(g, t.iconId, null, cx0 + 5, y + 6, 16, t.color);
+         g.text(this.font, Theme.fit(this.font, t.display, nameW - 30), cx0 + 25, y + 10, t.color, true);
          for (int c = 0; c < 4; c++) {
             final int need = ranks[c];
             boolean has = c == 0 || t.allDrops().stream().anyMatch(d -> d.rank() >= need);
             String v = has ? Session.since(t, ranks[c]) : "–";
             int vc = has ? (c == 0 ? -1446409 : SkyItems.rankColor(ranks[c])) : -10656384;
-            Theme.big(g, this.font, v, cx0 + nameW + c * colW + (int)((colW - this.font.width(v) * 1.1F) / 2), y + 5, 1.1F, vc);
+            Theme.big(g, this.font, v, cx0 + nameW + c * colW + (int)((colW - this.font.width(v) * 1.1F) / 2), y + 3, 1.1F, vc);
+            // Pech-Meter: so viel % der Spieler hätten nach so vielen Bossen schon einen Drop
+            double pc = has ? Odds.chanceRank(t, ranks[c]) : 0.0;
+            long nk = SessionCard.parse(v);
+            if (pc > 0.0 && nk >= 0L) {
+               double u = Odds.unlucky(pc, nk);
+               String us = Theme.tr("Pech ", "Bad luck ") + Math.round(u * 100.0) + "%";
+               int uc = u < 0.5 ? -9765218 : (u < 0.8 ? -10390 : -38037);
+               g.text(this.font, us, cx0 + nameW + c * colW + (colW - this.font.width(us)) / 2, y + 15, uc, false);
+            }
          }
-         y += 23;
+         y += 31;
       }
       if (rows == 0) {
          g.text(this.font, Theme.tr("§7Noch keine Slayer-Kills erfasst.", "§7No slayer kills recorded yet."), cx0, y + 2, -7892824, false);

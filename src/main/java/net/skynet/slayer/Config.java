@@ -240,6 +240,8 @@ public final class Config {
       public Map<String, Integer> killCount = null;
       /** „SLAYER:minRank“ → Kill-Stand beim letzten Drop ab diesem Rang (für „Bosse seit …“ ohne 500er-Grenze). */
       public Map<String, Integer> dropAtKill = new HashMap<>();
+      /** „SLAYER|item“ → RNG-Meter-XP-Ziel, gelesen im RNG-Meter-Menü. */
+      public Map<String, Long> meterGoal = new HashMap<>();
       public boolean markOwnBoss = true;
       public boolean markOtherBosses = false;
       public boolean markMinibosses = true;

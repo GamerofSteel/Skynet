@@ -756,6 +756,10 @@ public final class Slayer {
                }
             }
 
+            if (!meterItem && b > 0L && title.contains("RNG Meter")) {
+               learnMeter(title, name, b, lore);
+            }
+
             if (selected && b >= 0L) {
                String tl = title.toLowerCase(Locale.ROOT);
                if (!tl.contains("catacombs") && !tl.contains("dungeon") && !tl.contains("floor") && !tl.contains("master mode")) {
@@ -804,6 +808,47 @@ public final class Slayer {
                   }
                }
             }
+         }
+      }
+   }
+
+   private static final java.util.Set<String> METER_LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+   /** Meter-Ziel jedes Drops im RNG-Meter-Menü merken (für „Bester RNG-Meter“); Lore einmal pro Item ins Log. */
+   private static void learnMeter(String title, String name, long goal, ItemLore lore) {
+      SlayerType t = SlayerType.fromQuestLine(title);
+      if (t == null) {
+         for (SlayerType c : SlayerType.values()) {
+            if (title.contains(c.mob)) {
+               t = c;
+               break;
+            }
+         }
+      }
+      if (t == null) {
+         for (SlayerType c : SlayerType.values()) {
+            if (Odds.base(c, name) != null) {
+               t = c;
+               break;
+            }
+         }
+      }
+      if (t == null || Odds.base(t, name) == null) {
+         return;
+      }
+      Long old = Config.D.meterGoal.put(Odds.key(t, name), goal);
+      if (old == null || old != goal) {
+         Config.save();
+      }
+      if (METER_LOGGED.add(name)) {
+         try {
+            java.nio.file.Path f = Minecraft.getInstance().gameDirectory.toPath().resolve("config/skynet/rng-meter-log.txt");
+            StringBuilder sb = new StringBuilder("== " + title + " / " + name + " goal=" + goal + "\n");
+            for (Component c : lore.lines()) {
+               sb.append(Theme.clean(c.getString())).append("\n");
+            }
+            java.nio.file.Files.writeString(f, sb.toString(), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+         } catch (Exception ignored) {
          }
       }
    }
