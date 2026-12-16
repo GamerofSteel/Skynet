@@ -99,10 +99,6 @@ public class HollowsClient implements ClientModInitializer {
          Identifier early = Identifier.fromNamespaceAndPath("skynet_hollows", "early");
          ClientReceiveMessageEvents.ALLOW_GAME.addPhaseOrdering(early, Event.DEFAULT_PHASE);
          ClientReceiveMessageEvents.ALLOW_GAME.register(early, (AllowGame)(message, overlay) -> {
-            if (overlay) {
-               Safe.run("hollows actionbar", () -> Divan.onActionBar(message.getString()));
-            }
-
             return overlay || Safe.get("hollows gamble hide", () -> Gamble.allow(message), true);
          });
          ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {

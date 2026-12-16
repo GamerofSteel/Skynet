@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.142
+- Status bars rebuilt: slim line bars for health (gold with absorption), mana (with overflow line) and, in the Rift, vitality and time left. Values sit small above the bars, defense next to health
+- Fix: the bars now always get their values. Before they often never appeared and you saw hearts and hunger instead
+- The hunger bar and armor points are gone in SkyBlock (there is no hunger there)
+- Ability cooldowns and the Metal Detector read the action bar reliably now
+
 ## 5.0.141
 - Pet display: smaller pill with the pet's head and its level on it, the name in the pet's rarity color and a thin XP line. Color and head work right after summoning, no need to open /pets first
 - Ender Dragon (and every pet except Golden, Jade and Rose Dragon) now shows its level in gold at 100

@@ -19,6 +19,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.KeyMapping.Category;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.skynet.Safe;
@@ -49,12 +50,10 @@ public class QolClient implements ClientModInitializer {
       });
 
       net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((st, ctx, flag, lines) -> Safe.run("qol tooltip", () -> Tooltips.add(st, lines)));
-      ClientReceiveMessageEvents.MODIFY_GAME.register((msg, overlay) -> Safe.get("status bars", () -> StatusBars.modify(msg, overlay), msg));
       ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
          String s = Gui.strip(msg.getString());
          if (overlay) {
-            Safe.run("cooldown bar", () -> Cooldowns.onBar(s));
-            return;
+            return; // Aktionsleiste läuft über ActionBarMixin (QolClient.actionBar)
          }
          Safe.run("dwarven chat", () -> Dwarven.onChat(s));
          Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
@@ -69,15 +68,16 @@ public class QolClient implements ClientModInitializer {
             old.extractRenderState(g, dt);
          }
       });
+      // SkyBlock hat keinen Hunger und keine Vanilla-Rüstungspunkte: beide immer weg, rechts sitzt Mana
       HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, old -> (g, dt) -> {
          if (Safe.get("bars fresh", StatusBars::fresh, false)) {
             Safe.run("mana bar", () -> StatusBars.mana(g));
-         } else {
+         } else if (!Safe.get("in skyblock", Gui::inSkyBlock, false)) {
             old.extractRenderState(g, dt);
          }
       });
       HudElementRegistry.replaceElement(VanillaHudElements.ARMOR_BAR, old -> (g, dt) -> {
-         if (!Safe.get("bars fresh", StatusBars::fresh, false)) {
+         if (!Safe.get("in skyblock", Gui::inSkyBlock, false)) {
             old.extractRenderState(g, dt);
          }
       });
@@ -152,6 +152,26 @@ public class QolClient implements ClientModInitializer {
          quiverEmptyShown = false;
          Fx.title("§e50 arrows left", "", 30);
       }
+   }
+
+   private static Component barIn;
+   private static Component barOut;
+
+   /** Mixin Hud.setOverlayMessage: jede Aktionsleiste (Chat-Overlay oder eigenes Paket) genau einmal auswerten. */
+   public static Component actionBar(Component msg) {
+      if (msg == null) {
+         return null;
+      }
+      if (msg == barIn && barOut != null) {
+         return barOut;
+      }
+      String raw = msg.getString();
+      Safe.run("cooldown bar", () -> Cooldowns.onBar(Gui.strip(raw)));
+      Safe.run("hollows actionbar", () -> net.skynet.hollows.Divan.onActionBar(raw));
+      Component out = Safe.get("status bars", () -> StatusBars.modify(msg), msg);
+      barIn = msg;
+      barOut = out;
+      return out;
    }
 
    private static AbstractContainerScreen<?> drawnBy;

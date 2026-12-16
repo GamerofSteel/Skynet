@@ -11,7 +11,8 @@
     "ScreenEffectRendererMixin",
     "ContainerSlotMixin",
     "ContainerOverlayMixin",
-    "LocalPlayerDropMixin"
+    "LocalPlayerDropMixin",
+    "ActionBarMixin"
   ],
   "injectors": {
     "defaultRequire": 0
