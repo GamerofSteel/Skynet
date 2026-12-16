@@ -128,12 +128,24 @@ public final class StatusBars {
       if (s.def < 0) {
          s.def = last.def;
       }
+      // Vitality (außerhalb der Rift eigene Ressource wie Mana): bei Ability-Meldungen alten Wert halten
+      if (s.hp >= 0) {
+         if (s.vit >= 0) {
+            vitAt = System.currentTimeMillis();
+         } else if (last.vit >= 0 && last.hp >= 0 && System.currentTimeMillis() - vitAt < 60_000L) {
+            s.vit = last.vit;
+            s.maxVit = last.maxVit;
+         }
+      }
       last = s;
       lastAt = System.currentTimeMillis();
       lastIn = msg;
       lastOut = Component.literal(s.rest);
       return lastOut;
    }
+   private static long vitAt;
+   private static float shownVit = -1.0F;
+
    private static final int W = 81;
 
    /**
@@ -191,14 +203,24 @@ public final class StatusBars {
       if (hasMana) {
          label(g, f, manaL, rx + W - f.width(manaL) * sc, ty, sc, 0xFF8CD2FF);
       }
-      // außen neben der Hotbar: links Defense, rechts Overflow bzw. Rift-Zeit
+      // außen links: Defense, darunter laufende Vitality mit Mini-Balken; rechts Overflow bzw. Rift-Zeit
+      boolean liveVit = !rift && s.vit >= 0 && s.maxVit > 0;
+      float defY = liveVit ? ty - 10 * sc : ty;
       if (s.def >= 0) {
          String d = "❈ " + fmt(s.def);
-         label(g, f, d, lx - 5 - f.width(d) * sc, ty, sc, 0xFF6BFF8C);
+         label(g, f, d, lx - 5 - f.width(d) * sc, defY, sc, 0xFF6BFF8C);
       }
-      if (QolConfig.D.vitality >= 0 && !rift) {
+      if (liveVit) {
+         String v = "♨ " + (txt ? fmt(s.vit) + "/" + fmt(s.maxVit) : "");
+         int vw = Math.max(40, Math.round(f.width(v) * sc));
+         int vx = lx - 5 - vw;
+         label(g, f, v, lx - 5 - f.width(v) * sc, ty, sc, 0xFFFF8A70);
+         float vt = Math.min(1.0F, (float)s.vit / s.maxVit);
+         shownVit = ease(shownVit, vt);
+         BarArt.line(px, vx, y, vw, shownVit, BarArt.VITAL, 0.0F, BarArt.VITAL, now);
+      } else if (QolConfig.D.vitality >= 0 && !rift) {
          String v = "♨ " + fmt(QolConfig.D.vitality);
-         label(g, f, v, lx - 5 - f.width(v) * sc, ty + 9 * sc, sc, 0xFFFF6B5A);
+         label(g, f, v, lx - 5 - f.width(v) * sc, ty + 9 * sc, sc, 0xFFFF8A70);
       }
       String side = s.rift != null ? "ф " + s.rift : (hasMana && s.overflow > 0 ? "ʬ " + fmt(s.overflow) : null);
       if (side != null) {

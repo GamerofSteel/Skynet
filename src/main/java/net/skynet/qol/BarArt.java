@@ -12,6 +12,7 @@ public final class BarArt {
    public static final int[] GOLD = {0xFFFFF0A0, 0xFFFFC21A, 0xFFC27400};
    public static final int[] GREEN = {0xFFB4FFC8, 0xFF2ED65E, 0xFF0F7A32};
    public static final int[] BLUE = {0xFFA8DCFF, 0xFF2F7BFF, 0xFF1A3AB8};
+   public static final int[] VITAL = {0xFFFFB49A, 0xFFF0502E, 0xFF8E1C0A};
    public static final int[] TEAL = {0xFFB0FFF2, 0xFF1FD9C0, 0xFF0A8C7E};
 
    private static final String[] HEART = {

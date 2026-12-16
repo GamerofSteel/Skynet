@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.150
+- Live Vitality: your current Vitality (e.g. "♨ 420/600") is now tracked live from the action bar, just like mana. It shows as a small crystal bar in its own little column left of the hotbar, under Defense, and updates instantly when you use Vitality (e.g. placing an Overflux)
+
 ## 5.0.149
 - Fix: in your own inventory (and crafting table / furnace menus), item tooltips now render above the quick-nav tabs and the search button again
 
