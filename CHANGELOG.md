@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.145
+- Status bars look much fancier: glossy glass capsules with a metallic purple frame, glow, shine, a light edge at the fill level, a diagonal shimmer and a little sparkle
+- New icons in round crystal sockets: a pixel heart (red, gold with absorption, green in the Rift) and a colorful mana quill
+- Numbers are bigger and always exactly centered in the bars, with a dark outline for readability. The scale lines are gone
+
 ## 5.0.144
 - Status bars redesigned: thick crystal capsules with a glowing purple frame, gradient fill, shine and a soft shimmer. Health is red up to your max, absorption continues in gold. Mana is blue, overflow continues in turquoise
 - Big, readable numbers right inside the bars (with thousands separators). Defense and Rift time sit in small crystal pills above
