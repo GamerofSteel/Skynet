@@ -11,6 +11,10 @@ import net.skynet.common.DropLike;
 public class NucleusSpin extends net.skynet.common.SpinScreen {
    static final int ACCENT = 0xFFC77DFF;
 
+   static {
+      SkyItems.loadPrices(); // Preise für die Ränge (aus den SkyNet-Daten sofort, sonst im Hintergrund)
+   }
+
    public NucleusSpin(String winnerId) {
       super(
          "Crystal Nucleus",
@@ -26,13 +30,22 @@ public class NucleusSpin extends net.skynet.common.SpinScreen {
       );
    }
 
-   /** 5 = Jade Dye / Divan's Alloy (golden), 4 = Flawless (RNGesus), 3 = Quick Claw / Fine, 2 = selten, 1 = Rest. */
+   /** 5 = golden (Jade Dye, Divan's Alloy, ab 30M), 4 = RNGesus (Quick Claw, Flawless, ab 3M), darunter nach Chance/Wert. */
    static int rank(String id) {
       if ("DYE_JADE".equals(id) || "DIVAN_ALLOY".equals(id)) {
          return 5;
       }
-      int w = NucleusLoot.weightOf(id);
-      return w <= 60 ? 4 : (w <= 820 ? 3 : (w <= 2500 ? 2 : 1));
+      return Math.max(chanceRank(NucleusLoot.weightOf(id) / (double)NucleusLoot.TOTAL), valueRank(SkyItems.price(id)));
+   }
+
+   /** Wie Slayer: je seltener pro Roll, desto höher (unter 0,05 % = RNGesus). */
+   static int chanceRank(double p) {
+      return p <= 0.00001 ? 5 : p <= 0.0005 ? 4 : p <= 0.005 ? 3 : p <= 0.025 ? 2 : 1;
+   }
+
+   /** Wert hebt den Rang an (ab 3M RNGesus, ab 30M golden). */
+   static int valueRank(double coins) {
+      return coins >= 30_000_000 ? 5 : coins >= 3_000_000 ? 4 : coins >= 300_000 ? 3 : coins >= 30_000 ? 2 : 1;
    }
 
    static List<Loot> table() {
@@ -79,7 +92,7 @@ public class NucleusSpin extends net.skynet.common.SpinScreen {
 
    @Override
    protected boolean mystery() {
-      return net.skynet.slayer.Config.D.mystery;
+      return true; // RNGesus- und Golden-Drops immer als „?“ in der Walze (wie Slayer)
    }
 
    @Override

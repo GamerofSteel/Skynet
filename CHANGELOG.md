@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.143
+- Crystal Hollows gamble: drop ranks now work like Slayer, from the chance per roll and the item's value. Quick Claw and Flawless gemstones are RNGesus (purple), Divan's Alloy and Jade Dye golden. Valuable items like Jaderald rank higher by price
+- Crystal Hollows gamble: RNGesus and golden drops always show up as "?" in the reel and in the mystery, like in Slayer
+
 ## 5.0.142
 - Status bars rebuilt: slim line bars for health (gold with absorption), mana (with overflow line) and, in the Rift, vitality and time left. Values sit small above the bars, defense next to health
 - Fix: the bars now always get their values. Before they often never appeared and you saw hearts and hunger instead
