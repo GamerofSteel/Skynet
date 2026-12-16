@@ -6,7 +6,7 @@ public final class BarArt {
       void fill(int x0, int y0, int x1, int y1, int c);
    }
 
-   public static final int H = 13;
+   public static final int H = 9;
 
    public static final int[] RED = {0xFFFF8A96, 0xFFF0283F, 0xFF9E0C24};
    public static final int[] GOLD = {0xFFFFF0A0, 0xFFFFC21A, 0xFFC27400};
@@ -85,86 +85,63 @@ public final class BarArt {
       }
    }
 
-   /**
-    * Kristall-Kapsel: Glow, metallische lila Fassung, Glasröhre, Flüssigkeit in 3-Ton-Verlauf (a, dahinter b),
-    * Glanz, Lichtkante am Füllstand, schräger Schimmer und Funkeln.
-    */
-   public static void capsule(Px p, int x, int y, int w, float a, int[] ca, float b, int[] cb, long now) {
+   /** Schlanker Balken im SkyNet-Panel-Stil: dunkle Spur mit farbigem Rand, Füllung a (dahinter b) mit Lichtkante. */
+   public static void bar(Px p, int x, int y, int w, float a, int[] ca, float b, int[] cb) {
       int h = H;
-      int r = h / 2;
-      float pulse = 0.5F + 0.5F * (float)Math.sin(now / 700.0);
-      // Glow und Schatten
-      rrect(p, x - 3, y - 3, w + 6, h + 6, r + 3, alpha(0xFF9B5CFF, (int)(0x18 + 0x18 * pulse)));
-      rrect(p, x - 2, y - 2, w + 4, h + 4, r + 2, alpha(0xFFB07CFF, (int)(0x30 + 0x28 * pulse)));
-      rrect(p, x - 1, y + 2, w + 2, h, r, 0x60000000);
-      // Fassung: helles Metall oben, dunkel unten
-      rrect(p, x - 1, y - 1, w + 2, h + 2, r + 1, 0xFFE6D2FF, 0xFF8A5CF0, 0xFF3A1D8C);
-      rrect(p, x, y, w, h, r, 0xFF140A30);
-      // Glasröhre
-      rrect(p, x + 1, y + 1, w - 2, h - 2, r - 1, 0xFF05030E, 0xFF120B2C, 0xFF24174E);
+      int r = 4;
+      rrect(p, x, y + 1, w, h, r, 0x50000000);
+      rrect(p, x, y, w, h, r, 0xF01A1240, 0xF00E0A2A);
       int iw = w - 2;
       int fa = Math.round(iw * Math.max(0.0F, Math.min(1.0F, a)));
       int fb = Math.round(iw * Math.max(0.0F, Math.min(1.0F - Math.min(1.0F, a), b)));
       int fw = fa + fb;
       if (fb > 0) {
-         rrect(p, x + 1, y + 1, fw, h - 2, r - 1, cb);
+         rrect(p, x + 1, y + 1, fw, h - 2, r - 1, cb[0], cb[1], cb[2]);
       }
       if (fa > 0) {
-         rrect(p, x + 1, y + 1, fa, h - 2, r - 1, ca);
+         rrect(p, x + 1, y + 1, fa, h - 2, r - 1, ca[0], ca[1], ca[2]);
       }
-      if (fw > 2) {
-         // Glanz auf der Flüssigkeit
-         rrect(p, x + 2, y + 2, fw - 2, 4, 2, alpha(0xFFFFFFFF, 0xA0), alpha(0xFFFFFFFF, 0x10));
-         // Reflex unten
-         if (fw > 8) {
-            p.fill(x + 5, y + h - 3, x + fw - 3, y + h - 2, alpha(0xFFFFFFFF, 0x38));
-         }
-         // Lichtkante am Füllstand
-         if (fw < iw - 1) {
-            int ex = x + 1 + fw;
-            p.fill(ex - 1, y + 3, ex, y + h - 3, alpha(0xFFFFFFFF, 0xB0));
-            p.fill(ex - 3, y + 3, ex - 1, y + h - 3, alpha(0xFFFFFFFF, 0x30));
-         }
-         // schräger Schimmer, alle 3 s
-         long cyc = now % 3000L;
-         int sx = x - 16 + (int)(cyc * (w + 32) / 1800L);
-         for (int i = 1; i < h - 1; i++) {
-            int off = sx + (h - i) / 2;
-            int s0 = Math.max(x + 2, off);
-            int s1 = Math.min(x + fw, off + 4);
-            if (s1 > s0) {
-               p.fill(s0, y + i, s1, y + i + 1, alpha(0xFFFFFFFF, 0x50));
-            }
-         }
+      if (fw > 5) {
+         p.fill(x + 3, y + 1, x + fw - 1, y + 2, alpha(0xFFFFFFFF, 0x50));
       }
-      // Glas über der ganzen Röhre
-      rrect(p, x + 3, y + 1, w - 6, 2, 1, alpha(0xFFFFFFFF, 0x48), alpha(0xFFFFFFFF, 0x14));
-      // Funkeln auf der Fassung
-      int sa = (int)(0xFF * Math.max(0.0, Math.sin(now / 450.0)));
-      if (sa > 20) {
-         int fx = x + w - r - 3;
-         p.fill(fx, y - 2, fx + 1, y + 1, alpha(0xFFFFFFFF, sa));
-         p.fill(fx - 1, y - 1, fx + 2, y, alpha(0xFFFFFFFF, sa));
+      ring(p, x, y, w, h, r, alpha(ca[1], 0xB0));
+   }
+
+   /** 1-px-Rand eines abgerundeten Rechtecks. */
+   public static void ring(Px p, int x, int y, int w, int h, int r, int c) {
+      r = Math.min(r, Math.min(w, h) / 2);
+      for (int i = 0; i < h; i++) {
+         int in = inset(i, h, r);
+         if (i == 0 || i == h - 1) {
+            p.fill(x + in, y + i, x + w - in, y + i + 1, c);
+            continue;
+         }
+         int up = inset(i - 1, h, r);
+         int dn = inset(i + 1, h, r);
+         int l = Math.max(1, Math.max(up, dn) - in);
+         p.fill(x + in, y + i, x + in + l, y + i + 1, c);
+         p.fill(x + w - in - l, y + i, x + w - in, y + i + 1, c);
       }
    }
 
-   /** Rundes Icon-Fach mit Kristallfassung, Mittelpunkt (cx, cy). */
-   public static void badge(Px p, int cx, int cy, boolean heart, int[] pal, long now) {
-      int s = 17;
-      int bx = cx - s / 2;
-      int by = cy - s / 2;
-      float pulse = 0.5F + 0.5F * (float)Math.sin(now / 700.0);
-      rrect(p, bx - 1, by - 1, s + 2, s + 2, 9, alpha(pal[1], (int)(0x28 + 0x28 * pulse)));
-      rrect(p, bx, by + 1, s, s, 8, 0x60000000);
-      rrect(p, bx, by, s, s, 8, 0xFFE6D2FF, 0xFF8A5CF0, 0xFF3A1D8C);
-      rrect(p, bx + 1, by + 1, s - 2, s - 2, 7, 0xFF2A1A5C, 0xFF140C34, 0xFF080418);
-      rrect(p, bx + 3, by + 3, s - 6, s - 6, 5, alpha(pal[1], 0x40), alpha(pal[1], 0x10));
-      if (heart) {
-         sprite(p, HEART, bx + 4, by + 5, pal);
-      } else {
-         sprite(p, QUILL, bx + 4, by + 4, pal);
-      }
-      rrect(p, bx + 4, by + 2, s - 8, 3, 2, alpha(0xFFFFFFFF, 0x60), alpha(0xFFFFFFFF, 0x08));
+   public static final int HEART_ICON = 0;
+   public static final int MANA_ICON = 1;
+   public static final int SHIELD_ICON = 2;
+
+   private static final String[] SHIELD = {
+      ".ooooooo.",
+      "oLRRRRRRo",
+      "oLRRRRRRo",
+      "oRRRRRRRo",
+      "oRRRRRRRo",
+      ".oRRRRRo.",
+      "..oRRRo..",
+      "...ooo...",
+   };
+
+   /** 9×8/9 Pixel-Icon. */
+   public static void icon(Px p, int kind, int x, int y, int[] pal) {
+      sprite(p, kind == HEART_ICON ? HEART : kind == MANA_ICON ? QUILL : SHIELD, x, y, pal);
    }
 
    private static void sprite(Px p, String[] rows, int x, int y, int[] pal) {

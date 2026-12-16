@@ -135,9 +135,13 @@ public final class StatusBars {
       return lastOut;
    }
 
-   private static final int W = 88;
+   /** Breite eines Balkens: wie Vanilla (Herzen links, Hunger rechts), 10 px Platz fürs XP-Level in der Mitte. */
+   private static final int W = 81;
 
-   /** Ein HUD-Element für beide Kapseln (links Leben/Vitality, rechts Mana), darüber Defense und Rift-Zeit. */
+   /**
+    * Leben links / Mana rechts in der Reihe der Vanilla-Herzen, Defense und Overflow/Rift-Zeit eine Reihe darüber
+    * (wie Rüstung/Luft). Nichts reicht in den Bereich des Item-Namens.
+    */
    public static void hud(GuiGraphicsExtractor g) {
       if (!fresh()) {
          return;
@@ -149,12 +153,11 @@ public final class StatusBars {
       Font f = mc.font;
       int sw = mc.getWindow().getGuiScaledWidth();
       int sh = mc.getWindow().getGuiScaledHeight();
-      int h = BarArt.H;
-      int y = sh - 53;
+      int y = sh - 39;
+      int top = sh - 49;
       int lx = sw / 2 - 91;
-      int rx = sw / 2 + 91 - W;
+      int rx = sw / 2 + 10;
       Stats s = last;
-      long now = System.currentTimeMillis();
       BarArt.Px px = g::fill;
 
       // Leben: rot bis zum Maximum, Absorption gold dahinter
@@ -166,13 +169,11 @@ public final class StatusBars {
       float extra = cur > max ? (cur - max) / total : 0.0F;
       shownHp = ease(shownHp, base + extra);
       float k = base + extra > 0.0F ? shownHp / (base + extra) : 0.0F;
-      BarArt.capsule(px, lx, y, W, base * k, rift ? BarArt.GREEN : BarArt.RED, extra * k, BarArt.GOLD, now);
-      BarArt.badge(px, lx, y + h / 2, true, rift ? BarArt.GREEN : (cur > max ? BarArt.GOLD : BarArt.RED), now);
+      int[] hpPal = rift ? BarArt.GREEN : BarArt.RED;
+      BarArt.bar(px, lx, y, W, base * k, hpPal, extra * k, BarArt.GOLD);
+      BarArt.icon(px, BarArt.HEART_ICON, sw / 2 - 102, y, cur > max && !rift ? BarArt.GOLD : hpPal);
       if (QolConfig.D.statusBarText) {
-         label(g, f, fmt(cur) + "/" + fmt(max), lx + 10, lx + W - 4, y + h / 2.0F, cur > max ? 0xFFFFEFB0 : 0xFFFFFFFF);
-      }
-      if (s.def >= 0) {
-         pill(g, f, "❈ " + fmt(s.def), lx + 10, y - 12, 0xFF6BFF8C);
+         value(g, f, cur, max, lx, y, W, cur > max ? 0xFFFFE9A0 : 0xFFFFFFFF);
       }
 
       // Mana: blau bis zum Maximum, Overflow türkis dahinter
@@ -182,17 +183,22 @@ public final class StatusBars {
          float mo = s.overflow > 0 ? s.overflow / mt : 0.0F;
          shownMana = ease(shownMana, mb + mo);
          float km = mb + mo > 0.0F ? shownMana / (mb + mo) : 0.0F;
-         BarArt.capsule(px, rx, y, W, mb * km, BarArt.BLUE, mo * km, BarArt.TEAL, now);
-         BarArt.badge(px, rx + W, y + h / 2, false, BarArt.BLUE, now);
+         BarArt.bar(px, rx, y, W, mb * km, BarArt.BLUE, mo * km, BarArt.TEAL);
+         BarArt.icon(px, BarArt.MANA_ICON, sw / 2 + 93, y, BarArt.BLUE);
          if (QolConfig.D.statusBarText) {
-            String t = fmt(s.mana) + "/" + fmt(s.maxMana) + (s.overflow > 0 ? " +" + fmt(s.overflow) : "");
-            label(g, f, t, rx + 4, rx + W - 10, y + h / 2.0F, 0xFFFFFFFF);
+            value(g, f, s.mana, s.maxMana, rx, y, W, 0xFFFFFFFF);
          }
       }
-      if (s.rift != null) {
-         String t = "ф " + s.rift;
-         int tw = Math.round(f.width(t) * 0.9F) + 10;
-         pill(g, f, t, rx + W - 10 - tw, y - 12, 0xFF8CFFB0);
+
+      // obere Reihe: Defense links (wie Rüstung), Overflow/Rift-Zeit rechts (wie Luft)
+      if (s.def >= 0) {
+         BarArt.icon(px, BarArt.SHIELD_ICON, sw / 2 - 102, top, BarArt.GREEN);
+         g.text(f, fmt(s.def), lx + 1, top + 1, 0xFF6BFF8C, true);
+      }
+      String right = s.rift != null ? s.rift : (s.overflow > 0 ? "+" + fmt(s.overflow) : null);
+      if (right != null) {
+         int col = s.rift != null ? 0xFF8CFFB0 : 0xFF7CFFE8;
+         g.text(f, right, sw / 2 + 91 - f.width(right) + 1, top + 1, col, true);
       }
    }
 
@@ -204,32 +210,26 @@ public final class StatusBars {
       return String.format(java.util.Locale.US, "%,d", v);
    }
 
-   /** Text exakt mittig zwischen x0 und x1 um cy, mit dunkler Kontur; volle Größe, nur bei Platzmangel kleiner. */
-   private static void label(GuiGraphicsExtractor g, Font f, String t, int x0, int x1, float cy, int col) {
-      int w = f.width(t) - 1;
-      float sc = Math.min(1.0F, (x1 - x0) / (float)Math.max(1, w));
-      float tx = (x0 + x1) / 2.0F - w * sc / 2.0F;
-      float ty = cy - 7.0F * sc / 2.0F;
-      g.pose().pushMatrix();
-      g.pose().translate(tx, ty);
-      g.pose().scale(sc, sc);
-      int o = 0xF0160828;
-      g.text(f, t, -1, 0, o, false);
-      g.text(f, t, 1, 0, o, false);
-      g.text(f, t, 0, -1, o, false);
-      g.text(f, t, 0, 1, o, false);
-      g.text(f, t, 0, 0, col, false);
-      g.pose().popMatrix();
+   /** „cur/max“ pixelgenau mittig im Balken, normale Schriftgröße; zu lang → ohne Tausenderkommas, notfalls kürzer. */
+   private static void value(GuiGraphicsExtractor g, Font f, int cur, int max, int x, int y, int w, int col) {
+      String t = text(f, cur, max, w - 6);
+      int tw = f.width(t) - 1;
+      g.text(f, t, x + (w - tw + 1) / 2, y + 1, col, true);
    }
 
-   /** Kleine Kristall-Pille (Defense, Rift-Zeit). */
-   private static void pill(GuiGraphicsExtractor g, Font f, String t, int x, int y, int col) {
-      BarArt.Px px = g::fill;
-      int tw = Math.round((f.width(t) - 1) * 0.9F);
-      int w = tw + 10;
-      BarArt.rrect(px, x - 1, y - 1, w + 2, 12, 6, 0xFFE6D2FF, 0xFF8A5CF0, 0xFF3A1D8C);
-      BarArt.rrect(px, x, y, w, 10, 5, 0xF02A1A5C, 0xF00A0618);
-      BarArt.rrect(px, x + 2, y + 1, w - 4, 2, 1, BarArt.alpha(0xFFFFFFFF, 0x40), BarArt.alpha(0xFFFFFFFF, 0x08));
-      label(g, f, t, x + 5, x + w - 5, y + 5.0F, col);
+   static String text(Font f, int cur, int max, int room) {
+      String t = fmt(cur) + "/" + fmt(max);
+      if (f == null || f.width(t) - 1 <= room) {
+         return t;
+      }
+      t = cur + "/" + max;
+      if (f.width(t) - 1 <= room) {
+         return t;
+      }
+      return compact(cur) + "/" + compact(max);
+   }
+
+   static String compact(int v) {
+      return v >= 1_000_000 ? String.format(java.util.Locale.US, "%.1fM", v / 1e6) : v >= 10_000 ? String.format(java.util.Locale.US, "%.1fk", v / 1e3) : String.valueOf(v);
    }
 }

@@ -153,6 +153,7 @@ public final class PetHud {
          }
          String name = m.group(2).trim();
          ICONS.put(name, st.copy());
+         rememberSkin(name, skinOf(st));
          List<String> lore = Gui.lore(st);
          boolean active = false;
          float prog = -1.0F;
@@ -188,6 +189,14 @@ public final class PetHud {
       if (miss != null && System.currentTimeMillis() - miss < 30_000L) {
          return null;
       }
+      String saved = QolConfig.D.petSkins == null ? null : QolConfig.D.petSkins.get(name);
+      if (saved != null) {
+         ItemStack h = Gui.head(saved);
+         if (!h.isEmpty()) {
+            ICONS.put(name, h);
+            return h;
+         }
+      }
       String base = name.toUpperCase(Locale.ROOT).replace(' ', '_').replace("'", "");
       int r = rarityOf(color);
       int[] order = r >= 0 ? new int[]{r, 4, 5, 3, 2, 1, 0} : new int[]{4, 5, 3, 2, 1, 0};
@@ -199,7 +208,68 @@ public final class PetHud {
          }
       }
       ICON_MISS.put(name, System.currentTimeMillis());
+      fetchSkin(name, base, order);
       return null;
+   }
+
+   private static final java.util.Set<String> FETCHING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+   static final java.util.regex.Pattern SKIN = java.util.regex.Pattern.compile("Value:\\\\?\"([A-Za-z0-9+/=]{40,})\\\\?\"");
+
+   /** Kopf-Textur aus dem öffentlichen NEU-Item-Repo laden (einmal pro Pet, Ergebnis wird gespeichert). */
+   private static void fetchSkin(String name, String base, int[] order) {
+      if (!FETCHING.add(name)) {
+         return;
+      }
+      java.util.concurrent.CompletableFuture.runAsync(() -> {
+         try {
+            java.net.http.HttpClient hc = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(8)).build();
+            for (int i : order) {
+               String url = "https://raw.githubusercontent.com/NotEnoughUpdates/NotEnoughUpdates-REPO/master/items/" + base + "%3B" + i + ".json";
+               java.net.http.HttpResponse<String> res = hc.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(url)).timeout(java.time.Duration.ofSeconds(8)).GET().build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+               if (res.statusCode() == 200) {
+                  String skin = skinFromJson(res.body());
+                  if (skin != null) {
+                     Minecraft.getInstance().execute(() -> {
+                        rememberSkin(name, skin);
+                        ICON_MISS.remove(name);
+                     });
+                     return;
+                  }
+               }
+            }
+         } catch (Exception ignored) {
+         }
+      });
+   }
+
+   static String skinFromJson(String json) {
+      Matcher m = SKIN.matcher(json);
+      return m.find() ? m.group(1) : null;
+   }
+
+   static String skinOf(ItemStack st) {
+      try {
+         net.minecraft.world.item.component.ResolvableProfile p = st.get(net.minecraft.core.component.DataComponents.PROFILE);
+         if (p != null) {
+            for (com.mojang.authlib.properties.Property pr : p.partialProfile().properties().get("textures")) {
+               return pr.value();
+            }
+         }
+      } catch (Throwable ignored) {
+      }
+      return null;
+   }
+
+   static void rememberSkin(String name, String skin) {
+      if (skin == null || skin.isEmpty()) {
+         return;
+      }
+      if (QolConfig.D.petSkins == null) {
+         QolConfig.D.petSkins = new java.util.HashMap<>();
+      }
+      if (!skin.equals(QolConfig.D.petSkins.put(name, skin))) {
+         QolConfig.save();
+      }
    }
 
    static void hud(GuiGraphicsExtractor g) {

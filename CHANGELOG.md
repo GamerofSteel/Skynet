@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.146
+- Status bars in a clean, modern SkyNet look: slim rounded bars in the same style as the other SkyNet panels, sitting exactly where hearts and hunger used to be. Small pixel icons sit next to them (heart, mana quill)
+- Numbers in normal size and exactly centered in the bar, easy to read. Very long values automatically drop the commas
+- Defense now sits tidily in the row above health (where armor used to be), with a small shield icon. Overflow mana and the Rift time sit on the right
+- Held item names no longer overlap the bars
+- Fix: the pet display shows the pet head again. Heads are remembered after a restart and load automatically if needed
+
 ## 5.0.145
 - Status bars look much fancier: glossy glass capsules with a metallic purple frame, glow, shine, a light edge at the fill level, a diagonal shimmer and a little sparkle
 - New icons in round crystal sockets: a pixel heart (red, gold with absorption, green in the Rift) and a colorful mana quill

@@ -79,5 +79,7 @@ public final class QolConfig {
       public int petLevel = -1;
       public int petProgress = -1;
       public int petColor = -1;
+      /** Pet-Name → Kopf-Textur (Base64), bleibt über Neustarts. */
+      public java.util.Map<String, String> petSkins = new java.util.HashMap<>();
    }
 }
