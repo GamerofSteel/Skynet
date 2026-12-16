@@ -285,9 +285,8 @@ public final class Contest {
          try {
             for (String u : due) {
                String url = "https://sky.coflnet.com/api/profile/" + u + "/auto";
-               if (u.equals(me)) {
-                  url += "?maxAge=" + java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.now().minusSeconds(60L).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
-               }
+               // immer frisch erzwingen: ohne maxAge liefert die Profil-API oft einen alten Stand (Punkte der anderen blieben 0)
+               url += "?maxAge=" + java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.now().minusSeconds((u.equals(me) ? 60L : 90L)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
                try {
                   HttpRequest rq = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15)).header("User-Agent", "SkyNet").GET().build();
                   HttpResponse<String> r = HTTP.send(rq, HttpResponse.BodyHandlers.ofString());

@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.163
+- Weekly Slayer Contest: everyone's points now update properly (fresh profile data instead of cached values)
+- Redesigned contest view: rotating light rays and confetti for 1st place, medal podium, your own rank card with the gap to the next place, progress bars and tier chips in the ranking
+- "+points" pop when someone scores, live dots for players with live data, your rank shown on every slayer tab
+
 ## 5.0.162
 - Weekly Slayer Contest: new players show up instantly instead of waiting for the next update, with live points
 - Your kills count from the moment you join, even if the ranking update is delayed

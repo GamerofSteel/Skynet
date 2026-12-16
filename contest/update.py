@@ -140,7 +140,8 @@ def main(players_file, data_dir):
     INB = inbox()
     reg = registry(players_file, data_dir)
     for uuid, name in sorted(reg.items(), key=lambda x: x[1].lower()):
-        member = get("https://sky.coflnet.com/api/profile/%s/auto" % uuid)
+        fresh = (now - datetime.timedelta(minutes=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        member = get("https://sky.coflnet.com/api/profile/%s/auto?maxAge=%s" % (uuid, fresh))  # frisch, sonst alter Cache-Stand
         time.sleep(2)
         if member is None:
             print("no profile", name)
