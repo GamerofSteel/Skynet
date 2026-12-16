@@ -29,6 +29,10 @@ public class ContestScreen extends Screen {
    private static final int ACCENT = 0xFFC08CFF;
    private static final int GREEN = 0xFF6BFF9E;
    private static final int[] MEDAL = {GOLD, SILVER, BRONZE};
+   /** Tier-Farben wie Seltenheiten: T1 grau, T2 grün, T3 blau, T4 lila, T5 orange-gold. */
+   static final int[] TIER_COL = {0xFFB0B0B8, 0xFF6BE36B, 0xFF5AA8FF, 0xFFC27BFF, 0xFFFFB12E};
+   /** Punkte pro Boss: verdoppelt sich je Tier. */
+   static final int[] TIER_PTS = {1, 2, 4, 8, 16};
    private final Screen parent;
    private int sel = 2;
    private boolean lastWeek;
@@ -138,6 +142,30 @@ public class ContestScreen extends Screen {
       g.fill(x0, y0 + H - 1, x0 + W, y0 + H, Theme.alpha(ACCENT, 70));
       g.fill(x0, y0, x0 + 1, y0 + H, Theme.alpha(ACCENT, 90));
       g.fill(x0 + W - 1, y0, x0 + W, y0 + H, Theme.alpha(ACCENT, 90));
+      // Deko: schwebende Funken im Hintergrund + Eck-Ornamente
+      for (int i = 0; i < 28; i++) {
+         long seed = i * 7919L;
+         float px = (seed * 37 % 1000) / 1000f;
+         float sp = 0.004f + (seed % 7) * 0.0012f;
+         float yy = 1f - ((now / 1000f * sp * 10f + (seed % 997) / 997f) % 1f);
+         int fx = x0 + 4 + (int)(px * (W - 8)) + (int)(Math.sin(now / 900.0 + i) * 3);
+         int fy = y0 + 4 + (int)(yy * (H - 8));
+         float tw0 = 0.5f + 0.5f * (float)Math.sin(now / 300.0 + i * 1.7);
+         int fc = i % 3 == 0 ? GOLD : i % 3 == 1 ? ACCENT : t.color;
+         g.fill(fx, fy, fx + 1, fy + 1, Theme.alpha(fc, (int)(40 + 90 * tw0)));
+      }
+      for (int c = 0; c < 4; c++) {
+         int cx0 = c % 2 == 0 ? x0 + 3 : x0 + W - 4;
+         int cy0 = c < 2 ? y0 + 3 : y0 + H - 4;
+         int dx = c % 2 == 0 ? 1 : -1;
+         int dy = c < 2 ? 1 : -1;
+         for (int k = 0; k < 9; k++) {
+            int a = 200 - k * 20;
+            g.fill(cx0 + dx * k, cy0, cx0 + dx * k + 1, cy0 + 1, Theme.alpha(GOLD, a));
+            g.fill(cx0, cy0 + dy * k, cx0 + 1, cy0 + dy * k + 1, Theme.alpha(GOLD, a));
+         }
+         g.fill(cx0 + dx * 2, cy0 + dy * 2, cx0 + dx * 2 + 1, cy0 + dy * 2 + 1, GOLD);
+      }
       int sx = x0 + (int)((now / 6L) % (W + 120)) - 60;
       for (int i = 0; i < 60; i++) {
          int xx = sx + i;
@@ -429,13 +457,33 @@ public class ContestScreen extends Screen {
       // ===== Rangliste =====
       int ly = yc + 30;
       int bottom = y0 + H - 18;
-      g.text(this.font, Theme.tr("RANGLISTE", "RANKING") + " · " + t.display, x0 + 14, ly, t.color, false);
-      String hp = Theme.tr("T1 = 1 … T5 = 5 Punkte pro Boss", "T1 = 1 … T5 = 5 points per boss");
-      g.text(this.font, hp, x0 + W - 14 - this.font.width(hp), ly, DIM, false);
-      ly += 12;
+      g.text(this.font, Theme.tr("RANGLISTE", "RANKING") + " · " + t.display, x0 + 14, ly + 2, t.color, false);
+      // Punkte-Legende: Abzeichen je Tier, Wert verdoppelt sich
+      int lgx = x0 + W - 14;
+      for (int k = 4; k >= 0; k--) {
+         String b = "T" + (k + 1) + " " + TIER_PTS[k] + "P";
+         int bw = this.font.width(b) + 8;
+         lgx -= bw;
+         float glowT = k == 4 ? 0.5f + 0.5f * (float)Math.sin(now / 350.0) : 0f;
+         Theme.round(g, lgx, ly, bw, 12, Theme.alpha(TIER_COL[k], 45 + k * 18 + (int)(40 * glowT)));
+         g.fill(lgx + 2, ly + 11, lgx + bw - 2, ly + 12, TIER_COL[k]);
+         g.text(this.font, b, lgx + 4, ly + 2, TIER_COL[k], false);
+         lgx -= 3;
+         if (k > 0) {
+            g.text(this.font, "›", lgx - 3, ly + 2, Theme.alpha(DIM, 160), false);
+            lgx -= 6;
+         }
+      }
+      String x2 = Theme.tr("×2 je Tier:", "×2 per tier:");
+      if (lgx - 4 - this.font.width(x2) > x0 + 18 + this.font.width(Theme.tr("RANGLISTE", "RANKING") + " · " + t.display)) {
+         g.text(this.font, x2, lgx - 4 - this.font.width(x2), ly + 2, GOLD, false);
+      }
+      ly += 16;
       g.enableScissor(x0 + 8, ly, x0 + W - 8, bottom);
       int ry = ly - (int)this.scroll;
       int lead = list.isEmpty() ? 1 : Math.max(1, list.get(0).points());
+      Contest.Entry tipE = null;
+      int tipY = 0;
       for (int i = 0; i < list.size(); i++) {
          Contest.Entry e = list.get(i);
          float in = ease((el - 900f - i * 60f) / 320f);
@@ -447,9 +495,21 @@ public class ContestScreen extends Screen {
          int rw = W - 24;
          boolean hov = this.over(mx, my, rx, ry, rw, 20) && my >= ly && my < bottom;
          Theme.round(g, rx, ry, rw, 20, Theme.alpha(mine ? GOLD : rc, mine ? 40 : hov ? 30 : 16));
-         // Punkte-Balken relativ zum Führenden
+         // Punkte-Balken relativ zum Führenden, nach Tier eingefärbt (wie viel jedes Tier beiträgt)
          int barW = (int)((rw - 4) * Math.min(1f, e.points() / (float)lead) * in);
-         g.fill(rx + 2, ry + 17, rx + 2 + barW, ry + 19, Theme.alpha(rc, 150));
+         int barX = rx + 2;
+         for (int k = 4; k >= 0 && e.points() > 0; k--) {
+            int pts = e.perTier()[k] * TIER_PTS[k];
+            int sw = Math.round(barW * pts / (float)e.points());
+            if (sw > 0) {
+               g.fill(barX, ry + 17, Math.min(rx + 2 + barW, barX + sw), ry + 19, Theme.alpha(TIER_COL[k], 200));
+               barX += sw;
+            }
+         }
+         if (hov) {
+            tipE = e;
+            tipY = ry;
+         }
          if (mine) {
             g.fill(rx, ry, rx + rw, ry + 1, Theme.alpha(GOLD, 160));
          }
@@ -482,20 +542,23 @@ public class ContestScreen extends Screen {
             String plus = "+" + v[2];
             g.text(this.font, plus, pxp - 4 - this.font.width(plus), ry + 6 - (int)(f * 6), Theme.alpha(GREEN, (int)(255 * (1f - f))), true);
          } else {
-            // Tier-Chips (höchstes Tier zuerst rechts)
-            int chx = pxp - 6;
+            // Tier-Chips: Anzahl Bosse je Tier in Tier-Farbe (höchstes Tier rechts außen), Details beim Drüberfahren
+            int chx = pxp - 8;
             for (int k = 4; k >= 0; k--) {
                if (e.perTier()[k] <= 0) {
                   continue;
                }
-               String chip = "T" + (k + 1) + "×" + e.perTier()[k];
-               int chw = this.font.width(chip) + 6;
+               String num = String.valueOf(e.perTier()[k]);
+               String tl = "T" + (k + 1);
+               int chw = this.font.width(tl) + this.font.width(num) + 11;
                if (chx - chw - 3 < nx + 8) {
                   break;
                }
                chx -= chw + 3;
-               Theme.round(g, chx, ry + 4, chw, 11, Theme.alpha(t.color, 40 + k * 25));
-               g.text(this.font, chip, chx + 3, ry + 6, k >= 3 ? TEXT : DIM, false);
+               Theme.round(g, chx, ry + 4, chw, 11, Theme.alpha(TIER_COL[k], 38));
+               Theme.round(g, chx, ry + 4, this.font.width(tl) + 5, 11, Theme.alpha(TIER_COL[k], 170));
+               g.text(this.font, tl, chx + 3, ry + 6, 0xFF14101E, false);
+               g.text(this.font, num, chx + this.font.width(tl) + 8, ry + 6, TIER_COL[k], false);
             }
          }
          ry += 22;
@@ -506,12 +569,51 @@ public class ContestScreen extends Screen {
       }
       g.disableScissor();
       this.maxScroll = Math.max(0, ry + (int)this.scroll - bottom);
+      if (tipE != null) {
+         this.tierTip(g, tipE, mx, tipY, x0, W);
+      }
 
       long upd = Contest.num(data, "updated");
       String foot = (upd > 0 ? Theme.tr("Rangliste aktualisiert vor ", "Ranking updated ") + Math.max(0, (now - upd) / 60000L) + Theme.tr(" min", " min ago") + " · " : "")
          + Theme.tr("Jeder SkyNet-User macht automatisch mit (abschaltbar: Einstellungen → Slayer)", "Every SkyNet user joins automatically (opt out: Settings → Slayer)");
       g.text(this.font, Theme.fit(this.font, foot, W - 24), x0 + 12, y0 + H - 13, DIM, false);
       super.extractRenderState(g, mx, my, pt);
+   }
+
+   /** Aufschlüsselung beim Drüberfahren: je Tier „Bosse × Punkte = Summe“ mit Balken, unten die Gesamtsumme. */
+   private void tierTip(GuiGraphicsExtractor g, Contest.Entry e, int mx, int ry, int x0, int W) {
+      List<int[]> rows = new ArrayList<>();
+      for (int k = 4; k >= 0; k--) {
+         if (e.perTier()[k] > 0) {
+            rows.add(new int[]{k, e.perTier()[k], e.perTier()[k] * TIER_PTS[k]});
+         }
+      }
+      if (rows.isEmpty()) {
+         return;
+      }
+      int tw = 170;
+      int th = 18 + rows.size() * 12 + 14;
+      int tx = Math.min(Math.max(x0 + 4, mx + 10), x0 + W - tw - 4);
+      int ty = ry + 22 + th > this.height - 4 ? ry - th - 2 : ry + 22;
+      Theme.round(g, tx - 1, ty - 1, tw + 2, th + 2, Theme.alpha(ACCENT, 160));
+      vgrad(g, tx, ty, tw, th, 0xFA1C1236, 0xFA0E0920);
+      g.text(this.font, e.name(), tx + 6, ty + 5, GOLD, false);
+      String tot = this.fmtPts(e.points()) + " P";
+      g.text(this.font, tot, tx + tw - 6 - this.font.width(tot), ty + 5, GOLD, false);
+      int y = ty + 18;
+      for (int[] r : rows) {
+         int k = r[0];
+         Theme.round(g, tx + 6, y, 18, 10, Theme.alpha(TIER_COL[k], 170));
+         g.centeredText(this.font, "T" + (k + 1), tx + 15, y + 1, 0xFF14101E);
+         g.text(this.font, r[1] + " × " + TIER_PTS[k] + " P", tx + 28, y + 1, TEXT, false);
+         String s = "= " + this.fmtPts(r[2]);
+         g.text(this.font, s, tx + tw - 6 - this.font.width(s), y + 1, TIER_COL[k], false);
+         int bw = (int)(40 * r[2] / (float)Math.max(1, e.points()));
+         g.fill(tx + 92, y + 4, tx + 132, y + 6, Theme.alpha(-1, 25));
+         g.fill(tx + 92, y + 4, tx + 92 + Math.max(1, bw), y + 6, TIER_COL[k]);
+         y += 12;
+      }
+      g.text(this.font, Theme.tr("Höhere Tiers zählen doppelt so viel", "Higher tiers count twice as much"), tx + 6, y + 2, DIM, false);
    }
 
    /** Kleine Info-Kapsel; gibt die x-Position dahinter zurück. */

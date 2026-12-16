@@ -255,6 +255,12 @@ public class SlayerScreen extends Screen {
    }
 
    public void extractRenderState(GuiGraphicsExtractor g, int rmx, int rmy, float pt) {
+      long perf0 = System.nanoTime();
+      this.render0(g, rmx, rmy, pt);
+      net.skynet.Safe.took("screen: slayer menu tab " + this.tab, perf0);
+   }
+
+   private void render0(GuiGraphicsExtractor g, int rmx, int rmy, float pt) {
       int mx = (int)(rmx * this.f);
       int my = (int)(rmy * this.f);
       this.hits.clear();
@@ -392,7 +398,7 @@ public class SlayerScreen extends Screen {
          }
 
          // Mitte: RNG-Drops
-         this.card(g, C.mx, top, C.mw, ch, Theme.tr("RNG-Drops", "RNG drops"), -18905);
+         this.card(g, C.mx, top, C.mw, ch, "", -18905); // Titel steht schon im gewählten Reiter (5 Reiter überdeckten ihn sonst)
          x = C.mx + 12;
          y = top + 26;
          iw = C.mw - 24;

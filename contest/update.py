@@ -39,7 +39,7 @@ def kills(member):
 
 
 def points(base, cur):
-    return {s: sum((t + 1) * max(0, cur[s][t] - base[s][t]) for t in range(5)) for s in SLAYERS}
+    return {s: sum((1 << t) * max(0, cur[s][t] - base[s][t]) for t in range(5)) for s in SLAYERS}
 
 
 INBOX = "https://ntfy.sh/skynet-slayer-contest-7f3a9c2e"

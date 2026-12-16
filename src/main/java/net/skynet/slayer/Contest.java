@@ -334,7 +334,7 @@ public final class Contest {
    public static int points(int[] base, int[] cur) {
       int p = 0;
       for (int t = 0; t < 5; t++) {
-         p += (t + 1) * Math.max(0, cur[t] - base[t]);
+         p += (1 << t) * Math.max(0, cur[t] - base[t]);
       }
       return p;
    }

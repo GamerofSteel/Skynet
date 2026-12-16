@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.164
+- Weekly Slayer Contest: points now double per tier (T1 1 · T2 2 · T3 4 · T4 8 · T5 16), so harder bosses count much more
+- New tier display: colored tier badges, a points bar split by tier, a points legend and a breakdown on hover
+- More decoration in the contest window (floating sparkles, gold corners)
+- Fixed the overlapping title on the RNG drops tab
+- Built-in performance log (config/skynet/perf.txt) to track down FPS drops
+
 ## 5.0.163
 - Weekly Slayer Contest: everyone's points now update properly (fresh profile data instead of cached values)
 - Redesigned contest view: rotating light rays and confetti for 1st place, medal podium, your own rank card with the gap to the next place, progress bars and tier chips in the ranking
