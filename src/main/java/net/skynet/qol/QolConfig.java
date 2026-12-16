@@ -78,5 +78,6 @@ public final class QolConfig {
       public String petName = "";
       public int petLevel = -1;
       public int petProgress = -1;
+      public int petColor = -1;
    }
 }

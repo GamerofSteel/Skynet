@@ -2,51 +2,110 @@ package net.skynet.qol;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.skynet.gui.Theme;
 
 /**
- * Aktuelles Pet als Kristall-Pille links neben der Hotbar: Kopf, Level, Name in Seltenheitsfarbe, XP-Fortschritt.
- * Quellen: Chat (summon/despawn/Autopet/Level-up) und das Pets-Menü (aktives Pet mit „Click to despawn“).
+ * Aktuelles Pet als kleine Kristall-Pille links neben der Hotbar: Pet-Kopf mit Level, Name in Seltenheitsfarbe,
+ * feiner XP-Strich. Quellen: Chat (summon/despawn/Autopet/Level-up, Farbe aus der Nachricht) und das Pets-Menü.
  */
 public final class PetHud {
    static final Pattern SUMMON = Pattern.compile("^You summoned your (.+?)!$");
    static final Pattern DESPAWN = Pattern.compile("^You despawned your (.+?)!$");
-   static final Pattern AUTOPET = Pattern.compile("^Autopet equipped your \\[Lvl (\\d+)] (.+?)! VIEW RULE$");
+   static final Pattern AUTOPET = Pattern.compile("^Autopet equipped your (.+?)! VIEW RULE$");
    static final Pattern LEVELUP = Pattern.compile("^Your (.+?) leveled up to level (\\d+)!$");
-   static final Pattern MENU_NAME = Pattern.compile("^\\[Lvl (\\d+)] (.+)$");
+   static final Pattern LVL = Pattern.compile("^\\[Lvl (\\d+)] (.+)$");
    static final Pattern PROGRESS = Pattern.compile("^Progress to Level \\d+: ([\\d.]+)%");
+   /** Legacy-Farbcode → Seltenheit (NEU-Index 0..5). */
+   private static final String RARITY_CODES = "fa956d";
+   private static final int[] RARITY_RGB = {0xFFFFFFFF, 0xFF55FF55, 0xFF5555FF, 0xFFAA00AA, 0xFFFFAA00, 0xFFFF55FF};
    private static final Map<String, ItemStack> ICONS = new HashMap<>();
-   private static final Map<String, Integer> COLORS = new HashMap<>();
+   private static final Map<String, Long> ICON_MISS = new HashMap<>();
 
    private PetHud() {
    }
 
-   static String clean(String pet) {
-      return pet.replaceAll("[✦⭐]", "").trim();
+   /** Name ohne Skin-Sterne; „[Lvl 100] X“ → {X, 100}. */
+   static Object[] parse(String pet) {
+      String n = pet.replaceAll("[✦⭐]", "").trim();
+      Matcher m = LVL.matcher(n);
+      if (m.matches()) {
+         return new Object[]{m.group(2).trim(), Integer.parseInt(m.group(1))};
+      }
+      return new Object[]{n, -1};
    }
 
-   /** Chat. */
-   static void onChat(String s) {
-      Matcher m = AUTOPET.matcher(s);
-      if (m.matches()) {
-         set(clean(m.group(2)), Integer.parseInt(m.group(1)), -1.0F);
-         return;
+   /** Seltenheit 0..5 aus einer RGB-Farbe, -1 wenn keine Pet-Seltenheit. */
+   static int rarityOf(int rgb) {
+      for (int i = 0; i < RARITY_RGB.length; i++) {
+         if ((RARITY_RGB[i] & 0xFFFFFF) == (rgb & 0xFFFFFF)) {
+            return i;
+         }
       }
-      m = SUMMON.matcher(s);
+      return -1;
+   }
+
+   /** Farbe des Pet-Namens in der Chat-Nachricht (Style oder §-Code davor). */
+   static int colorIn(Component msg, String name) {
+      if (msg == null) {
+         return -1;
+      }
+      String key = name.split(" ")[0];
+      Optional<Integer> styled = msg.visit((Style st, String text) -> {
+         TextColor c = st.getColor();
+         return text.contains(key) && c != null ? Optional.of(c.getValue()) : Optional.empty();
+      }, Style.EMPTY);
+      if (styled.isPresent() && rarityOf(styled.get()) >= 0) {
+         return styled.get() & 0xFFFFFF;
+      }
+      String raw = msg.getString();
+      int at = raw.indexOf(key);
+      for (int i = at - 1; i > 0; i--) {
+         if (raw.charAt(i - 1) == '§') {
+            int r = RARITY_CODES.indexOf(Character.toLowerCase(raw.charAt(i)));
+            if (r >= 0) {
+               return RARITY_RGB[r] & 0xFFFFFF;
+            }
+            if (Character.toLowerCase(raw.charAt(i)) != 'l') {
+               break; // anderer Code (z. B. Grau für „[Lvl]“): weiter links nicht suchen
+            }
+         }
+      }
+      return -1;
+   }
+
+   /** Golden, Jade und Rose Dragon gehen bis 200, alle anderen bis 100. */
+   static int maxLevel(String pet) {
+      return pet.endsWith("Golden Dragon") || pet.endsWith("Jade Dragon") || pet.endsWith("Rose Dragon") ? 200 : 100;
+   }
+
+   static void onChat(String s, Component msg) {
+      Matcher m = AUTOPET.matcher(s);
+      if (!m.matches()) {
+         m = SUMMON.matcher(s);
+      }
       if (m.matches()) {
-         String name = clean(m.group(1));
+         Object[] p = parse(m.group(1));
+         String name = (String)p[0];
+         int lv = (Integer)p[1];
          QolConfig.Data d = QolConfig.D;
-         set(name, name.equals(d.petName) ? d.petLevel : -1, name.equals(d.petName) ? d.petProgress / 1000.0F : -1.0F);
+         boolean same = name.equals(d.petName);
+         int col = colorIn(msg, name);
+         set(name, lv > 0 ? lv : same ? d.petLevel : -1, same ? d.petProgress / 1000.0F : -1.0F, col != -1 ? col : same ? d.petColor : -1);
          return;
       }
       m = DESPAWN.matcher(s);
@@ -56,23 +115,26 @@ public final class PetHud {
          return;
       }
       m = LEVELUP.matcher(s);
-      if (m.matches() && clean(m.group(1)).equals(QolConfig.D.petName)) {
-         set(QolConfig.D.petName, Integer.parseInt(m.group(2)), 0.0F);
+      if (m.matches() && ((String)parse(m.group(1))[0]).equals(QolConfig.D.petName)) {
+         set(QolConfig.D.petName, Integer.parseInt(m.group(2)), 0.0F, QolConfig.D.petColor);
       }
    }
 
-   private static void set(String name, int level, float progress) {
+   private static void set(String name, int level, float progress, int color) {
       QolConfig.Data d = QolConfig.D;
-      boolean changed = !name.equals(d.petName) || level != d.petLevel || Math.round(progress * 1000.0F) != d.petProgress;
+      int prog = progress < 0.0F ? -1 : Math.round(progress * 1000.0F);
+      color = color == -1 ? -1 : color & 0xFFFFFF;
+      boolean changed = !name.equals(d.petName) || level != d.petLevel || prog != d.petProgress || color != d.petColor;
       d.petName = name;
       d.petLevel = level;
-      d.petProgress = Math.round(progress * 1000.0F);
+      d.petProgress = prog;
+      d.petColor = color;
       if (changed) {
          QolConfig.save();
       }
    }
 
-   /** Pets-Menü: aktives Pet übernehmen, Köpfe/Farben merken. */
+   /** Pets-Menü: aktives Pet mit Fortschritt übernehmen, Köpfe merken. */
    static void tick(Minecraft mc) {
       if (!QolConfig.D.petDisplay || !(mc.gui.screen() instanceof AbstractContainerScreen<?> s) || !Gui.title(s).startsWith("Pets")) {
          return;
@@ -85,18 +147,12 @@ public final class PetHud {
          if (st.isEmpty()) {
             continue;
          }
-         Matcher m = MENU_NAME.matcher(Gui.name(st));
+         Matcher m = LVL.matcher(Gui.name(st).replaceAll("[✦⭐]", "").trim());
          if (!m.matches()) {
             continue;
          }
-         String name = clean(m.group(2));
-         if (!ICONS.containsKey(name)) {
-            ICONS.put(name, st.copy());
-         }
-         SlotFx.Info in = SlotFx.info(st, Gui.title(s));
-         if (in.rarity != 0) {
-            COLORS.put(name, in.rarity);
-         }
+         String name = m.group(2).trim();
+         ICONS.put(name, st.copy());
          List<String> lore = Gui.lore(st);
          boolean active = false;
          float prog = -1.0F;
@@ -116,9 +172,34 @@ public final class PetHud {
             }
          }
          if (active) {
-            set(name, Integer.parseInt(m.group(1)), prog);
+            SlotFx.Info in = SlotFx.info(st, Gui.title(s));
+            set(name, Integer.parseInt(m.group(1)), prog, in.rarity != 0 ? in.rarity & 0xFFFFFF : QolConfig.D.petColor);
          }
       }
+   }
+
+   /** Kopf aus dem Pets-Menü, sonst aus den Item-Daten (NEU-ID „ENDER_DRAGON;4“). */
+   static ItemStack icon(String name, int color) {
+      ItemStack st = ICONS.get(name);
+      if (st != null) {
+         return st;
+      }
+      Long miss = ICON_MISS.get(name);
+      if (miss != null && System.currentTimeMillis() - miss < 30_000L) {
+         return null;
+      }
+      String base = name.toUpperCase(Locale.ROOT).replace(' ', '_').replace("'", "");
+      int r = rarityOf(color);
+      int[] order = r >= 0 ? new int[]{r, 4, 5, 3, 2, 1, 0} : new int[]{4, 5, 3, 2, 1, 0};
+      for (int i : order) {
+         ItemStack s = net.skynet.common.SbItems.forId(base + ";" + i);
+         if (s != null && !s.isEmpty()) {
+            ICONS.put(name, s);
+            return s;
+         }
+      }
+      ICON_MISS.put(name, System.currentTimeMillis());
+      return null;
    }
 
    static void hud(GuiGraphicsExtractor g) {
@@ -127,38 +208,42 @@ public final class PetHud {
       if (!d.petDisplay || mc.player == null || d.petName == null || d.petName.isEmpty() || !Gui.inSkyBlock()) {
          return;
       }
+      if (d.petName.startsWith("[Lvl")) {
+         Object[] p = parse(d.petName); // alter Eintrag aus 5.0.140
+         set((String)p[0], (Integer)p[1], d.petProgress / 1000.0F, d.petColor);
+      }
       Font f = mc.font;
-      String lv = d.petLevel > 0 ? "Lvl " + d.petLevel : "";
-      int col = COLORS.getOrDefault(d.petName, Gui.LILAC);
-      int tw = Math.max(f.width(d.petName), f.width(lv));
-      int w = 22 + tw + 6;
-      int h = 22;
+      int col = d.petColor >= 0 ? 0xFF000000 | d.petColor : Gui.LILAC;
+      int w = 21 + f.width(d.petName) + 5;
+      int h = 18;
       int sw = mc.getWindow().getGuiScaledWidth();
       int sh = mc.getWindow().getGuiScaledHeight();
-      int x = sw / 2 - 91 - 8 - w;
-      int y = sh - h - 1;
+      int x = sw / 2 - 91 - 6 - w;
+      int y = sh - h - 2;
       if (x < 2) {
          return;
       }
-      Gui.panel(g, x, y, w, h, col, 0.25F);
-      ItemStack icon = ICONS.get(d.petName);
+      Gui.panel(g, x, y, w, h, col, 0.2F);
+      ItemStack icon = icon(d.petName, col);
       if (icon != null) {
-         g.item(icon, x + 3, y + 3);
+         g.item(icon, x + 1, y + 1);
       } else {
-         Theme.big(g, f, "✦", x + 6, y + 6, 1.0F, col);
+         Theme.big(g, f, "✦", x + 5, y + 5, 1.0F, col);
       }
-      g.text(f, d.petName, x + 22, y + 3, col, true);
-      if (!lv.isEmpty()) {
-         g.text(f, "§7" + lv, x + 22, y + 12, 0xFFFFFFFF, true);
+      if (d.petLevel > 0) {
+         String lv = String.valueOf(d.petLevel);
+         float sc = 0.6F;
+         int lw = (int)Math.ceil(f.width(lv) * sc);
+         boolean max = d.petLevel >= maxLevel(d.petName);
+         Theme.big(g, f, lv, x + 18 - lw, y + 12, sc, max ? Gui.GOLD : 0xFFFFFFFF);
       }
+      g.text(f, d.petName, x + 20, y + 5, col, true);
       if (d.petProgress >= 0) {
          float p = Math.min(1.0F, d.petProgress / 1000.0F);
-         int bx = x + 22 + f.width(lv) + 4;
-         int bw = x + w - 4 - bx;
-         if (bw > 6) {
-            g.fill(bx, y + 15, bx + bw, y + 17, 0x60000000);
-            g.fill(bx, y + 15, bx + Math.round(bw * p), y + 17, p >= 1.0F ? Gui.GOLD : col);
-         }
+         int bx = x + 20;
+         int bw = w - 25;
+         g.fill(bx, y + 14, bx + bw, y + 15, 0x50000000);
+         g.fill(bx, y + 14, bx + Math.round(bw * p), y + 15, p >= 1.0F ? Gui.GOLD : col);
       }
    }
 }

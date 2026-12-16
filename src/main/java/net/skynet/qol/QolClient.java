@@ -59,7 +59,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("dwarven chat", () -> Dwarven.onChat(s));
          Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
          Safe.run("quiver chat", () -> quiver(s));
-         Safe.run("pet chat", () -> PetHud.onChat(s));
+         Safe.run("pet chat", () -> PetHud.onChat(s, msg));
       });
 
       HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, old -> (g, dt) -> {

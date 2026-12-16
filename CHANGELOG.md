@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.141
+- Pet display: smaller pill with the pet's head and its level on it, the name in the pet's rarity color and a thin XP line. Color and head work right after summoning, no need to open /pets first
+- Ender Dragon (and every pet except Golden, Jade and Rose Dragon) now shows its level in gold at 100
+
 ## 5.0.140
 - Slot lock: press L on an inventory slot to lock it. Locked items can't be clicked, moved, swapped with number keys or dropped (Q works neither in menus nor in the world). A small gold lock marks them in menus and on the hotbar. Press L again to unlock
 - Pet display: your active pet next to the hotbar with its head, level, rarity color and XP progress. Updates from summon, Autopet and level-up messages and from the Pets menu

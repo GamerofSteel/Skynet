@@ -98,7 +98,7 @@ public final class SlotFx {
       Matcher m = PET.matcher(name);
       if (m.find()) {
          int lv = parse(m.group(1));
-         int max = name.contains("Dragon") ? 200 : 100;
+         int max = PetHud.maxLevel(name.replaceAll(".*] ", "").replaceAll("[✦⭐]", "").trim());
          in.text = String.valueOf(lv);
          in.textColor = lv >= max ? 0xFFFFC938 : 0xFFE9DDFF;
       } else if (id.equals("ENCHANTED_BOOK")) {
