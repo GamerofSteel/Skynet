@@ -211,8 +211,9 @@ public final class StatusBars {
          label(g, f, d, lx - 5 - f.width(d) * sc, defY, sc, 0xFF6BFF8C);
       }
       if (liveVit) {
-         String v = "♨ " + (txt ? fmt(s.vit) + "/" + fmt(s.maxVit) : "");
-         int vw = Math.max(40, Math.round(f.width(v) * sc));
+         String v = "♨ " + fmt(s.vit);
+         int dw = s.def >= 0 ? f.width("❈ " + fmt(s.def)) : 0;
+         int vw = Math.max(16, Math.round(Math.max(f.width(v), dw) * sc));
          int vx = lx - 5 - vw;
          label(g, f, v, lx - 5 - f.width(v) * sc, ty, sc, 0xFFFF8A70);
          float vt = Math.min(1.0F, (float)s.vit / s.maxVit);

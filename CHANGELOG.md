@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.151
+- The Vitality column is now compact: just "♨ 420" with a short bar, no wider than the Defense value above it
+
 ## 5.0.150
 - Live Vitality: your current Vitality (e.g. "♨ 420/600") is now tracked live from the action bar, just like mana. It shows as a small crystal bar in its own little column left of the hotbar, under Defense, and updates instantly when you use Vitality (e.g. placing an Overflux)
 
