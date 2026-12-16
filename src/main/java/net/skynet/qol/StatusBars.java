@@ -196,9 +196,48 @@ public final class StatusBars {
          String d = "❈ " + fmt(s.def);
          label(g, f, d, lx - 5 - f.width(d) * sc, ty, sc, 0xFF6BFF8C);
       }
+      if (QolConfig.D.vitality >= 0 && !rift) {
+         String v = "♨ " + fmt(QolConfig.D.vitality);
+         label(g, f, v, lx - 5 - f.width(v) * sc, ty + 9 * sc, sc, 0xFFFF6B5A);
+      }
       String side = s.rift != null ? "ф " + s.rift : (hasMana && s.overflow > 0 ? "ʬ " + fmt(s.overflow) : null);
       if (side != null) {
          label(g, f, side, rx + W + 5, ty, sc, s.rift != null ? 0xFF8CFFB0 : 0xFF7CFFE8);
+      }
+   }
+
+   static final Pattern VITALITY = Pattern.compile("(?i)(?:^|\\s)(?:♨ ?)?Vitality:? ?♨? ?([\\d,]+(?:\\.\\d+)?)");
+   private static long vitTabAt;
+
+   /** Vitality aus einer Textzeile (Tab-Liste „Vitality: ♨100“ oder Lore „♨ Vitality 100“), sonst -1. */
+   static int vitalityOf(String line) {
+      Matcher m = VITALITY.matcher(line);
+      return m.find() ? (int)Math.round(Double.parseDouble(m.group(1).replace(",", ""))) : -1;
+   }
+
+   /** Jede Sekunde Tab-Liste, bei offenem Menü die Lore prüfen; neuer Wert wird gespeichert. */
+   public static void tick(Minecraft mc) {
+      int v = -1;
+      if (mc.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s) {
+         for (net.minecraft.world.inventory.Slot sl : s.getMenu().slots) {
+            if (sl.getItem().isEmpty() || !Gui.name(sl.getItem()).contains("Profile") && !Gui.name(sl.getItem()).contains("Stats")) {
+               continue;
+            }
+            for (String l : Gui.lore(sl.getItem())) {
+               v = Math.max(v, vitalityOf(l));
+            }
+         }
+      }
+      long now = System.currentTimeMillis();
+      if (v < 0 && now - vitTabAt > 1000L && Gui.inSkyBlock()) {
+         vitTabAt = now;
+         for (String l : net.skynet.common.World.tab()) {
+            v = Math.max(v, vitalityOf(l));
+         }
+      }
+      if (v >= 0 && v != QolConfig.D.vitality) {
+         QolConfig.D.vitality = v;
+         QolConfig.save();
       }
    }
 

@@ -88,6 +88,8 @@ public class QolClient implements ClientModInitializer {
          Safe.run("compact damage", () -> CompactDamage.tick(mc));
          Safe.run("storage preview", () -> StoragePreview.tick(mc));
          Safe.run("pet menu", () -> PetHud.tick(mc));
+         Safe.run("vitality", () -> StatusBars.tick(mc));
+         Safe.run("window icon", () -> WindowIcon.apply(mc));
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> QolConfig.flush());

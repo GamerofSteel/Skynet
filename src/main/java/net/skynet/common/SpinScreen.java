@@ -512,12 +512,8 @@ public abstract class SpinScreen extends Screen implements Cinematic {
          // Modus an → „?“-Felder bei JEDEM Roll (sonst verrät ihr Fehlen, dass nichts Seltenes kommt).
          if (this.mystery()) {
             SpinScreen.Card q = new SpinScreen.Card("?", "???", -1);
-            if (this.mysteryOnlyWin() && this.drop.rank() >= 4) {
-               // Option „Spin landet auf ?“ (wie bisher nur bei RNGesus/Golden)
-               this.mysteryOn = true;
-               this.glow = 3;
-               this.setWin(q);
-            } else {
+            // beide Modi (auch „Spin landet auf ?“): RNGesus/Golden sind nie offen sichtbar
+            {
                SpinScreen.Card c40 = this.cards[40], cw = this.wheel[this.wheelWin], cp = this.slots[this.plinkoWin];
                for (int i = 0; i < 50; i++) {
                   if (tease(this.cards[i], Math.abs(i - 40) == 1)) {

@@ -81,5 +81,7 @@ public final class QolConfig {
       public int petColor = -1;
       /** Pet-Name → Kopf-Textur (Base64), bleibt über Neustarts. */
       public java.util.Map<String, String> petSkins = new java.util.HashMap<>();
+      /** Letzter bekannter Vitality-Wert (Tab-Liste / Profil-Menü), -1 = unbekannt. */
+      public int vitality = -1;
    }
 }

@@ -25,6 +25,7 @@ public final class SkyblockerOff {
       {"quickNav.enableQuickNav", "false"},
       {"general.itemInfoDisplay.itemRarityBackgrounds", "false"},
       {"uiAndVisuals.slotText.slotTextToggled", "false"},
+      {"uiAndVisuals.slotText.slotTextMode", "DISABLED"},
       {"uiAndVisuals.chestValue.enableChestValue", "false"},
       {"uiAndVisuals.inventorySearch.enabled", "OFF"},
       {"general.wikiLookup.enableWikiLookup", "false"},

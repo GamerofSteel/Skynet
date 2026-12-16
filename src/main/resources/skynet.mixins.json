@@ -13,7 +13,8 @@
     "ContainerOverlayMixin",
     "LocalPlayerDropMixin",
     "ActionBarMixin",
-    "HudBarsMixin"
+    "HudBarsMixin",
+    "WindowTitleMixin"
   ],
   "injectors": {
     "defaultRequire": 0

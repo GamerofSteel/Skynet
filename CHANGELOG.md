@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.148
+- Vitality is now always visible: shown under Defense next to the status bars (read from the tab list stats or your SkyBlock profile and remembered)
+- Fix: in the Skills and Collections menus, level numbers no longer overlap
+- Fix: with "Spin lands on ?" turned on, RNGesus and golden drops (e.g. Shredded Sinew) also stay hidden as "?" on the wheel, Plinko and reel
+- The game window now shows the SkyNet logo as its icon and "SkyNet" with the version in the window title
+
 ## 5.0.147
 - Status bars back to the slim lines right above the XP bar, now in crystal style: purple frame with a soft glow, glossy fill, a shimmer running through and a twinkling crystal sparkle at the fill level
 - Absorption continues in gold inside the health line, overflow mana in turquoise inside the mana line
