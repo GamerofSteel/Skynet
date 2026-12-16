@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.161
+- Weekly Slayer Contest is much faster: while the contest window is open, your own points and the top 10 update live about every minute ("● Live")
+- The ranking refreshes every 5 minutes instead of every 30
+
 ## 5.0.160
 - Weekly Slayer Contest: every SkyNet user now takes part automatically. After your first slayer boss of the day your name is added to the contest (can be turned off in Settings → Slayer → Weekly contest)
 - The ranking only lists players who scored points this week (plus yourself)

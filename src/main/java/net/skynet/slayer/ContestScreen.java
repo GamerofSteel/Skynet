@@ -141,6 +141,15 @@ public class ContestScreen extends Screen {
       List<Contest.Entry> list = Contest.standings(data, Contest.KEYS[this.sel]);
       String me = this.minecraft.getUser() != null ? this.minecraft.getUser().getName() : "";
       list.removeIf(e -> e.points() <= 0 && !e.name().equalsIgnoreCase(me)); // alle Mod-User nehmen teil: nur wer Punkte hat (und man selbst)
+      if (!this.lastWeek) {
+         // Live: man selbst + die sichtbaren Top 10 direkt aus der Profil-API (Datei kommt nur alle ~5 min)
+         List<String> lu = new ArrayList<>();
+         lu.add(Contest.myUuid());
+         for (int i = 0; i < list.size() && i < 10; i++) {
+            lu.add(list.get(i).uuid());
+         }
+         Contest.live(lu);
+      }
 
       // Siegertreppchen: 2 | 1 | 3, wachsen nacheinander (3., 2., 1.)
       int podH = 118;
@@ -269,7 +278,7 @@ public class ContestScreen extends Screen {
       this.maxScroll = Math.max(0, ry + (int)this.scroll - bottom);
 
       long upd = Contest.num(data, "updated");
-      String foot = (upd > 0 ? Theme.tr("Aktualisiert vor ", "Updated ") + Math.max(0, (now - upd) / 60000L) + Theme.tr(" min", " min ago") + " · " : "")
+      String foot = (!this.lastWeek && Contest.isLive(Contest.myUuid()) ? "§a● Live §8· §7" : "") + (upd > 0 ? Theme.tr("Aktualisiert vor ", "Updated ") + Math.max(0, (now - upd) / 60000L) + Theme.tr(" min", " min ago") + " · " : "")
          + Theme.tr("Jeder SkyNet-User nimmt automatisch teil (abschaltbar: Einstellungen → Slayer → Weekly contest)", "Every SkyNet user takes part automatically (opt out: Settings → Slayer → Weekly contest)");
       g.text(this.font, Theme.fit(this.font, foot, W - 24), x0 + 12, y0 + H - 14, DIM, false);
       super.extractRenderState(g, mx, my, pt);
