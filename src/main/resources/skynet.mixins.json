@@ -12,7 +12,8 @@
     "ContainerSlotMixin",
     "ContainerOverlayMixin",
     "LocalPlayerDropMixin",
-    "ActionBarMixin"
+    "ActionBarMixin",
+    "HudBarsMixin"
   ],
   "injectors": {
     "defaultRequire": 0

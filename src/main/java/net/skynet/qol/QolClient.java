@@ -61,26 +61,9 @@ public class QolClient implements ClientModInitializer {
          Safe.run("pet chat", () -> PetHud.onChat(s, msg));
       });
 
-      HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, old -> (g, dt) -> {
-         if (Safe.get("bars fresh", StatusBars::fresh, false)) {
-            Safe.run("health bar", () -> StatusBars.health(g));
-         } else {
-            old.extractRenderState(g, dt);
-         }
-      });
-      // SkyBlock hat keinen Hunger und keine Vanilla-Rüstungspunkte: beide immer weg, rechts sitzt Mana
-      HudElementRegistry.replaceElement(VanillaHudElements.FOOD_BAR, old -> (g, dt) -> {
-         if (Safe.get("bars fresh", StatusBars::fresh, false)) {
-            Safe.run("mana bar", () -> StatusBars.mana(g));
-         } else if (!Safe.get("in skyblock", Gui::inSkyBlock, false)) {
-            old.extractRenderState(g, dt);
-         }
-      });
-      HudElementRegistry.replaceElement(VanillaHudElements.ARMOR_BAR, old -> (g, dt) -> {
-         if (!Safe.get("in skyblock", Gui::inSkyBlock, false)) {
-            old.extractRenderState(g, dt);
-         }
-      });
+      // Status-Kapseln; Herzen, Hunger und Rüstung blendet HudBarsMixin aus
+      HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "bars"),
+         (g, dt) -> Safe.run("status bars hud", () -> StatusBars.hud(g)));
       HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "cooldowns"),
          (g, dt) -> Safe.run("cooldown hud", () -> Cooldowns.hud(g)));
       HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "pet"),

@@ -96,7 +96,7 @@ public final class StatusBars {
       return QolConfig.D.statusBars && Gui.inSkyBlock();
    }
 
-   static boolean fresh() {
+   public static boolean fresh() {
       return on() && System.currentTimeMillis() - lastAt < 3000L && (last.hp >= 0 || last.vit >= 0);
    }
 
@@ -135,75 +135,133 @@ public final class StatusBars {
       return lastOut;
    }
 
-   /** Ersatz für die Herzen (links): Leben bzw. Vitality in der Rift, darüber Defense. */
-   static void health(GuiGraphicsExtractor g) {
+   private static final int H = 11;
+   private static final int W = 88;
+
+   /** Ein HUD-Element für beide Kapseln (links Leben/Vitality, rechts Mana), darüber Defense und Rift-Zeit. */
+   public static void hud(GuiGraphicsExtractor g) {
+      if (!fresh()) {
+         return;
+      }
       Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || mc.player.isSpectator()) {
+         return;
+      }
       Font f = mc.font;
-      int w = mc.getWindow().getGuiScaledWidth();
-      int h = mc.getWindow().getGuiScaledHeight();
+      int sw = mc.getWindow().getGuiScaledWidth();
+      int sh = mc.getWindow().getGuiScaledHeight();
+      int y = sh - 49;
+      int lx = sw / 2 - 91;
+      int rx = sw / 2 + 91 - W;
       Stats s = last;
+      long now = System.currentTimeMillis();
+
+      // Leben: rot bis zum Maximum, Absorption gold dahinter
       boolean rift = s.vit >= 0 && s.hp < 0;
       int cur = rift ? s.vit : s.hp;
-      int max = rift ? s.maxVit : s.maxHp;
-      float target = max > 0 ? (float)cur / max : 0.0F;
-      shownHp = shownHp < 0.0F ? target : shownHp + (target - shownHp) * 0.2F;
-      int x = w / 2 - 91;
-      int y = h - 33;
-      int col = rift ? 0xFF55FF8A : s.absorb ? 0xFFFFC938 : 0xFFFF4D5E;
-      line(g, x, y, 81, Math.min(1.0F, shownHp), col, Math.max(0.0F, Math.min(1.0F, shownHp - 1.0F)), 0xFFFFE08A);
-      String icon = rift ? "♥" : "❤";
-      String txt = QolConfig.D.statusBarText ? " " + cur + "/" + max : "";
-      Theme.big(g, f, icon + txt, x, y - 7, 0.6F, col);
-      if (s.def >= 0) {
-         String d = "❈ " + s.def;
-         int dw = (int)Math.ceil(f.width(d) * 0.6F);
-         Theme.big(g, f, d, x + 81 - dw, y - 7, 0.6F, 0xFF55FF55);
+      int max = Math.max(1, rift ? s.maxVit : s.maxHp);
+      float total = Math.max(cur, max);
+      float base = Math.min(cur, max) / total;
+      float extra = cur > max ? (cur - max) / total : 0.0F;
+      shownHp = ease(shownHp, base + extra);
+      float scaleHp = (base + extra) > 0 ? shownHp / (base + extra) : 0.0F;
+      if (rift) {
+         capsule(g, lx, y, W, base * scaleHp, 0xFF8CFFB0, 0xFF1E9E4A, 0.0F, 0, 0, now);
+      } else {
+         capsule(g, lx, y, W, base * scaleHp, 0xFFFF6B7A, 0xFFC4122E, extra * scaleHp, 0xFFFFE27A, 0xFFE09A00, now);
       }
-   }
+      if (QolConfig.D.statusBarText) {
+         String t = (rift ? "♥ " : "❤ ") + fmt(cur) + "/" + fmt(max);
+         text(g, f, t, lx, y, W, cur > max ? 0xFFFFE9A8 : 0xFFFFFFFF);
+      }
+      if (s.def >= 0) {
+         pill(g, f, "❈ " + fmt(s.def), lx, y - 11, 0xFF55FF7A);
+      }
 
-   /** Ersatz für den Hunger (rechts): Mana mit Overflow, darüber die Rift-Zeit. */
-   static void mana(GuiGraphicsExtractor g) {
-      Minecraft mc = Minecraft.getInstance();
-      Font f = mc.font;
-      Stats s = last;
-      int w = mc.getWindow().getGuiScaledWidth();
-      int h = mc.getWindow().getGuiScaledHeight();
-      int x = w / 2 + 10;
-      int y = h - 33;
+      // Mana: blau bis zum Maximum, Overflow türkis dahinter
       if (s.maxMana > 0) {
-         float target = (float)s.mana / s.maxMana;
-         shownMana = shownMana < 0.0F ? target : shownMana + (target - shownMana) * 0.25F;
-         float over = s.overflow > 0 ? Math.min(1.0F, (float)s.overflow / s.maxMana) : 0.0F;
-         line(g, x, y, 81, Math.min(1.0F, shownMana), 0xFF4DA6FF, over, 0xFF5CFFE0);
-         String txt = QolConfig.D.statusBarText ? s.mana + "/" + s.maxMana + (s.overflow > 0 ? " +" + s.overflow : "") + " " : "";
-         String m = txt + "✎";
-         int mw = (int)Math.ceil(f.width(m) * 0.6F);
-         Theme.big(g, f, m, x + 81 - mw, y - 7, 0.6F, 0xFF6CC8FF);
+         float mt = Math.max(s.maxMana, s.mana + s.overflow);
+         float mb = Math.min(s.mana, s.maxMana) / mt;
+         float mo = s.overflow > 0 ? s.overflow / mt : 0.0F;
+         shownMana = ease(shownMana, mb + mo);
+         float scaleM = (mb + mo) > 0 ? shownMana / (mb + mo) : 0.0F;
+         capsule(g, rx, y, W, mb * scaleM, 0xFF8CD2FF, 0xFF2557D6, mo * scaleM, 0xFF7CFFE8, 0xFF13A89A, now);
+         if (QolConfig.D.statusBarText) {
+            String t = fmt(s.mana) + "/" + fmt(s.maxMana) + (s.overflow > 0 ? " +" + fmt(s.overflow) : "") + " ✎";
+            text(g, f, t, rx, y, W, 0xFFFFFFFF);
+         }
       }
       if (s.rift != null) {
-         Theme.big(g, f, "ф " + s.rift, x, y - 7, 0.6F, 0xFF55FF8A);
+         String t = "ф " + s.rift;
+         int tw = f.width(t) + 8;
+         pill(g, f, t, rx + W - tw, y - 11, 0xFF8CFFB0);
       }
    }
 
-   /** Schlanker Strich: dunkle Spur, Füllung mit hellem Oberrand, feine 10-%-Kerben, optional Zusatzlinie (Absorption/Overflow). */
-   static void line(GuiGraphicsExtractor g, int x, int y, int w, float frac, int col, float extra, int extraCol) {
-      int hgt = 4;
-      g.fill(x + 1, y, x + w - 1, y + hgt, 0xA0000000);
-      g.fill(x, y + 1, x + w, y + hgt - 1, 0xA0000000);
-      int fw = Math.round(w * Math.max(0.0F, Math.min(1.0F, frac)));
-      if (fw > 1) {
-         g.fill(x + 1, y, x + fw - 1, y + hgt, col);
-         g.fill(x, y + 1, x + fw, y + hgt - 1, col);
-         g.fill(x + 1, y, x + fw - 1, y + 1, Theme.alpha(0xFFFFFFFF, 0x60));
-         g.fill(x + 1, y + hgt - 1, x + fw - 1, y + hgt, Theme.alpha(0xFF000000, 0x50));
+   private static float ease(float shown, float target) {
+      return shown < 0.0F ? target : shown + (target - shown) * 0.2F;
+   }
+
+   static String fmt(int v) {
+      return String.format(java.util.Locale.US, "%,d", v);
+   }
+
+   /** Kristall-Kapsel: lila Fassung mit Glow, dunkle Spur, Verlauf-Füllung (+ zweiter Teil), Glanz, feine Kerben, Schimmer. */
+   static void capsule(GuiGraphicsExtractor g, int x, int y, int w, float a, int aTop, int aBot, float b, int bTop, int bBot, long now) {
+      int r = 5;
+      // weicher Schatten + Fassung
+      Theme.rrect(g, x - 1, y + 1, w + 2, H + 1, r, 0x40000000);
+      Theme.rrect(g, x - 1, y - 1, w + 2, H + 2, r, 0xFF2C1C66, 0xFF160D38);
+      float pulse = 0.5F + 0.5F * (float)Math.sin(now / 600.0);
+      Theme.ring(g, x - 1, y - 1, w + 2, H + 2, r, Theme.alpha(0xFFB57CFF, (int)(0xB0 + 0x40 * pulse)));
+      // Spur
+      Theme.rrect(g, x + 1, y + 1, w - 2, H - 2, r - 1, 0xFF0B0820, 0xFF1A1240);
+      int iw = w - 2;
+      int fa = Math.round(iw * Math.max(0.0F, Math.min(1.0F, a)));
+      int fb = Math.round(iw * Math.max(0.0F, Math.min(1.0F - a, b)));
+      if (fa + fb > 0) {
+         if (fb > 0) {
+            Theme.rrect(g, x + 1, y + 1, fa + fb, H - 2, r - 1, bTop, bBot);
+         }
+         if (fa > 0) {
+            Theme.rrect(g, x + 1, y + 1, fa, H - 2, r - 1, aTop, aBot);
+         }
+         int fw = fa + fb;
+         // Glanz oben, Schatten unten
+         if (fw > 4) {
+            g.fill(x + 3, y + 2, x + fw - 1, y + 3, Theme.alpha(0xFFFFFFFF, 0x70));
+            g.fill(x + 3, y + H - 3, x + fw - 1, y + H - 2, Theme.alpha(0xFF000000, 0x40));
+         }
+         // wandernder Schimmer
+         int sx = x + 1 + (int)((now / 14L) % (w + 40)) - 20;
+         int s0 = Math.max(x + 2, sx);
+         int s1 = Math.min(x + 1 + fw - 1, sx + 5);
+         if (s1 > s0) {
+            g.fill(s0, y + 2, s1, y + H - 2, Theme.alpha(0xFFFFFFFF, 0x30));
+         }
       }
+      // feine Kerben alle 10 %
       for (int i = 1; i < 10; i++) {
-         int tx = x + w * i / 10;
-         g.fill(tx, y + 1, tx + 1, y + hgt - 1, 0x40000000);
+         int tx = x + 1 + iw * i / 10;
+         g.fill(tx, y + 3, tx + 1, y + H - 3, 0x30000000);
       }
-      if (extra > 0.0F) {
-         int ew = Math.round(w * extra);
-         g.fill(x, y - 1, x + ew, y, extraCol);
-      }
+   }
+
+   /** Text mittig in der Kapsel, so groß wie möglich (max. volle Schriftgröße). */
+   private static void text(GuiGraphicsExtractor g, Font f, String t, int x, int y, int w, int col) {
+      float sc = Math.min(1.0F, (w - 8) / (float)Math.max(1, f.width(t)));
+      int tw = Math.round(f.width(t) * sc);
+      int th = Math.round(8 * sc);
+      Theme.big(g, f, t, x + (w - tw) / 2, y + (H - th) / 2 + 1, sc, col);
+   }
+
+   /** Kleine Kristall-Pille (Defense, Rift-Zeit). */
+   private static void pill(GuiGraphicsExtractor g, Font f, String t, int x, int y, int col) {
+      float sc = 0.85F;
+      int tw = Math.round(f.width(t) * sc);
+      int w = tw + 8;
+      Theme.rrect(g, x, y, w, 10, 4, 0xE0160D38, 0xE00B0820);
+      Theme.ring(g, x, y, w, 10, 4, Theme.alpha(col, 0xC0));
+      Theme.big(g, f, t, x + 4, y + 2, sc, col);
    }
 }

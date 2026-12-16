@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.144
+- Status bars redesigned: thick crystal capsules with a glowing purple frame, gradient fill, shine and a soft shimmer. Health is red up to your max, absorption continues in gold. Mana is blue, overflow continues in turquoise
+- Big, readable numbers right inside the bars (with thousands separators). Defense and Rift time sit in small crystal pills above
+- Fix: the hunger bar and armor points are now really gone in SkyBlock
+
 ## 5.0.143
 - Crystal Hollows gamble: drop ranks now work like Slayer, from the chance per roll and the item's value. Quick Claw and Flawless gemstones are RNGesus (purple), Divan's Alloy and Jade Dye golden. Valuable items like Jaderald rank higher by price
 - Crystal Hollows gamble: RNGesus and golden drops always show up as "?" in the reel and in the mystery, like in Slayer
