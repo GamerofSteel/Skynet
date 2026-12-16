@@ -103,6 +103,9 @@ public final class Cooldowns {
       int h = mc.getWindow().getGuiScaledHeight();
       for (int i = 0; i < 9; i++) {
          ItemStack st = mc.player.getInventory().getItem(i);
+         if (SlotLock.locked(i)) {
+            SlotLock.icon(g, w / 2 - 91 + i * 20 + 3, h - 22 + 3);
+         }
          if (st.isEmpty()) {
             continue;
          }

@@ -264,6 +264,9 @@ public final class SlotFx {
          ItemStack st = sl.getItem();
          int x = sl.x;
          int y = sl.y;
+         if (SlotLock.locked(sl)) {
+            SlotLock.icon(g, x, y);
+         }
          if (st.isEmpty()) {
             if (InvSearch.active()) {
                g.fill(x, y, x + 16, y + 16, 0x90000000);

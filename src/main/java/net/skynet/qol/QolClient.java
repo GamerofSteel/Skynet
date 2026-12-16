@@ -34,16 +34,17 @@ public class QolClient implements ClientModInitializer {
       SkyblockerOff.muteUpdates();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_qol", "main"));
       WikiLookup.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.wiki", Type.KEYSYM, GLFW.GLFW_KEY_F4, cat));
+      SlotLock.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.lock", Type.KEYSYM, GLFW.GLFW_KEY_L, cat));
 
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
          if (!(screen instanceof AbstractContainerScreen<?> acs)) {
             return;
          }
          ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> overlays(acs, g, mx, my, false));
-         ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> !Safe.get("qol click",
-            () -> QuickNav.click(acs, e.x(), e.y(), e.button()) || InvSearch.click(acs, e.x(), e.y(), e.button()), false));
+         ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> Safe.get("qol click",
+            () -> !(QuickNav.click(acs, e.x(), e.y(), e.button()) || InvSearch.click(acs, e.x(), e.y(), e.button())) && SlotLock.allowClick(acs), true));
          ScreenKeyboardEvents.allowKeyPress(screen).register((sc, e) -> Safe.get("qol key",
-            () -> InvSearch.key(acs, e) && WikiLookup.key(acs, e), true));
+            () -> InvSearch.key(acs, e) && WikiLookup.key(acs, e) && SlotLock.allowKey(acs, e), true));
          ScreenKeyboardEvents.allowCharType(screen).register((sc, e) -> Safe.get("qol char", () -> InvSearch.chr(acs, e), true));
       });
 
@@ -58,6 +59,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("dwarven chat", () -> Dwarven.onChat(s));
          Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
          Safe.run("quiver chat", () -> quiver(s));
+         Safe.run("pet chat", () -> PetHud.onChat(s));
       });
 
       HudElementRegistry.replaceElement(VanillaHudElements.HEALTH_BAR, old -> (g, dt) -> {
@@ -81,6 +83,8 @@ public class QolClient implements ClientModInitializer {
       });
       HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "cooldowns"),
          (g, dt) -> Safe.run("cooldown hud", () -> Cooldowns.hud(g)));
+      HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "pet"),
+         (g, dt) -> Safe.run("pet hud", () -> PetHud.hud(g)));
 
       UseItemCallback.EVENT.register((player, world, hand) -> {
          if (world.isClientSide()) {
@@ -100,6 +104,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("puzzler", () -> Dwarven.tick(mc));
          Safe.run("compact damage", () -> CompactDamage.tick(mc));
          Safe.run("storage preview", () -> StoragePreview.tick(mc));
+         Safe.run("pet menu", () -> PetHud.tick(mc));
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> QolConfig.flush());

@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.140
+- Slot lock: press L on an inventory slot to lock it. Locked items can't be clicked, moved, swapped with number keys or dropped (Q works neither in menus nor in the world). A small gold lock marks them in menus and on the hotbar. Press L again to unlock
+- Pet display: your active pet next to the hotbar with its head, level, rarity color and XP progress. Updates from summon, Autopet and level-up messages and from the Pets menu
+
 ## 5.0.139
 - Storage preview: hover a backpack or an Ender Chest page in /storage and see its contents in a crystal grid (rarity glow included). Contents are remembered from the last time you opened it
 - Personal Compactor / Deletor: the tooltip lists every item it is set to, and whether the Deletor is on

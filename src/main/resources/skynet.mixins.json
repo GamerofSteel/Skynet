@@ -10,7 +10,8 @@
     "SoundMuteMixin",
     "ScreenEffectRendererMixin",
     "ContainerSlotMixin",
-    "ContainerOverlayMixin"
+    "ContainerOverlayMixin",
+    "LocalPlayerDropMixin"
   ],
   "injectors": {
     "defaultRequire": 0

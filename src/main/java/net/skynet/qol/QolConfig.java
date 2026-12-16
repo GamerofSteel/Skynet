@@ -70,5 +70,13 @@ public final class QolConfig {
       public boolean storagePreview = true;
       /** Tooltip: Inhalt von Personal Compactor/Deletor */
       public boolean compactorPreview = true;
+      /** Slot-Lock: L über einem Inventar-Slot sperrt ihn (kein Klicken, Tauschen, Droppen) */
+      public boolean slotLock = true;
+      public java.util.List<Integer> lockedSlots = new java.util.ArrayList<>();
+      /** Aktuelles Pet links neben der Hotbar (Kopf, Level, XP) */
+      public boolean petDisplay = true;
+      public String petName = "";
+      public int petLevel = -1;
+      public int petProgress = -1;
    }
 }
