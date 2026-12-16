@@ -272,6 +272,9 @@ public final class Config {
       public int statsW = 0;
       public int questW = 0;
       public boolean partySend = false;
+      /** Weekly Slayer Contest: beim ersten Boss des Tages Name + UUID anmelden (abschaltbar) */
+      public boolean weeklyContest = true;
+      public long contestSentAt = 0L;
       public boolean partyRolls = true;
       public boolean miniSpin = true;
       public boolean miniAlways = false;

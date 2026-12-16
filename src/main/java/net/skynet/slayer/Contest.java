@@ -39,6 +39,32 @@ public final class Contest {
    public record Entry(String uuid, String name, int points, int[] perTier, boolean reset) {
    }
 
+   /** Öffentlicher Briefkasten (ntfy.sh, ohne Konto): die GitHub Action liest Anmeldungen von hier. */
+   public static final String INBOX = "https://ntfy.sh/skynet-slayer-contest-7f3a9c2e";
+
+   /** Nach einem Slayer-Kill: Name + UUID melden, höchstens alle 20 h. Kein Chat, kein Befehl. */
+   public static void register() {
+      if (!Config.D.weeklyContest || System.currentTimeMillis() - Config.D.contestSentAt < 72000000L) {
+         return;
+      }
+      net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+      if (mc.getUser() == null || mc.getUser().getProfileId() == null) {
+         return;
+      }
+      String body = mc.getUser().getProfileId().toString().replace("-", "") + " " + mc.getUser().getName();
+      Config.D.contestSentAt = System.currentTimeMillis();
+      Config.save();
+      CompletableFuture.runAsync(() -> {
+         try {
+            HttpRequest rq = HttpRequest.newBuilder(URI.create(INBOX)).timeout(Duration.ofSeconds(15)).header("User-Agent", "SkyNet")
+               .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+            HTTP.send(rq, HttpResponse.BodyHandlers.discarding());
+         } catch (Exception e) {
+            Config.D.contestSentAt = 0L; // beim nächsten Kill nochmal
+         }
+      });
+   }
+
    /** Laden, wenn älter als 2 min (nur wenn das Fenster offen ist). */
    public static void refresh(boolean force) {
       if (loading || !force && System.currentTimeMillis() - loadedAt < FRESH_MS) {

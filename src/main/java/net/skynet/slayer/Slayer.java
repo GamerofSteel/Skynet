@@ -545,6 +545,7 @@ public final class Slayer {
                addSpent(t, kill.cost);
             }
             Session.add(-kill.cost);
+            Contest.register(); // Weekly Contest: höchstens einmal am Tag, nur Name + UUID
             questCost = 0L;
             questFree = false;
             questStarted = false;

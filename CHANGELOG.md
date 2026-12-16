@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.160
+- Weekly Slayer Contest: every SkyNet user now takes part automatically. After your first slayer boss of the day your name is added to the contest (can be turned off in Settings → Slayer → Weekly contest)
+- The ranking only lists players who scored points this week (plus yourself)
+
 ## 5.0.159
 - Weekly Slayer Contest (slayer menu → "★ Weekly Contest"): a weekly leaderboard for every slayer between all participants
   - Points per boss: Tier 1 = 1 up to Tier 5 = 5, counted from the real boss kills in the SkyBlock profile, so nothing can be faked
