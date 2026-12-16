@@ -208,7 +208,29 @@ public final class Odds {
       return v;
    }
 
+   private static final Map<String, Object[]> OBJ = new HashMap<>();
+
+   /** 5 s Cache für Listen (Meter-Simulation, Vergleich): sonst jeden Frame neu. */
+   @SuppressWarnings("unchecked")
+   private static <T> T cachedObj(String k, java.util.function.Supplier<T> f) {
+      long now = System.currentTimeMillis();
+      synchronized (OBJ) {
+         Object[] c = OBJ.get(k);
+         if (c != null && now - (Long)c[1] < 5000L) {
+            return (T)c[0];
+         }
+      }
+      T v = f.get();
+      synchronized (OBJ) {
+         OBJ.put(k, new Object[]{v, now});
+      }
+      return v;
+   }
+
    public static void invalidate() {
+      synchronized (OBJ) {
+         OBJ.clear();
+      }
       synchronized (CACHE) {
          CACHE.clear();
       }
@@ -229,13 +251,17 @@ public final class Odds {
       int seen = 0;
       for (Base b : table(t)) {
          double p = baseAt(b, tier);
-         if (p <= 0.0) {
-            continue;
+         if (p <= 0.0 || p > 0.01) {
+            continue; // nur seltene Drops (≤ 1 %): um die geht es in Prognose und Pech-Meter
          }
          expected += p * kills;
-         seen += Drops.count(t, b.name());
+         for (Config.Drop d : new ArrayList<>(Config.D.drops)) {
+            if (d != null && !d.manual && t.name().equals(d.slayer) && d.name.equalsIgnoreCase(b.name())) {
+               seen++;
+            }
+         }
       }
-      if (expected < 20.0 || seen < 10) {
+      if (expected < 8.0 || seen < 5) {
          return 1.0;
       }
       return Math.max(1.0, Math.min(6.0, seen / expected));
@@ -250,13 +276,22 @@ public final class Odds {
       return Math.min(1.0, baseAt(b, tier(t)) * factor(t));
    }
 
+   /** Rang laut SkyNet-Drop-Liste, sonst aus der Chance geschätzt (unbekannte Drops fielen sonst aus dem Pech-Meter). */
+   public static int rank(SlayerType t, String name) {
+      SlayerType.DropInfo di = SlayerType.info(name);
+      if (di != null) {
+         return di.rank();
+      }
+      Base b = base(t, name);
+      double p = b == null ? 1.0 : b.top();
+      return p <= 0.001 ? 4 : p <= 0.01 ? 3 : p <= 0.05 ? 2 : 1;
+   }
+
    /** Summierte Chance aller Drops ab Rang minRank (nur Drops mit bekannter Chance). */
    public static double chanceRank(SlayerType t, int minRank) {
       double q = 1.0;
       for (Base b : table(t)) {
-         SlayerType.DropInfo di = SlayerType.info(b.name());
-         int rank = di != null ? di.rank() : 0;
-         if (rank >= minRank) {
+         if (rank(t, b.name()) >= minRank) {
             double p = chance(t, b.name());
             if (p > 0.0) {
                q *= 1.0 - p;
@@ -337,7 +372,7 @@ public final class Odds {
 
    /** Bosse pro Stunde (NaN ohne Daten). */
    public static double killsPerHour(SlayerType t) {
-      long c = cycleMs(t);
+      long c = (long)cached("c" + t.name(), () -> cycleMs(t));
       return c > 0L ? 3600000.0 / c : Double.NaN;
    }
 
@@ -346,6 +381,10 @@ public final class Odds {
 
    /** Bester RNG-Meter: Mehrwert pro Stunde gegenüber ohne Meter, absteigend. Nur Drops mit bekanntem Preis und Ziel. */
    public static List<MeterPick> meterPicks(SlayerType t) {
+      return cachedObj("m" + t.name(), () -> meterPicks0(t));
+   }
+
+   static List<MeterPick> meterPicks0(SlayerType t) {
       List<MeterPick> out = new ArrayList<>();
       int tier = tier(t);
       double xp = xpPerKill(t, tier);
@@ -383,6 +422,10 @@ public final class Odds {
 
    /** Slayer-Vergleich aus eigenen Daten: Profit pro Boss (Einnahmen − Kosten, gesamt) × Bosse pro Stunde. */
    public static List<Compare> compare() {
+      return cachedObj("cmp", Odds::compare0);
+   }
+
+   static List<Compare> compare0() {
       List<Compare> out = new ArrayList<>();
       for (SlayerType t : SlayerType.values()) {
          int kills = Slayer.kills(t);

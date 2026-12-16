@@ -62,6 +62,10 @@ public final class SessionCard {
          a[2] = (Integer)a[2] + Math.max(1, d.count);
          a[3] = (Double)a[3] + Math.max(0.0, v);
       }
+      int items = 0;
+      for (Object[] a : agg.values()) {
+         items += (Integer)a[2];
+      }
       List<Object[]> list = new ArrayList<>(agg.values());
       list.sort((a, b) -> {
          int r = (Integer)b[1] - (Integer)a[1];
@@ -73,7 +77,7 @@ public final class SessionCard {
       String[][] stats = {
          {"ACTIVE TIME", act >= 60 ? act / 60 + "h " + act % 60 + "m" : act + "m"},
          {"KILLS", String.valueOf(Session.kills())},
-         {"DROPS", String.valueOf(drops.size())},
+         {"DROPS", String.valueOf(items)},
          {"DROP VALUE", Slayer.fmt(value)},
          {"PROFIT", (pr < 0 ? "-" : "") + Slayer.fmt(Math.abs(pr))},
          {"COINS / H", Double.isNaN(ph) ? "–" : Slayer.fmt(ph)}

@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.157
+- Analysis: odds are now calibrated on your rare drops only, so the forecast for RNGesus and golden drops is more accurate
+- Drops SkyNet does not list yet still count in the bad-luck meter (rarity estimated from their chance)
+- Analysis tab and session card calculate faster
+- Session card: the drops tile counts every item
+
 ## 5.0.156
 - Session card: one click in the slayer "Session" tab renders a shareable image of your session (drops with icons and values, profit, coins/h, bosses since last drop with bad-luck bars). It is saved to your screenshots folder and copied to the clipboard on Windows, ready to paste into Discord
 - New slayer tab "Analysis":

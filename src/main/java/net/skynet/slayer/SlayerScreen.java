@@ -1411,8 +1411,7 @@ public class SlayerScreen extends Screen {
       rows.sort((a, b) -> Double.compare(Odds.chance(t, a.name()), Odds.chance(t, b.name())));
       for (Odds.Base b : rows) {
          double p = Odds.chance(t, b.name());
-         SlayerType.DropInfo di = SlayerType.info(b.name());
-         int rank = di != null ? di.rank() : 1;
+         int rank = Math.max(1, Odds.rank(t, b.name()));
          int rc = SkyItems.rankColor(rank);
          Theme.round(g, cx0, y, iw, 18, Theme.alpha(rc, 18));
          g.fill(cx0, y + 1, cx0 + 2, y + 17, rc);
@@ -1437,8 +1436,7 @@ public class SlayerScreen extends Screen {
             break;
          }
          shown++;
-         SlayerType.DropInfo di = SlayerType.info(mp.base().name());
-         int rc = SkyItems.rankColor(di != null ? di.rank() : 3);
+         int rc = SkyItems.rankColor(Math.max(1, Odds.rank(t, mp.base().name())));
          boolean best = shown == 1 && !Double.isNaN(mp.gainPerHour());
          Theme.round(g, cx0, y, iw, 18, Theme.alpha(best ? -10390 : rc, best ? 40 : 18));
          g.fill(cx0, y + 1, cx0 + 2, y + 17, best ? -10390 : rc);
