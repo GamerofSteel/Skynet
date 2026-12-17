@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.167
+- Slayer: chained cocoons (a cocooned boss cocooning again) are all counted, each one saves a quest
+
 ## 5.0.166
 - Slayer: bosses cocooned by The Primordial belt are now tracked; each cocoon saves the cost of a new quest, shown in chat, as a Cocoon tile in the slayer menu (session) and in Stats (total saved)
 

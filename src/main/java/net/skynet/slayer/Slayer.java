@@ -500,10 +500,10 @@ public final class Slayer {
       return out;
    }
 
-   /** Boss gecocoont: Der Re-Kill braucht keine neue Quest → deren Kosten gelten als gespart (höchstens einmal je 30 s, die Meldung kann mehrfach kommen). */
+   /** Boss gecocoont: Der Re-Kill braucht keine neue Quest → deren Kosten gelten als gespart (Ketten zählen einzeln: Ein Re-Kill dauert länger als 5 s, nur doppelte Meldungen desselben Cocoons fallen weg). */
    private static void countCocoon(String line) {
       long now = System.currentTimeMillis();
-      if (now - cocoonCountedAt < 30000L) {
+      if (now - cocoonCountedAt < 5000L) {
          return;
       }
 
@@ -538,7 +538,7 @@ public final class Slayer {
             if (lo.contains("boss") && !lo.contains("mini")) {
                cocoonAt = System.currentTimeMillis();
             }
-            if (!lo.contains("mini") && (lo.contains("boss") || bossSpawnAt > 0L)) {
+            if (!lo.contains("mini") && (lo.contains("boss") || bossSpawnAt > 0L || System.currentTimeMillis() - completeAt < 60000L)) {
                countCocoon(l);
             }
          }
