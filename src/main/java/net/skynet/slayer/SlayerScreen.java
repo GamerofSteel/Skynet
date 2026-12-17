@@ -1553,9 +1553,10 @@ public class SlayerScreen extends Screen {
          {"Drops", String.valueOf(drops.size())},
          {Theme.tr("Drop-Wert", "Drop value"), Slayer.fmt(value)},
          {"Profit", (pr < 0 ? "-" : "") + Slayer.fmt(Math.abs(pr))},
-         {"Coins/h", Double.isNaN(ph) ? "–" : Slayer.fmt(ph)}
+         {"Coins/h", Double.isNaN(ph) ? "–" : Slayer.fmt(ph)},
+         {Theme.tr("Cocoon gespart", "Cocoon saved"), Slayer.sessionCocoons + "× · " + Slayer.fmt(Slayer.sessionSaved)}
       };
-      int tw = (iw - 5 * 6) / 6;
+      int tw = (iw - (tiles.length - 1) * 6) / tiles.length;
       for (int i = 0; i < tiles.length; i++) {
          int tx = cx0 + i * (tw + 6);
          int col = i == 4 ? (pr < 0 ? -303249 : -13315175) : (i == 3 ? -10390 : -5796870);

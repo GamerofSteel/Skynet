@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.166
+- Slayer: bosses cocooned by The Primordial belt are now tracked; each cocoon saves the cost of a new quest, shown in chat, as a Cocoon tile in the slayer menu (session) and in Stats (total saved)
+
 ## 5.0.165
 - Slayer HUD and boss bar draw far fewer shapes per frame (merged pixel decorations, lighter profit chart) for better FPS
 - Finer performance log for the slayer HUD (config/skynet/perf.txt)

@@ -183,6 +183,8 @@ public class SlayerClient implements ClientModInitializer {
                               })))
                            .then(ClientCommands.literal("reset").executes(c -> {
                               Slayer.sessionKills = 0;
+                              Slayer.sessionCocoons = 0;
+                              Slayer.sessionSaved = 0L;
                               Slayer.lastKillMs = 0L;
                               msg(Theme.tr("§7Sitzungs-Zähler zurückgesetzt.", "§7Session counter reset."));
                               return 1;

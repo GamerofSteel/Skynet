@@ -108,6 +108,14 @@ public final class Config {
          D.failedCost = new HashMap<>();
       }
 
+      if (D.cocoonCount == null) {
+         D.cocoonCount = new HashMap<>();
+      }
+
+      if (D.cocoonSaved == null) {
+         D.cocoonSaved = new HashMap<>();
+      }
+
       if (D.minRankBy == null) {
          D.minRankBy = new HashMap<>();
       }
@@ -232,6 +240,9 @@ public final class Config {
       public Map<String, Map<String, Long>> common = new HashMap<>();
       /** Kosten fehlgeschlagener Quests je Slayer. */
       public Map<String, Long> failedCost = new HashMap<>();
+      /** Cocoon (The Primordial): Anzahl gecocooner Bosse und dadurch gesparte Quest-Kosten je Slayer. */
+      public Map<String, Integer> cocoonCount = new HashMap<>();
+      public Map<String, Long> cocoonSaved = new HashMap<>();
       /** Ausgaben je Slayer als laufende Summe (ab 5.0.58). */
       public Map<String, Long> spentTotal = new HashMap<>();
       /** Gelernter Rabatt auf Quest-Kosten je Slayer (erkannt / Listenpreis), z. B. 0.912 oder 0.5 bei Aatrox. */

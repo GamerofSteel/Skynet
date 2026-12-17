@@ -38,6 +38,10 @@ public final class Slayer {
    public static volatile String slayerLevel = "";
    public static volatile String debug = "";
    public static volatile int sessionKills = 0;
+   /** Cocoon (The Primordial): Bosse und dadurch gesparte Quest-Kosten in dieser Sitzung. */
+   public static volatile int sessionCocoons = 0;
+   public static volatile long sessionSaved = 0L;
+   private static long cocoonCountedAt = 0L;
    public static final long sessionStart = System.currentTimeMillis();
    public static volatile long lastKillMs = 0L;
    public static volatile double combatA = -1.0;
@@ -496,6 +500,29 @@ public final class Slayer {
       return out;
    }
 
+   /** Boss gecocoont: Der Re-Kill braucht keine neue Quest → deren Kosten gelten als gespart (höchstens einmal je 30 s, die Meldung kann mehrfach kommen). */
+   private static void countCocoon(String line) {
+      long now = System.currentTimeMillis();
+      if (now - cocoonCountedAt < 30000L) {
+         return;
+      }
+
+      SlayerType t = type != null ? type : lastType;
+      if (t == null) {
+         return;
+      }
+
+      cocoonCountedAt = now;
+      long saved = questCost > 0L ? questCost : fallbackCost(t, tier > 0 ? tier : 4);
+      Config.D.cocoonCount.merge(t.name(), 1, Integer::sum);
+      Config.D.cocoonSaved.merge(t.name(), saved, Long::sum);
+      sessionCocoons++;
+      sessionSaved += saved;
+      debug = "Cocoon: " + line;
+      Config.save();
+      SlayerClient.msg("§aCocoon! §7Quest gespart: §6" + fmt(saved) + " §7(gesamt " + Config.D.cocoonCount.values().stream().mapToInt(Integer::intValue).sum() + "× · §6" + fmt(Config.D.cocoonSaved.values().stream().mapToLong(Long::longValue).sum()) + "§7)");
+   }
+
    public static void onChat(String raw) {
       for (String line : Theme.strip(raw).split("\n")) {
          String l = line.trim();
@@ -510,6 +537,9 @@ public final class Slayer {
             questCocoon = true;
             if (lo.contains("boss") && !lo.contains("mini")) {
                cocoonAt = System.currentTimeMillis();
+            }
+            if (!lo.contains("mini") && (lo.contains("boss") || bossSpawnAt > 0L)) {
+               countCocoon(l);
             }
          }
 

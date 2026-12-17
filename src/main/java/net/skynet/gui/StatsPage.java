@@ -592,6 +592,21 @@ public class StatsPage extends Page {
       rows.add(money(Fmt.tr("Einnahmen", "Earned"), earned));
       rows.add(new Row(Fmt.tr("Ausgaben", "Spent"), Fmt.coins(spent), spent > 0 ? RED : TEXT));
       rows.add(money("Profit", earned - spent));
+      long cc = 0L, cs = 0L;
+      if (d.cocoonCount != null) {
+         for (int v : d.cocoonCount.values()) {
+            cc += v;
+         }
+      }
+      if (d.cocoonSaved != null) {
+         for (long v : d.cocoonSaved.values()) {
+            cs += v;
+         }
+      }
+      if (cc > 0L) {
+         rows.add(row(Fmt.tr("Cocoon-Bosse", "Cocooned bosses"), Fmt.num(cc)));
+         rows.add(money(Fmt.tr("Durch Cocoon gespart", "Saved by cocoon"), cs));
+      }
       rows.addAll(per);
    }
 
