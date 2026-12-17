@@ -524,15 +524,11 @@ public final class Slayer {
    }
 
    /**
-    * Cocoon eines Slayer-BOSSES? Minibosse (Zeile nennt „mini“, oder sie fallen mitten in der Quest) zählen nicht:
-    * Ein Boss-Cocoon kommt, wenn der Boss lebt oder direkt nach „SLAYER QUEST COMPLETE“ (auch bei Ketten, 8 s).
+    * Cocoon eines Slayer-BOSSES? Nur die Chat-Zeile „YOU COCOONED YOUR SLAYER BOSS“ zählt, Minibosse nicht.
     */
    private static boolean bossCocoon(String lo) {
-      if (lo.contains("mini")) {
-         return false;
-      }
-
-      return lo.contains("boss") || bossSpawnAt > 0L || System.currentTimeMillis() - completeAt < 8000L;
+      // Hypixel: „YOU COCOONED YOUR SLAYER BOSS“ (Miniboss: „… SLAYER MINIBOSS“ → enthält „slayer boss“ nicht).
+      return lo.contains("cocooned your slayer boss");
    }
 
    public static void onChat(String raw) {

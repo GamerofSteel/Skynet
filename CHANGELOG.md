@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.169
+- Slayer: cocoons are now detected only by the chat line YOU COCOONED YOUR SLAYER BOSS (minibosses never count)
+
 ## 5.0.168
 - Slayer: minibosses no longer count as cocoons (and no longer make the next boss kill free); new Stats section Cocoon savings (total, avg, rate, per slayer)
 
