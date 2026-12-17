@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.168
+- Slayer: minibosses no longer count as cocoons (and no longer make the next boss kill free); new Stats section Cocoon savings (total, avg, rate, per slayer)
+
 ## 5.0.167
 - Slayer: chained cocoons (a cocooned boss cocooning again) are all counted, each one saves a quest
 

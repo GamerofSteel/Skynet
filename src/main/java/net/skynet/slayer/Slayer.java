@@ -523,6 +523,18 @@ public final class Slayer {
       SlayerClient.msg("§aCocoon! §7Quest gespart: §6" + fmt(saved) + " §7(gesamt " + Config.D.cocoonCount.values().stream().mapToInt(Integer::intValue).sum() + "× · §6" + fmt(Config.D.cocoonSaved.values().stream().mapToLong(Long::longValue).sum()) + "§7)");
    }
 
+   /**
+    * Cocoon eines Slayer-BOSSES? Minibosse (Zeile nennt „mini“, oder sie fallen mitten in der Quest) zählen nicht:
+    * Ein Boss-Cocoon kommt, wenn der Boss lebt oder direkt nach „SLAYER QUEST COMPLETE“ (auch bei Ketten, 8 s).
+    */
+   private static boolean bossCocoon(String lo) {
+      if (lo.contains("mini")) {
+         return false;
+      }
+
+      return lo.contains("boss") || bossSpawnAt > 0L || System.currentTimeMillis() - completeAt < 8000L;
+   }
+
    public static void onChat(String raw) {
       for (String line : Theme.strip(raw).split("\n")) {
          String l = line.trim();
@@ -533,14 +545,12 @@ public final class Slayer {
             || l.startsWith("From ")
             || l.startsWith("To ")
             || l.matches("^[A-Za-z0-9_]{1,16}: .*");
-         if (!playerChat && lo.contains("cocoon")) {
+         if (!playerChat && lo.contains("cocoon") && bossCocoon(lo)) {
             questCocoon = true;
-            if (lo.contains("boss") && !lo.contains("mini")) {
+            if (lo.contains("boss")) {
                cocoonAt = System.currentTimeMillis();
             }
-            if (!lo.contains("mini") && (lo.contains("boss") || bossSpawnAt > 0L || System.currentTimeMillis() - completeAt < 60000L)) {
-               countCocoon(l);
-            }
+            countCocoon(l);
          }
 
          if (l.startsWith("SLAYER QUEST STARTED")) {

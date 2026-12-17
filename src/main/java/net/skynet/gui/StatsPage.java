@@ -141,6 +141,7 @@ public class StatsPage extends Page {
          psec(out, "slayer", "X", -1750963, Fmt.tr("Slayer-Level", "Slayer levels"), r -> slayerLv(r, p, ps));
       }
       sec(out, "slayer", "S", -42920, Fmt.tr("Slayer-Tracker", "Slayer tracker"), StatsPage::slayer);
+      psec(out, "slayer", "P", -10390, Fmt.tr("Cocoon-Ersparnis", "Cocoon savings"), StatsPage::cocoon);
       sec(out, "slayer", "Z", -6595329, Fmt.tr("Zealot-Tracker", "Zealot tracker"), StatsPage::zealots);
       // Dungeons
       if (ps != null) {
@@ -592,20 +593,33 @@ public class StatsPage extends Page {
       rows.add(money(Fmt.tr("Einnahmen", "Earned"), earned));
       rows.add(new Row(Fmt.tr("Ausgaben", "Spent"), Fmt.coins(spent), spent > 0 ? RED : TEXT));
       rows.add(money("Profit", earned - spent));
-      long cc = 0L, cs = 0L;
-      if (d.cocoonCount != null) {
-         for (int v : d.cocoonCount.values()) {
-            cc += v;
+      rows.addAll(per);
+   }
+
+   /** Zusammenfassung: wie viele Bosse gecocoont wurden und wie viel das an Quest-Kosten gespart hat (gesamt und je Slayer). */
+   private static void cocoon(List<Row> rows) {
+      net.skynet.slayer.Config.Data d = net.skynet.slayer.Config.D;
+      long cc = 0L, cs = 0L, bosses = 0L;
+      List<Row> per = new ArrayList<>();
+      for (net.skynet.slayer.SlayerType t : net.skynet.slayer.SlayerType.values()) {
+         int c = d.cocoonCount == null ? 0 : d.cocoonCount.getOrDefault(t.name(), 0);
+         long sv = d.cocoonSaved == null ? 0L : d.cocoonSaved.getOrDefault(t.name(), 0L);
+         bosses += d.killCount == null ? 0 : d.killCount.getOrDefault(t.name(), 0);
+         if (c <= 0) {
+            continue;
          }
+         cc += c;
+         cs += sv;
+         per.add(new Row("  " + t.display.split(" ")[0] + " · " + Fmt.num(c) + "×", Fmt.coins(sv), GREEN));
       }
-      if (d.cocoonSaved != null) {
-         for (long v : d.cocoonSaved.values()) {
-            cs += v;
-         }
+      if (cc <= 0L) {
+         return;
       }
-      if (cc > 0L) {
-         rows.add(row(Fmt.tr("Cocoon-Bosse", "Cocooned bosses"), Fmt.num(cc)));
-         rows.add(money(Fmt.tr("Durch Cocoon gespart", "Saved by cocoon"), cs));
+      rows.add(row(Fmt.tr("Gecocoonte Bosse", "Cocooned bosses"), Fmt.num(cc)));
+      rows.add(money(Fmt.tr("Dadurch gespart", "Saved"), cs));
+      rows.add(row(Fmt.tr("Ø je Cocoon", "Avg per cocoon"), Fmt.coins(cs / cc)));
+      if (bosses > 0L) {
+         rows.add(row(Fmt.tr("Cocoon-Quote", "Cocoon rate"), String.format(java.util.Locale.ROOT, "%.1f %%", 100.0 * cc / bosses)));
       }
       rows.addAll(per);
    }
