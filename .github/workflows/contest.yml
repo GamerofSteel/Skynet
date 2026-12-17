@@ -24,8 +24,8 @@ jobs:
       - name: Speichern (ein einzelner Commit, Branch waechst nicht)
         run: |
           cd data
-          git config user.name "SkyNet Contest"
-          git config user.email "contest@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -q --orphan snap
           git add -A
           git commit -q -m "contest update"
