@@ -10,10 +10,12 @@ import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.net.http.HttpClient.Redirect;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.zip.GZIPInputStream;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -38,12 +40,13 @@ public final class Http {
       HttpRequest req = HttpRequest.newBuilder(URI.create(url))
          .header("User-Agent", "SkyNet-Mod/2.0")
          .header("Accept", "application/json")
+         .header("Accept-Encoding", "gzip")
          .timeout(Duration.ofSeconds(60L))
          .GET()
          .build();
       return CLIENT.sendAsync(req, BodyHandlers.ofInputStream()).thenApplyAsync(res -> {
          try (
-            InputStream in = res.body();
+            InputStream in = unzip(res);
             JsonReader r = new JsonReader(new InputStreamReader(in, StandardCharsets.UTF_8));
          ) {
             if (res.statusCode() != 200) {
@@ -55,6 +58,12 @@ public final class Http {
             throw new UncheckedIOException(e);
          }
       }, POOL);
+   }
+
+   private static InputStream unzip(HttpResponse<InputStream> res) throws IOException {
+      // Fehlerantworten nicht entpacken, sonst verdeckt ein leerer Body den HTTP-Status
+      boolean gz = res.statusCode() == 200 && "gzip".equalsIgnoreCase(res.headers().firstValue("Content-Encoding").orElse(""));
+      return gz ? new GZIPInputStream(res.body()) : res.body();
    }
 
    @FunctionalInterface

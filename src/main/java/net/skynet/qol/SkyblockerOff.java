@@ -57,6 +57,9 @@ public final class SkyblockerOff {
       // 139: Compactor/Deletor- und Storage-Vorschau kommen von SkyNet
       {"uiAndVisuals.compactorDeletorPreview", "false"},
       {"uiAndVisuals.backpackPreviewWithoutShift", "false"},
+      // SkyNet Bazaar (eigene Markierungen)
+      {"helpers.bazaar.enableBazaarHelper", "false"},
+      {"helpers.bazaar.enableOrderTracker", "false"},
       // SkyNet Experiments / Slayer / Farming (eigene Solver, sonst doppelt)
       {"helpers.experiments.enableChronomatronSolver", "false"},
       {"helpers.experiments.enableSuperpairsSolver", "false"},

@@ -23,6 +23,7 @@ public final class Modules {
       {"farming", "SkyNet Farming", "Crops/h, Coins/h, Pest-Strahlen", "Crops/h, coins/h, pest beams", "/skynetfa"},
       {"fishing", "SkyNet Fishing", "Sea Creatures, Since-Zähler, Slot-Animation", "Sea creatures, catches since, slot animation", "/skynetfi"},
       {"experiments", "SkyNet Experiments", "Solver: Chronomatron, Ultrasequencer, Superpairs", "Solvers: Chronomatron, Ultrasequencer, Superpairs", "/skynetex"},
+      {"bazaar", "SkyNet Bazaar", "Eigene Orders, Unterbieten-Alarm, Top-Flips", "Your orders, undercut alert, top flips", "/skynetbz"},
       {"music", "SkyNet Music", "Spotify & SoundCloud im Spiel", "Spotify & SoundCloud in game", "/skynetm · U"}
    };
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

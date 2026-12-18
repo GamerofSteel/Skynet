@@ -47,6 +47,7 @@ public class SkyNetSettings extends Screen {
       new Cat("experiments", "Experiments", "net.skynet.experiments.ExpConfig", "experiments"),
       new Cat("diana", "Diana", "net.skynet.diana.Config", "diana"),
       new Cat("money", "Money", "net.skynet.money.MoneyConfig", "money"),
+      new Cat("bazaar", "Bazaar", "net.skynet.bazaar.BzConfig", "bazaar"),
       new Cat("music", "Music", "net.skynet.music.Config", "music"),
       new Cat("inventory", "Inventory & QoL", "net.skynet.qol.QolConfig", null)
    );
@@ -93,6 +94,8 @@ public class SkyNetSettings extends Screen {
       RANGE.put("topItems", new int[]{0, 10, 1});
       RANGE.put("topCreatures", new int[]{0, 10, 1});
       RANGE.put("maxBeams", new int[]{1, 3, 1});
+      RANGE.put("maxOrders", new int[]{1, 14, 1});
+      RANGE.put("flipBudget", new int[]{5, 1000, 5});
       NAMES.put("MinRarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"});
    }
 
@@ -609,6 +612,7 @@ public class SkyNetSettings extends Screen {
          case "diana" -> net.skynet.diana.DianaClient::open;
          case "music" -> net.skynet.music.MusicClient::open;
          case "money" -> net.skynet.money.MoneyClient::open;
+         case "bazaar" -> net.skynet.bazaar.BazaarClient::open;
          default -> null;
       };
    }

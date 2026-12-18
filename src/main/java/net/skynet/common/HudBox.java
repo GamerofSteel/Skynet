@@ -34,6 +34,9 @@ public final class HudBox {
    final float defY;
    private List<String> cache;
    private long cacheAt = 0L;
+   private int[] lastRect;
+   private List<String> lastLines = List.of();
+   private long drawnAt = 0L;
 
    private HudBox(String id, String title, int accent, float defX, float defY, Supplier<Pos> pos, Runnable save, BooleanSupplier visible,
       Function<Boolean, List<String>> lines) {
@@ -109,6 +112,11 @@ public final class HudBox {
          h += s.isEmpty() ? 4 : 10;
       }
       int[] r = this.rect(sw, sh, w, h);
+      if (!preview) {
+         this.lastRect = r;
+         this.lastLines = l;
+         this.drawnAt = System.currentTimeMillis();
+      }
       float sc = this.p().scale;
       g.pose().pushMatrix();
       g.pose().translate(r[0], r[1]);
@@ -127,6 +135,39 @@ public final class HudBox {
       }
       g.pose().popMatrix();
       return r;
+   }
+
+   /** Index der Zeile unter der Maus (zuletzt gezeichneter Stand), -1 = keine. */
+   public int lineAt(double mx, double my) {
+      int[] r = this.lineRect(-1);
+      if (r == null || mx < r[0] || mx >= r[0] + r[2] || my < r[1] || my >= r[1] + r[3]) {
+         return -1;
+      }
+      for (int i = 0; i < this.lastLines.size(); i++) {
+         int[] l = this.lineRect(i);
+         if (my >= l[1] && my < l[1] + l[3]) {
+            return i;
+         }
+      }
+      return -1;
+   }
+
+   /** Lage einer Zeile auf dem Schirm {x, y, w, h}, i = -1 = ganzes Fenster, null = gerade nicht sichtbar. */
+   public int[] lineRect(int i) {
+      if (this.lastRect == null || System.currentTimeMillis() - this.drawnAt > 500L || i >= this.lastLines.size()) {
+         return null;
+      }
+      if (i < 0) {
+         return this.lastRect;
+      }
+      float sc = this.p().scale;
+      int y = 3;
+      for (int k = 0; k < i; k++) {
+         y += this.lastLines.get(k).isEmpty() ? 4 : 10;
+      }
+      int h = this.lastLines.get(i).isEmpty() ? 4 : 10;
+      int top = this.lastRect[1] + Math.round(y * sc);
+      return new int[]{this.lastRect[0], top, this.lastRect[2], this.lastRect[1] + Math.round((y + h) * sc) - top};
    }
 
    int[] rect(int sw, int sh, int w, int h) {

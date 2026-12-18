@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.172
+- New module: SkyNet Bazaar (`/skynetbz`, new tab next to Money)
+- Overlay in the top corner with your open orders: how far each one is filled, whether your price is still the best, and the top 3 flips right now. Can be moved, shrunk to one line per order or turned off
+- Undercut alert: message, title and sound when someone undercuts your sell offer or outbids your buy order, with their price and how many items are ahead of you
+- Open the chat and click an order in the overlay to go to your orders, the one you clicked is marked. Click a flip to open that item in the Bazaar
+- Bazaar menu with all your orders, a flip ranking for your budget (after your own Bazaar tax) and all switches
+- In the Bazaar, your orders get a colored frame: green = best price, yellow = matched, red = beaten, gold = filled
+
 ## 5.0.171
 - SkyNet Window: fullscreen in the browser (YouTube fullscreen button, F or F11) now fills only your frame with the video instead of covering the whole game
 - In fullscreen the frame can be smaller than the browser normally allows

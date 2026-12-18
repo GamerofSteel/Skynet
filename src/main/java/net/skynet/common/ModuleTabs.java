@@ -20,6 +20,7 @@ public final class ModuleTabs {
       {"farming", "Farming", "-11141291"},
       {"fishing", "Fishing", "-16733526"},
       {"money", "Money", "-18905"},
+      {"bazaar", "Bazaar", "-24765"},
       {"experiments", "Experiments", "-3703297"},
       {"music", "Music", "-14829228"},
       {"stats", "Stats", "-11930"}
@@ -46,10 +47,10 @@ public final class ModuleTabs {
          String t = m[0];
          int mc = Integer.parseInt(m[2]);
          boolean sel = t.equals(id);
-         int tw = font.width(m[1]) + 14;
+         int tw = font.width(m[1]) + 12;
          boolean hov = mx >= tx && mx < tx + tw && my >= y && my < y + 16;
          net.skynet.gui.Theme.box(g, tx, y, tw, 16, sel ? net.skynet.gui.Theme.alpha(mc, 210) : (hov ? net.skynet.gui.Theme.alpha(mc, 70) : -15393746), sel || hov ? mc : -13945515);
-         g.text(font, m[1], tx + 7, y + 4, sel ? -16316145 : (hov ? -1446409 : net.skynet.gui.Theme.mix(mc, -7892824, 0.5F)), false);
+         g.text(font, m[1], tx + 6, y + 4, sel ? -16316145 : (hov ? -1446409 : net.skynet.gui.Theme.mix(mc, -7892824, 0.5F)), false);
          if (!sel) {
             hits.add(tx, y, tw, 16, () -> go(t));
          }
@@ -68,6 +69,7 @@ public final class ModuleTabs {
          case "hollows" -> new net.skynet.hollows.HollowsScreen();
          case "diana" -> new net.skynet.diana.DianaScreen();
          case "money" -> new net.skynet.money.MoneyScreen();
+         case "bazaar" -> new net.skynet.bazaar.BazaarScreen();
          case "experiments" -> new net.skynet.experiments.ExperimentsScreen();
          case "music" -> new net.skynet.music.MusicScreen();
          case "stats" -> new StatsScreen();
@@ -93,6 +95,8 @@ public final class ModuleTabs {
          return "money";
       } else if (n.equals("net.skynet.music.MusicScreen")) {
          return "music";
+      } else if (n.equals("net.skynet.bazaar.BazaarScreen")) {
+         return "bazaar";
       } else if (n.equals("net.skynet.experiments.ExperimentsScreen")) {
          return "experiments";
       } else if (n.equals("net.skynet.common.StatsScreen")) {

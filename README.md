@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.171-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.172-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fishing and more in one jar.
 
@@ -95,6 +95,17 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 </details>
 
 <details>
+<summary><b>Bazaar</b></summary>
+
+- Overlay with your open orders, how full they are and the top 3 flips
+- Alert when someone undercuts or outbids you
+- With the chat open, click an order to go to it
+- Flip ranking for your budget, after tax
+- Open Manage Orders in the Bazaar once so SkyNet knows your orders
+
+</details>
+
+<details>
 <summary><b>Experiments</b></summary>
 
 - Chronomatron, Ultrasequencer, Superpairs (never clicks for you)
@@ -142,6 +153,7 @@ Changes: [CHANGELOG.md](CHANGELOG.md)
 | `L` (on a slot) | Lock / unlock the slot |
 | `Ctrl+F` (in a menu) | Search items |
 | `M`, `/mm` | Money methods |
+| `/skynetbz` | Bazaar orders and flips |
 | `/skynetmi`, `/skynetfa`, `/skynetfi`, `/skynetex` | Mining, Farming, Fishing, Experiments |
 | `/skynetfi slot <mob>` | Test a fishing drop animation |
 | `/skynet window` | Dock a real browser window (YouTube etc.) over Minecraft, Windows only |

@@ -335,6 +335,9 @@ public class SettingsPage extends Page {
          case "music":
             MusicClient.open();
             break;
+         case "bazaar":
+            net.skynet.bazaar.BazaarClient.open();
+            break;
          case "money":
             net.skynet.money.MoneyClient.open();
             break;
