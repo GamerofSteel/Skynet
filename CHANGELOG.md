@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.170
+- New: SkyNet Window (`/skynet window`, Windows only). Draw a frame on the screen (it keeps clear of the crosshair), press F11 and drag your browser into it (or click an open window in the list). It stays on top of Minecraft, also after going back to fullscreen
+- It is your real browser window: same login, sound and controls. Open the chat or any menu to free the mouse and click in it
+- Drag the window out of Minecraft or press Release to get it back to normal; no pause menu while you use it
+
 ## 5.0.169
 - Slayer: cocoons are now detected only by the chat line YOU COCOONED YOUR SLAYER BOSS (minibosses never count)
 

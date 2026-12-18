@@ -15,7 +15,9 @@
     "ActionBarMixin",
     "HudBarsMixin",
     "WindowTitleMixin",
-    "RecipeBookOverlayMixin"
+    "RecipeBookOverlayMixin",
+    "PauseInactiveMixin",
+    "SoftScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 0
