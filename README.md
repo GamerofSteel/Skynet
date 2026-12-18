@@ -15,6 +15,9 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 
 </div>
 
+> [!WARNING]
+> **Beware of lookalikes.** The only official download is the [Releases page](https://github.com/GamerofSteel/Skynet/releases/latest) of this repository. SkyNet is always a single `SkyNet-<version>.jar`, never a `.zip`, `.exe` or script. It is not affiliated with "SkyNet-Vantage" or other projects with a similar name.
+
 ## Features
 
 <details>
