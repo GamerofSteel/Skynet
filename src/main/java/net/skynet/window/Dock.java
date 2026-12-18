@@ -48,6 +48,10 @@ public final class Dock {
    private static boolean borderless;
    private static long monitor;
    private static boolean closing;
+   /** Hat sonst eine Titelleiste: fehlt sie, zeigt der Browser gerade Vollbild (Video oder F11). */
+   private static boolean framed;
+   /** Minecraft oder das Fenster ist vorne: Rahmen wird gehalten. */
+   private static boolean active;
 
    private Dock() {
    }
@@ -124,6 +128,7 @@ public final class Dock {
          origin = Win.minimized(h) ? null : Win.outer(h);
          wasMax = Win.maximized(h);
          wasTop = Win.topmost(h);
+         framed = !Win.bare(h) || Win.fillsMonitor(h);
       }
       docked = h;
       dockedTitle = Win.title(h);
@@ -139,10 +144,14 @@ public final class Dock {
       if (h == null || !Win.exists(h)) {
          return;
       }
+      boolean video = framed && Win.bare(h);
+      if (video && restore && origin != null) {
+         Win.force(h, origin);
+      }
       if (!wasTop) {
          Win.lower(h, null);
       }
-      if (restore && !Win.minimized(h)) {
+      if (restore && !video && !Win.minimized(h)) {
          // Maximieren nimmt den Fokus: im Vollbild nur die alte Fläche setzen
          if (wasMax && (closing || !borderless)) {
             Win.maximize(h);
@@ -156,6 +165,28 @@ public final class Dock {
       release(true);
       armed = false;
       hold = false;
+   }
+
+   private static boolean video() {
+      return framed && Win.bare(docked) && !Win.minimized(docked);
+   }
+
+   /** Jedes Bild: schaltet der Browser auf Vollbild, sofort in den Rahmen holen, damit er Minecraft nicht verdeckt. */
+   public static void frameCheck() {
+      if (docked != null && active && target != null) {
+         Safe.run("window fullscreen", () -> {
+            if (video()) {
+               keepVideo();
+            }
+         });
+      }
+   }
+
+   private static void keepVideo() {
+      int[] f = Win.frame(docked);
+      if (f != null && !Zone.near(f, target)) {
+         Win.force(docked, target);
+      }
    }
 
    private static HWND game(Minecraft mc) {
@@ -183,6 +214,7 @@ public final class Dock {
          docked = null;
          Fx.msg("§d[SkyNet]", Fmt.tr("§7Das Fenster wurde geschlossen.", "§7The window was closed."));
       }
+      active = false;
       fullscreen(mc);
       HWND game = game(mc);
       HWND fg = Win.foreground();
@@ -245,6 +277,17 @@ public final class Dock {
          }
          return;
       }
+      if (video()) {
+         active = true;
+         target = Zone.pixels(zone(), area);
+         lastFrame = null;
+         tries = 0;
+         keepVideo();
+         if (!Win.topmost(docked)) {
+            Win.raise(docked);
+         }
+         return;
+      }
       if (Win.minimized(docked) || Win.maximized(docked)) {
          Win.normal(docked);
          target = null;
@@ -260,6 +303,7 @@ public final class Dock {
          lastFrame = null;
          tries = 0;
       }
+      active = true;
       if (lastFrame == null) {
          // nach den ersten Versuchen die echte (Mindest-)Größe übernehmen
          int[] goal = tries < 3 ? want : Zone.anchor(want, f[2], f[3], area);

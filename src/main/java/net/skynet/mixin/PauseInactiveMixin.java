@@ -17,6 +17,7 @@ public abstract class PauseInactiveMixin {
 
    @Inject(method = "pauseIfInactive", at = @At("HEAD"), cancellable = true)
    private void skynet$window(CallbackInfo ci) {
+      Dock.frameCheck();
       if (Dock.holdPause()) {
          this.lastActiveTime = Util.getMillis();
          ci.cancel();

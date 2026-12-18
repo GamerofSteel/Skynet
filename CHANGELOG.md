@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.171
+- SkyNet Window: fullscreen in the browser (YouTube fullscreen button, F or F11) now fills only your frame with the video instead of covering the whole game
+- In fullscreen the frame can be smaller than the browser normally allows
+- New 16:9 button in `/skynet window` for a video without black bars
+
 ## 5.0.170
 - New: SkyNet Window (`/skynet window`, Windows only). Draw a frame on the screen (it keeps clear of the crosshair), press F11 and drag your browser into it (or click an open window in the list). It stays on top of Minecraft, also after going back to fullscreen
 - It is your real browser window: same login, sound and controls. Open the chat or any menu to free the mouse and click in it

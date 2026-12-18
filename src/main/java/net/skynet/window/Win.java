@@ -23,10 +23,12 @@ final class Win {
    private static final int NOMOVE = 0x2;
    private static final int NOZORDER = 0x4;
    private static final int NOACTIVATE = 0x10;
+   private static final int NOSENDCHANGING = 0x400;
    /** Nicht auf das fremde Programm warten: ein hängender Browser darf das Spiel nicht einfrieren. */
    private static final int ASYNC = 0x4000;
    private static final int GWL_STYLE = -16;
    private static final int GWL_EXSTYLE = -20;
+   private static final int WS_CAPTION = 0x00C00000;
    private static final int WS_MINIMIZE = 0x20000000;
    private static final int WS_MAXIMIZE = 0x01000000;
    private static final int EX_TOPMOST = 0x8;
@@ -117,6 +119,22 @@ final class Win {
       if (o != null && f != null) {
          U.SetWindowPos(h, TOPMOST, want[0] - (f[0] - o[0]), want[1] - (f[1] - o[1]), want[2] + o[2] - f[2], want[3] + o[3] - f[3], NOACTIVATE | ASYNC);
       }
+   }
+
+   /** Ohne Titelleiste: so sieht ein Browser aus, der auf Vollbild geschaltet hat. */
+   static boolean bare(HWND h) {
+      return (U.GetWindowLong(h, GWL_STYLE) & WS_CAPTION) != WS_CAPTION;
+   }
+
+   static boolean fillsMonitor(HWND h) {
+      WinUser.MONITORINFO i = new WinUser.MONITORINFO();
+      int[] f = outer(h);
+      return f != null && U.GetMonitorInfo(U.MonitorFromWindow(h, 2), i).booleanValue() && Zone.near(f, rect(i.rcMonitor));
+   }
+
+   /** Wie place, aber ohne das Programm zu fragen: im Vollbild lehnen Browser sonst jede andere Größe ab. */
+   static void force(HWND h, int[] r) {
+      U.SetWindowPos(h, TOPMOST, r[0], r[1], r[2], r[3], NOACTIVATE | ASYNC | NOSENDCHANGING);
    }
 
    static void setOuter(HWND h, int[] r) {

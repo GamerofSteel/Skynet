@@ -73,6 +73,16 @@ public class WindowScreen extends Screen {
       Dock.save();
    }
 
+   /** Rahmen auf Video-Format bringen, sonst zeigt YouTube schwarze Balken. Die nächste Ecke bleibt stehen. */
+   private void wide() {
+      float[] z = Dock.zone();
+      float k = this.width * 9.0F / 16.0F / this.height;
+      float h = Math.min(1.0F, z[2] * k);
+      float w = h / k;
+      Dock.set(Zone.clamp(z[0] + z[2] / 2 > 0.5F ? z[0] + z[2] - w : z[0], z[1] + z[3] / 2 > 0.5F ? z[1] + z[3] - h : z[1], w, h));
+      Dock.save();
+   }
+
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
       this.hits.clear();
       if (Dock.supported() && System.currentTimeMillis() - this.listed > 1000L) {
@@ -108,7 +118,7 @@ public class WindowScreen extends Screen {
          return;
       }
       String[] help = Dock.isDocked()
-         ? new String[]{"§a● §f" + Dock.title(), Fmt.tr("§7An der Titelleiste verschieben oder herausziehen", "§7Drag its title bar to move it or pull it out")}
+         ? new String[]{"§a● §f" + Dock.title(), Fmt.tr("§7Vollbild im Browser = nur das Video im Rahmen", "§7Fullscreen in the browser = only the video here")}
          : new String[]{Fmt.tr("§7F11, dann den Browser in den Rahmen ziehen,", "§7Press F11 and drag your browser into the frame,"),
             Fmt.tr("§7oder hier ein offenes Fenster anklicken:", "§7or click an open window here:")};
       for (String s : help) {
@@ -137,7 +147,8 @@ public class WindowScreen extends Screen {
          bx += Chrome.pill(g, this.font, bx, cy, arrows[i], false, Dock.AC, mx, my, add, () -> this.corner(right, bottom)) + 4;
       }
       bx += Chrome.pill(g, this.font, bx, cy, "-", false, Dock.AC, mx, my, add, () -> this.size(0.9F)) + 4;
-      Chrome.pill(g, this.font, bx, cy, "+", false, Dock.AC, mx, my, add, () -> this.size(1.1F));
+      bx += Chrome.pill(g, this.font, bx, cy, "+", false, Dock.AC, mx, my, add, () -> this.size(1.1F)) + 4;
+      Chrome.pill(g, this.font, bx, cy, "16:9", false, Dock.AC, mx, my, add, this::wide);
       cy += 22;
       bx = ix;
       if (Dock.isDocked()) {
