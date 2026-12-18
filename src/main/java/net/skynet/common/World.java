@@ -22,6 +22,7 @@ public final class World {
    private static long sideAt = 0L;
    private static long tabAt = 0L;
    private static Field footer;
+   private static Comparator<PlayerInfo> order;
 
    private World() {
    }
@@ -59,6 +60,22 @@ public final class World {
       return out;
    }
 
+   /** Reihenfolge wie auf dem Schirm, damit Zeilen unter ihrer Überschrift stehen. */
+   @SuppressWarnings("unchecked")
+   private static List<PlayerInfo> sorted(java.util.Collection<PlayerInfo> c) {
+      List<PlayerInfo> l = new ArrayList<>(c);
+      try {
+         if (order == null) {
+            Field f = PlayerTabOverlay.class.getDeclaredField("PLAYER_COMPARATOR");
+            f.setAccessible(true);
+            order = (Comparator<PlayerInfo>)f.get(null);
+         }
+         l.sort(order);
+      } catch (Throwable ignored) {
+      }
+      return l;
+   }
+
    /** Tab-Liste (Einträge + Fußzeile) ohne Farbcodes. */
    public static List<String> tab() {
       long now = System.currentTimeMillis();
@@ -70,7 +87,7 @@ public final class World {
       Minecraft mc = Minecraft.getInstance();
       try {
          if (mc.getConnection() != null) {
-            for (PlayerInfo pi : mc.getConnection().getListedOnlinePlayers()) {
+            for (PlayerInfo pi : sorted(mc.getConnection().getListedOnlinePlayers())) {
                if (pi.getTabListDisplayName() != null) {
                   String s = Theme.strip(pi.getTabListDisplayName().getString()).trim();
                   if (!s.isEmpty()) {

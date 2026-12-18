@@ -481,8 +481,8 @@ public class SkyNetSettings extends Screen {
          if (open != null && run) {
             bx += this.button(g, bx, y, "Open " + c.name + " menu", true, open) + 6;
          }
-         if (List.of("mining", "farming", "fishing").contains(c.key) && run) {
-            String id = c.key;
+         if (List.of("mining", "farming", "fishing", "hollows", "bazaar").contains(c.key) && run) {
+            String id = c.key.equals("hollows") ? "commissions" : c.key;
             this.button(g, bx, y, "Move window", false, () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, id)));
          }
          y += 22;

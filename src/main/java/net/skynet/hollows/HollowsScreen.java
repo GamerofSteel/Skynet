@@ -375,6 +375,14 @@ public class HollowsScreen extends Screen {
          Config.D.timer = !Config.D.timer;
          save.run();
       });
+      sy = this.vt(g, sx, sy, sw, "Commissions", Config.D.commissions, mx, my, () -> {
+         Config.D.commissions = !Config.D.commissions;
+         save.run();
+      });
+      sy = this.vt(g, sx, sy, sw, "Commissions in Dwarven Mines", Config.D.commissionsInDwarvenMines, mx, my, () -> {
+         Config.D.commissionsInDwarvenMines = !Config.D.commissionsInDwarvenMines;
+         save.run();
+      });
       sy = this.vt(g, sx, sy, sw, Theme.tr("Wegpunkte immer anzeigen", "Always show waypoints"), Config.D.alwaysWaypoints, mx, my, () -> {
          Config.D.alwaysWaypoints = !Config.D.alwaysWaypoints;
          save.run();

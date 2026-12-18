@@ -30,6 +30,7 @@ public class HollowsClient implements ClientModInitializer {
    private static KeyMapping openKey;
    private static KeyMapping wpKey;
    private static volatile boolean pendingOpen = false;
+   private static volatile boolean pendingMove = false;
    private static int ticks = 0;
 
    public static void open() {
@@ -52,6 +53,7 @@ public class HollowsClient implements ClientModInitializer {
       if (Modules.on("hollows")) {
          Config.load();
          SkyItems.load();
+         CommsHud.register();
          Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_hollows", "main"));
          openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.open", Type.KEYSYM, 75, cat));
          wpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.waypoint", Type.KEYSYM, -1, cat));
@@ -59,6 +61,16 @@ public class HollowsClient implements ClientModInitializer {
             .register(
                (ClientCommandRegistrationCallback)(d, access) -> {
                   for (String root : new String[]{"skynetch", "hollows"}) {
+                     d.register(ClientCommands.literal(root).then(ClientCommands.literal("comms")
+                        .executes(c -> {
+                           pendingMove = true;
+                           return 1;
+                        })
+                        .then(ClientCommands.literal("reset").executes(c -> {
+                           CommsHud.reset();
+                           msg("§7Commission timer reset.");
+                           return 1;
+                        }))));
                      d.register(
                         (LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommands.literal(
                                                 root
@@ -104,6 +116,7 @@ public class HollowsClient implements ClientModInitializer {
          ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
             if (!overlay) {
                Safe.run("hollows chat", () -> Hollows.onChat(message.getString()));
+               Safe.run("hollows commissions chat", () -> CommsHud.onChat(Hollows.clean(message.getString())));
                Safe.run("hollows waypoint chat", () -> SharedWaypoints.onChat(message.getString()));
             }
          });
@@ -114,7 +127,10 @@ public class HollowsClient implements ClientModInitializer {
          Identifier late = Identifier.fromNamespaceAndPath("skynet_hollows", "late");
          ClientTickEvents.END_CLIENT_TICK.addPhaseOrdering(Event.DEFAULT_PHASE, late);
          ClientTickEvents.END_CLIENT_TICK.register(late, (EndTick)mc -> Safe.run("hollows bridge", SkyblockerBridge::tickEnd));
-         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_hollows", "hud"), (g, dt) -> Safe.run("hollows hud", () -> Hud.render(g)));
+         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_hollows", "hud"), (g, dt) -> Safe.run("hollows hud", () -> {
+            Hud.render(g);
+            CommsHud.render(g);
+         }));
          ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> Safe.run("hollows tick", () -> {
             while (openKey.consumeClick()) {
                if (mc.gui.screen() == null) {
@@ -131,8 +147,14 @@ public class HollowsClient implements ClientModInitializer {
                mc.gui.setScreen(new HollowsScreen());
             }
 
+            if (pendingMove) {
+               pendingMove = false;
+               mc.gui.setScreen(new net.skynet.common.HudMoveScreen(null, "commissions"));
+            }
+
             if (++ticks % 10 == 0) {
                Hollows.tick(mc);
+               Safe.run("hollows commissions", () -> CommsHud.tick(mc));
             }
 
             Gamble.tick();

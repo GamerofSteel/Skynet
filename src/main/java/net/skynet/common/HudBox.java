@@ -32,6 +32,8 @@ public final class HudBox {
    final int accent;
    final float defX;
    final float defY;
+   /** belegter Platz am Rand (GUI-Pixel), dem das Fenster auf seiner Standardposition ausweicht; gilt auf der eigenen Seite */
+   public java.util.function.IntSupplier reserve;
    private List<String> cache;
    private long cacheAt = 0L;
    private int[] lastRect;
@@ -177,6 +179,10 @@ public final class HudBox {
       int x = Math.round((p.x < 0.0F ? this.defX : p.x) * sw);
       int y = Math.round((p.y < 0.0F ? this.defY : p.y) * sh);
       x = Math.max(0, Math.min(sw - rw, x));
+      if (p.x < 0.0F && this.reserve != null) {
+         int res = this.reserve.getAsInt();
+         x = Math.max(0, this.defX < 0.5F ? Math.max(x, res) : Math.min(x, sw - rw - res));
+      }
       y = Math.max(0, Math.min(sh - rh, y));
       return new int[]{x, y, rw, rh};
    }

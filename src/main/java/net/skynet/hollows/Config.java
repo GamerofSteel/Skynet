@@ -44,6 +44,10 @@ public final class Config {
             D.sigBg = new HashMap<>();
          }
 
+         if (D.commsPos == null) {
+            D.commsPos = new net.skynet.common.HudBox.Pos();
+         }
+
          if (D.npcSkins == null) {
             D.npcSkins = new HashMap<>();
          }
@@ -120,6 +124,13 @@ public final class Config {
       public boolean divanFocus = true;
       public boolean muteSkyblockerChat = true;
       public boolean structureScan = true;
+      /** Commissions-Fenster in den Hollows */
+      public boolean commissions = true;
+      /** auch in den Dwarven Mines und Glacite Tunnels */
+      public boolean commissionsInDwarvenMines = false;
+      /** HotM-XP pro Commission, aus dem Menü gelernt, 0 = unbekannt */
+      public int commissionHotmXp = 0;
+      public net.skynet.common.HudBox.Pos commsPos = new net.skynet.common.HudBox.Pos();
       public Map<String, Map<String, Integer>> sigIn = new HashMap<>();
       public Map<String, Integer> sigBg = new HashMap<>();
       public Map<String, String> npcSkins = new HashMap<>();

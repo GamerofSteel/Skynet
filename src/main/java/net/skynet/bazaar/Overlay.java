@@ -20,6 +20,7 @@ public final class Overlay {
 
    static void register() {
       box = HudBox.register("bazaar", "Bazaar", BazaarScreen.AC, 1.0F, 0.01F, () -> BzConfig.D.hudPos, BzConfig::save, Overlay::visible, Overlay::lines);
+      box.reserve = () -> net.skynet.Modules.on("hollows") ? net.skynet.hollows.CommsHud.mapSpace(false) : 0;
    }
 
    static boolean visible() {

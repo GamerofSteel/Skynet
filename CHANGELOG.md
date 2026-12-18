@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.173
+- Crystal Hollows: your commissions with their progress are always shown in the top left corner, no need to hold Tab
+- Below them: HotM XP per hour at your current pace and the average time per commission (breaks without progress don't count)
+- Move it with `/skynetch comms`, restart the timer with `/skynetch comms reset`, turn it off in the Crystal Hollows menu. Optional in the Dwarven Mines too
+- The Bazaar overlay no longer covers the Crystal Hollows minimap
+
 ## 5.0.172
 - New module: SkyNet Bazaar (`/skynetbz`, new tab next to Money)
 - Overlay in the top corner with your open orders: how far each one is filled, whether your price is still the best, and the top 3 flips right now. Can be moved, shrunk to one line per order or turned off
