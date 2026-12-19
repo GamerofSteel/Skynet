@@ -143,7 +143,7 @@ public final class Foraging {
    }
 
    static boolean active() {
-      return inForaging() || !SESSION.idle();
+      return ForagingConfig.D.autoHide ? SESSION.recent(45_000L) : inForaging() || !SESSION.idle();
    }
 
    /** Sweep aus Tab-Zeilen, -1 = nicht sichtbar. */
@@ -462,6 +462,9 @@ public final class Foraging {
       if (checkTree != null) {
          if (--checkIn <= 0) {
             int gone = checkTree.n - standing(lv, checkTree);
+            if (gone > 0) {
+               SESSION.touch();
+            }
             if (debug || gone != checkWant) {
                log("hit " + checkTree.kind + " sweep " + fmt(sweep) + " at " + hitBlock.toShortString() + " (" + partAt(checkTree, hitBlock) + "): expected "
                   + checkWant + ", gone " + gone);
@@ -607,6 +610,7 @@ public final class Foraging {
       Matcher m = DETAILS.matcher(s);
       if (m.find()) {
          chatSweep = num(m.group(1));
+         SESSION.touch();
          log(s);
          return;
       }
@@ -635,7 +639,7 @@ public final class Foraging {
          trees++;
          ForagingConfig.D.treesFelled++;
          ForagingConfig.save();
-         SESSION.markActive(System.currentTimeMillis());
+         SESSION.touch();
       }
    }
 

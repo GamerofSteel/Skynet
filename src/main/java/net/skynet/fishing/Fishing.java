@@ -41,7 +41,7 @@ public final class Fishing {
    }
 
    public static boolean active() {
-      return lastCatch > 0L && System.currentTimeMillis() - lastCatch < 300_000L || castAt > 0L;
+      return lastCatch > net.skynet.common.World.levelAt() && System.currentTimeMillis() - lastCatch < 300_000L || castAt > 0L;
    }
 
    public static void reset() {

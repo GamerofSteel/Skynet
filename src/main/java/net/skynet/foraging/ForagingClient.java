@@ -22,8 +22,14 @@ import net.skynet.common.HudMoveScreen;
 public class ForagingClient implements ClientModInitializer {
    private static KeyMapping openKey;
    private static KeyMapping solverKey;
+   private static KeyMapping resetKey;
    private static volatile int pending = 0;
    private static int ticks = 0;
+
+   private static void reset() {
+      Foraging.reset();
+      Fx.msg("§6[SkyNet Foraging]", "§7Session reset.");
+   }
 
    private static void toggleSolver() {
       ForagingConfig.D.treeSolver = !ForagingConfig.D.treeSolver;
@@ -39,8 +45,10 @@ public class ForagingClient implements ClientModInitializer {
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_foraging", "main"));
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_foraging.open", InputConstants.UNKNOWN.getValue(), cat));
       solverKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_foraging.solver", InputConstants.UNKNOWN.getValue(), cat));
+      resetKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_foraging.reset", InputConstants.UNKNOWN.getValue(), cat));
       HudBox box = HudBox.registerCard("foraging", "Foraging", ForagingScreen.ACCENT, 0.005F, 0.55F, () -> ForagingConfig.D.hudPos, ForagingConfig::save,
-         () -> ForagingConfig.D.hud && Foraging.active() && !(ForagingConfig.D.hideIdle && Foraging.SESSION.idle()), Foraging::card);
+         () -> ForagingConfig.D.hud && Foraging.active(), Foraging::card);
+      box.reset = ForagingClient::reset;
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetfo")
          .executes(c -> {
             pending = 1;
@@ -51,8 +59,7 @@ public class ForagingClient implements ClientModInitializer {
             return 1;
          }))
          .then(ClientCommands.literal("reset").executes(c -> {
-            Foraging.reset();
-            Fx.msg("§6[SkyNet Foraging]", "§7Session reset.");
+            reset();
             return 1;
          }))
          .then(ClientCommands.literal("hud").executes(c -> {
@@ -79,6 +86,11 @@ public class ForagingClient implements ClientModInitializer {
          while (solverKey.consumeClick()) {
             if (mc.gui.screen() == null) {
                toggleSolver();
+            }
+         }
+         while (resetKey.consumeClick()) {
+            if (mc.gui.screen() == null) {
+               reset();
             }
          }
          if (pending != 0) {

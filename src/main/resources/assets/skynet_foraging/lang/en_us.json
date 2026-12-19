@@ -1,5 +1,6 @@
 {
   "key.skynet_foraging.open": "Open Foraging menu",
   "key.skynet_foraging.solver": "Toggle tree solver",
+  "key.skynet_foraging.reset": "Reset session",
   "key.category.skynet_foraging.main": "SkyNet Foraging"
 }

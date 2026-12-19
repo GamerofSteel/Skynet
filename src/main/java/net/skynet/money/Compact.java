@@ -41,7 +41,7 @@ public final class Compact {
       {"Carrot", "Enchanted Carrot", "Enchanted Golden Carrot"},
       {"Potato", "Enchanted Potato", "Enchanted Baked Potato"},
       {"Pumpkin", "Enchanted Pumpkin", "Polished Pumpkin"},
-      {"Melon", "Enchanted Melon", "Enchanted Melon Block"},
+      {"Melon Slice", "Enchanted Melon Slice", "Enchanted Melon"},
       {"Sugar Cane", "Enchanted Sugar", "Enchanted Sugar Cane"},
       {"Cactus", "Enchanted Cactus Green", "Enchanted Cactus"},
       {"Cocoa Beans", "Enchanted Cocoa Beans", "Enchanted Cookie"},
@@ -80,7 +80,77 @@ public final class Compact {
       {"Clay", "Enchanted Clay", "Enchanted Clay Block"}
    };
 
+   private static final String[] GEMS = {"Rough ", "Flawed ", "Fine ", "Flawless ", "Perfect "};
+   /** Item (klein) → Stufe in seiner Kette */
+   private static final java.util.Map<String, Integer> TIER = new java.util.HashMap<>();
+   private static final java.util.Map<String, Integer> CHAIN = new java.util.HashMap<>();
+
+   static {
+      for (int c = 0; c < CHAINS.length; c++) {
+         for (int i = 0; i < CHAINS[c].length; i++) {
+            TIER.putIfAbsent(CHAINS[c][i].toLowerCase(Locale.ROOT), i);
+            CHAIN.putIfAbsent(CHAINS[c][i].toLowerCase(Locale.ROOT), c);
+         }
+      }
+   }
+
    private Compact() {
+   }
+
+   private static int gem(String n) {
+      if (n.endsWith(" Gemstone")) {
+         for (int i = 0; i < GEMS.length; i++) {
+            if (n.startsWith(GEMS[i])) {
+               return i;
+            }
+         }
+      }
+      return -1;
+   }
+
+   private static long pow(long b, int e) {
+      long r = 1L;
+      for (int i = 0; i < e; i++) {
+         r *= b;
+      }
+      return r;
+   }
+
+   /** Wie viele Grund-Items in einem stecken (Compactor: 160 je Stufe). Fig Log 1, Enchanted Fig Log 160. */
+   public static long units(String item) {
+      int g = gem(item);
+      if (g >= 0) {
+         return pow(80L, g);
+      }
+      String l = item.toLowerCase(Locale.ROOT);
+      Integer t = TIER.get(l);
+      if (t != null) {
+         if (CHAINS[CHAIN.get(l)][0].equals("Ice")) {
+            return t == 0 ? 1L : t == 1 ? 9L : pow(160L, t - 1);
+         }
+         return pow(160L, t);
+      }
+      if (l.startsWith("enchanted ")) {
+         return l.endsWith(" block") || l.endsWith(" cube") ? 25_600L : 160L;
+      }
+      return 1L;
+   }
+
+   /** Wie viele „from“ in einem „to“ stecken, 0 = „to“ entsteht nicht durch Kompaktieren aus „from“. */
+   public static long ratio(String from, String to) {
+      int a = gem(from);
+      int b = gem(to);
+      if (a >= 0 || b >= 0) {
+         return a >= 0 && b > a && from.substring(GEMS[a].length()).equals(to.substring(GEMS[b].length())) ? pow(80L, b - a) : 0L;
+      }
+      String f = from.toLowerCase(Locale.ROOT);
+      String t = to.toLowerCase(Locale.ROOT);
+      boolean same = CHAIN.containsKey(f) ? CHAIN.get(f).equals(CHAIN.get(t))
+         : t.equals("enchanted " + f) || t.equals("enchanted " + f + " block") || t.equals("enchanted " + f + " cube")
+            || f.startsWith("enchanted ") && (t.equals(f + " block") || t.equals(f + " cube"));
+      long uf = units(from);
+      long ut = units(to);
+      return same && ut > uf ? ut / uf : 0L;
    }
 
    private static String base(String p) {

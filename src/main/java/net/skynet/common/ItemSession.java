@@ -6,14 +6,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Predicate;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -21,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
  * Mining, Farming und Fishing haben je eine eigene Session. Zeit läuft nur, solange in den letzten idleMs etwas reinkam.
  */
 public final class ItemSession {
-   private static final Pattern SACK = Pattern.compile("^\\s*([+-][\\d,]+)x?\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
    private static final Map<String, Double> PRICE = new HashMap<>();
    private static final Map<String, Long> PRICE_AT = new HashMap<>();
    private final Predicate<String> filter;
@@ -29,6 +23,9 @@ public final class ItemSession {
    public final Map<String, Long> counts = new LinkedHashMap<>();
    private final Map<String, long[]> deposit = new HashMap<>();
    private final ArrayDeque<double[]> snap = new ArrayDeque<>();
+   private final SackLedger ledger = new SackLedger();
+   private long lastTouch = 0L;
+   private long resetAt = 0L;
    private Map<String, Integer> inv = null;
    private boolean screenWasOpen = false;
    public long activeMs = 0L;
@@ -49,6 +46,9 @@ public final class ItemSession {
    public void reset() {
       this.counts.clear();
       this.deposit.clear();
+      this.ledger.clear();
+      this.lastTouch = 0L;
+      this.resetAt = System.currentTimeMillis();
       this.snap.clear();
       this.inv = null;
       this.activeMs = 0L;
@@ -81,6 +81,11 @@ public final class ItemSession {
 
    /** Zuwachs (n > 0) oder Umwandlung (n < 0). Gibt die tatsächliche Änderung zurück. */
    public long gain(String item, long n) {
+      return this.gain(item, n, true);
+   }
+
+   /** live = false: Nachzügler von vor dem Insel-Wechsel, zählt mit, startet aber weder Uhr noch Fenster. */
+   private long gain(String item, long n, boolean live) {
       if (!this.filter.test(item)) {
          return 0L;
       }
@@ -98,7 +103,7 @@ public final class ItemSession {
          return 0L;
       }
       this.counts.put(item, after);
-      if (n > 0) {
+      if (n > 0 && live) {
          this.markActive(now);
       }
       return d;
@@ -116,6 +121,21 @@ public final class ItemSession {
       this.lastGain = now;
    }
 
+  /** Spieler arbeitet gerade (Schlag, Baum gefällt): hält Uhr und Fenster am Laufen, ohne die Sack-Takte zu verfälschen. */
+   public void touch() {
+      this.lastTouch = System.currentTimeMillis();
+   }
+
+   private boolean quiet(long ms) {
+      long last = Math.max(this.lastGain, this.lastTouch);
+      return last == 0L || System.currentTimeMillis() - last > ms || last < World.levelAt();
+   }
+
+   /** In den letzten ms etwas gesammelt, und zwar auf dieser Insel. */
+   public boolean recent(long ms) {
+      return !this.quiet(ms);
+   }
+
    public double coins() {
       double s = this.extraCoins;
       for (Map.Entry<String, Long> e : this.counts.entrySet()) {
@@ -127,10 +147,11 @@ public final class ItemSession {
       return s;
    }
 
+   /** Gesammelte Menge in Grund-Items (ein Enchanted Fig Log = 160 Stämme), damit Kompaktieren sie nicht verändert. */
    public long items() {
       long s = 0L;
-      for (long v : this.counts.values()) {
-         s += v;
+      for (Map.Entry<String, Long> e : this.counts.entrySet()) {
+         s += e.getValue() * net.skynet.money.Compact.units(e.getKey());
       }
       return s;
    }
@@ -139,7 +160,7 @@ public final class ItemSession {
       long s = 0L;
       for (Map.Entry<String, Long> e : this.counts.entrySet()) {
          if (which.test(e.getKey())) {
-            s += e.getValue();
+            s += e.getValue() * net.skynet.money.Compact.units(e.getKey());
          }
       }
       return s;
@@ -150,7 +171,7 @@ public final class ItemSession {
    }
 
    public boolean idle() {
-      return this.lastGain == 0L || System.currentTimeMillis() - this.lastGain > this.idleMs;
+      return this.quiet(this.idleMs);
    }
 
    private double est(double v, int k) {
@@ -185,48 +206,36 @@ public final class ItemSession {
    }
 
    public void onChat(Component msg) {
-      String plain = Theme.strip(msg.getString());
-      if (!plain.contains("[Sacks]")) {
+      SackLedger.Msg m = SackLedger.read(msg, System.currentTimeMillis());
+      if (m != null) {
+         this.sacks(m);
+      }
+   }
+
+   void sacks(SackLedger.Msg m) {
+      if (m.mostlyBefore(this.resetAt)) {
          return;
       }
-      List<String> hovers = new ArrayList<>();
-      msg.visit((Style st, String s) -> {
-         if (st.getHoverEvent() instanceof HoverEvent.ShowText(Component v)) {
-            String txt = v.getString();
-            if (!hovers.contains(txt)) {
-               hovers.add(txt);
+      boolean live = m.from() >= World.levelAt();
+      Map<String, Long> spent = this.ledger.spent(m);
+      for (Map.Entry<String, Long> a : m.added().entrySet()) {
+         String item = a.getKey();
+         long n = a.getValue();
+         long[] dep = this.deposit.get(item);
+         if (dep != null) {
+            long take = m.at() - dep[1] < 120_000L ? Math.min(n, dep[0]) : 0L;
+            dep[0] -= take;
+            n -= take;
+            if (dep[0] <= 0L || take == 0L) {
+               this.deposit.remove(item);
             }
          }
-         return Optional.empty();
-      }, Style.EMPTY);
-      for (String h : hovers) {
-         boolean removed = false;
-         for (String line : h.split("\n")) {
-            String l = Theme.strip(line).replace(' ', ' ').trim();
-            if (l.startsWith("Removed items")) {
-               removed = true;
-            } else if (l.startsWith("Added items")) {
-               removed = false;
-            }
-            Matcher m = SACK.matcher(l);
-            if (!m.matches() || removed || m.group(1).startsWith("-")) {
-               continue;
-            }
-            long n = Long.parseLong(m.group(1).substring(1).replace(",", ""));
-            String item = m.group(2).trim();
-            long[] dep = this.deposit.get(item);
-            if (dep != null) {
-               long take = System.currentTimeMillis() - dep[1] < 120_000L ? Math.min(n, dep[0]) : 0L;
-               dep[0] -= take;
-               n -= take;
-               if (dep[0] <= 0L || take == 0L) {
-                  this.deposit.remove(item);
-               }
-            }
-            if (n > 0L) {
-               this.gain(item, n);
-            }
+         if (n > 0L) {
+            this.gain(item, n, live);
          }
+      }
+      for (Map.Entry<String, Long> e : spent.entrySet()) {
+         this.gain(e.getKey(), -e.getValue());
       }
    }
 
@@ -253,7 +262,7 @@ public final class ItemSession {
       for (int i = 0; i < items.size(); i++) {
          ItemStack st = items.get(i);
          if (!st.isEmpty()) {
-            String name = Theme.strip(st.getHoverName().getString()).trim();
+            String name = SackLedger.name(st.getHoverName().getString());
             if (!name.isEmpty() && this.filter.test(name)) {
                cur.merge(name, st.getCount(), Integer::sum);
             }
@@ -267,12 +276,11 @@ public final class ItemSession {
          this.screenWasOpen = false;
          return;
       }
-      boolean any = false;
       for (Map.Entry<String, Integer> e : cur.entrySet()) {
          int d = e.getValue() - this.inv.getOrDefault(e.getKey(), 0);
          if (d > 0) {
             this.gain(e.getKey(), d);
-            any = true;
+            this.ledger.up(e.getKey(), d, now);
          }
       }
       // Abgänge (Kompaktieren, in den Sack gewandert): abziehen, die [Sacks]-Meldung bzw. das kompaktierte Item zählt wieder

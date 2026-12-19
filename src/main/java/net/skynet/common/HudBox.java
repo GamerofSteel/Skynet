@@ -5,7 +5,10 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -37,6 +40,9 @@ public final class HudBox {
    final float defY;
    /** belegter Platz am Rand (GUI-Pixel), dem das Fenster auf seiner Standardposition ausweicht; gilt auf der eigenen Seite */
    public java.util.function.IntSupplier reserve;
+   /** Session zurücksetzen: Knopf im Kopf, sichtbar solange der Chat offen ist */
+   public Runnable reset;
+   private static boolean mouse = false;
    private Function<Boolean, HudCard> card;
    private HudCard cardCache;
    private int keepW = 0;
@@ -74,6 +80,16 @@ public final class HudBox {
       BooleanSupplier visible, Function<Boolean, HudCard> card) {
       HudBox b = register(id, title, accent, defX, defY, pos, save, visible, p -> List.of());
       b.card = card;
+      if (!mouse) {
+         mouse = true;
+         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (screen instanceof ChatScreen) {
+               ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> net.skynet.Safe.run("hud buttons", () -> buttons(g, mx, my)));
+               ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> net.skynet.Safe.get("hud click",
+                  () -> !click(e.x(), e.y(), net.skynet.compat.Mc.button(e)), true));
+            }
+         });
+      }
       return b;
    }
 
@@ -110,6 +126,10 @@ public final class HudBox {
       int w = preview ? c.width(f) : this.steady(c.width(f));
       int h = c.height();
       int[] r = this.rect(sw, sh, w, h);
+      if (!preview) {
+         this.lastRect = r;
+         this.drawnAt = System.currentTimeMillis();
+      }
       float sc = this.p().scale;
       g.pose().pushMatrix();
       g.pose().translate(r[0], r[1]);
@@ -117,6 +137,50 @@ public final class HudBox {
       c.draw(g, f, w, h);
       g.pose().popMatrix();
       return r;
+   }
+
+  private static final String RESET = "↺ Reset";
+
+   /** {x, y, w, h} des Reset-Knopfs auf dem Schirm, null = Fenster nicht da. */
+   int[] resetRect() {
+      if (this.reset == null || this.lastRect == null || System.currentTimeMillis() - this.drawnAt > 500L) {
+         return null;
+      }
+      float sc = this.p().scale;
+      int w = Minecraft.getInstance().font.width(RESET) + 6;
+      int x = this.lastRect[0] + this.lastRect[2] - Math.round((w + 3) * sc);
+      return new int[]{x, this.lastRect[1] + Math.round(13 * sc), Math.round(w * sc), Math.round(11 * sc)};
+   }
+
+   private static void buttons(GuiGraphicsExtractor g, int mx, int my) {
+      for (HudBox b : ALL) {
+         int[] r = b.resetRect();
+         if (r != null) {
+            boolean hot = mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
+            float sc = b.p().scale;
+            g.pose().pushMatrix();
+            g.pose().translate(r[0], r[1]);
+            g.pose().scale(sc, sc);
+            int w = Minecraft.getInstance().font.width(RESET) + 6;
+            Theme.round(g, 0, 0, w, 11, hot ? b.accent : 0xFF2A3346);
+            g.text(Minecraft.getInstance().font, RESET, 3, 2, hot ? 0xFF10141E : 0xFFF2F5FA, !hot);
+            g.pose().popMatrix();
+         }
+      }
+   }
+
+   static boolean click(double mx, double my, int button) {
+      // zuletzt gezeichnet = oben, das bekommt den Klick
+      for (int i = ALL.size() - 1; i >= 0; i--) {
+         HudBox b = ALL.get(i);
+         int[] r = b.resetRect();
+         if (button == 0 && r != null && mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3]) {
+            b.reset.run();
+            b.cardCache = null;
+            return true;
+         }
+      }
+      return false;
    }
 
    Pos p() {

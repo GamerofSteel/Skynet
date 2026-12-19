@@ -257,8 +257,9 @@ public class ForagingScreen extends SkillScreen {
       o.toggle(Fmt.tr("Inventar mitzählen", "Count inventory"), null, d.inventory, () -> d.inventory = !d.inventory, save);
       o.stepper(Fmt.tr("Top-Items", "Top items"), null, () -> String.valueOf(d.topItems), () -> d.topItems = clampI(d.topItems - 1, 0, 10),
          () -> d.topItems = clampI(d.topItems + 1, 0, 10), save);
-      o.toggle(Fmt.tr("Pausiert ausblenden", "Hide while paused"), null, d.hideIdle, () -> d.hideIdle = !d.hideIdle, save);
+      o.toggle(Fmt.tr("Ausblenden ohne Hacken", "Hide when not chopping"), Fmt.tr("Nach 45 s ohne Stamm", "After 45s without a log"), d.autoHide, () -> d.autoHide = !d.autoHide, save);
       o.note("§8/skynetfo solver = solver on/off");
+      o.note("§8Reset: /skynetfo reset, or open chat and click ↺");
    }
 
    protected void resetSession() {

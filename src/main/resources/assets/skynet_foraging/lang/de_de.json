@@ -1,5 +1,6 @@
 {
   "key.skynet_foraging.open": "Foraging-Menü öffnen",
   "key.skynet_foraging.solver": "Baumsolver an/aus",
+  "key.skynet_foraging.reset": "Session zurücksetzen",
   "key.category.skynet_foraging.main": "SkyNet Foraging"
 }

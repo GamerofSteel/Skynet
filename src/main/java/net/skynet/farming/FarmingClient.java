@@ -39,6 +39,10 @@ public class FarmingClient implements ClientModInitializer {
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_farming.open", InputConstants.UNKNOWN.getValue(), cat));
       HudBox box = HudBox.registerCard("farming", "Farming", 0xFF55FF55, 0.005F, 0.55F, () -> FarmingConfig.D.hudPos, FarmingConfig::save,
          () -> FarmingConfig.D.hud && Farming.active() && !(FarmingConfig.D.hideIdle && Farming.SESSION.idle()), Farming::card);
+      box.reset = () -> {
+         Farming.reset();
+         Fx.msg("§a[SkyNet Farming]", "§7Session reset.");
+      };
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetfa")
          .executes(c -> {
             pending = 1;

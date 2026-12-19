@@ -24,7 +24,20 @@ public final class World {
    private static Field footer;
    private static Comparator<PlayerInfo> order;
 
+   private static Object level;
+   private static long levelAt = 0L;
+
    private World() {
+   }
+
+   /** Zeitpunkt des letzten Insel-/Lobby-Wechsels. */
+   public static long levelAt() {
+      Object l = Minecraft.getInstance() == null ? null : Minecraft.getInstance().level;
+      if (l != level) {
+         level = l;
+         levelAt = System.currentTimeMillis();
+      }
+      return levelAt;
    }
 
    /** Sidebar-Zeilen ohne Farbcodes, von oben nach unten. */

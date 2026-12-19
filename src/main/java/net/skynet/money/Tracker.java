@@ -6,16 +6,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 import net.skynet.common.ItemData;
 import net.skynet.common.Prices;
+import net.skynet.common.SackLedger;
 import net.skynet.common.Theme;
 
 /**
@@ -25,7 +21,8 @@ import net.skynet.common.Theme;
  * Coins = Menge × Bazaar-Preis (Prices). Zeit läuft nur, solange in den letzten 90 s etwas reinkam.
  */
 public final class Tracker {
-   private static final Pattern SACK = Pattern.compile("^\\s*([+-][\\d,]+)x?\\s+(.+?)\\s*(?:\\(.*\\))?\\s*$");
+   private static final SackLedger LEDGER = new SackLedger();
+   private static long resetAt = 0L;
    private static final long IDLE = 90_000L;
    /** Session: Item-Name → Menge */
    static final Map<String, Long> COUNTS = new LinkedHashMap<>();
@@ -81,6 +78,8 @@ public final class Tracker {
       gapEma = 0.0;
       SNAP.clear();
       DEPOSIT.clear();
+      LEDGER.clear();
+      resetAt = System.currentTimeMillis();
       inv = null;
       MoneyConfig.save();
    }
@@ -99,6 +98,8 @@ public final class Tracker {
       gapEma = 0.0;
       SNAP.clear();
       DEPOSIT.clear();
+      LEDGER.clear();
+      resetAt = System.currentTimeMillis();
       inv = null;
    }
 
@@ -130,7 +131,7 @@ public final class Tracker {
       }
       COUNTS.put(item, after);
       double p = price(item);
-      m.totalItems += d;
+      m.totalItems += d * Compact.units(item);
       if (!Double.isNaN(p)) {
          m.totalCoins += d * p;
       }
@@ -194,10 +195,15 @@ public final class Tracker {
       return s;
    }
 
+  /** Menge in der kleinsten Stufe der Methode (Kompaktieren ändert sie nicht). */
    public static long sessionItems() {
+      long base = Long.MAX_VALUE;
+      for (String i : COUNTS.keySet()) {
+         base = Math.min(base, Compact.units(i));
+      }
       long s = 0L;
-      for (long v : COUNTS.values()) {
-         s += v;
+      for (Map.Entry<String, Long> e : COUNTS.entrySet()) {
+         s += e.getValue() * Compact.units(e.getKey()) / base;
       }
       return s;
    }
@@ -249,48 +255,37 @@ public final class Tracker {
    // ---------------- Quellen ----------------
 
    public static void onChat(Component msg) {
-      String plain = Theme.strip(msg.getString());
-      if (!plain.contains("[Sacks]")) {
+      SackLedger.Msg m = SackLedger.read(msg, System.currentTimeMillis());
+      if (m != null) {
+         sacks(m);
+      }
+   }
+
+   static void sacks(SackLedger.Msg m) {
+      if (m.mostlyBefore(resetAt)) {
          return;
       }
-      List<String> hovers = new ArrayList<>();
-      msg.visit((Style st, String s) -> {
-         HoverEvent h = st.getHoverEvent();
-         if (h instanceof HoverEvent.ShowText(Component v)) {
-            String txt = v.getString();
-            if (!hovers.contains(txt)) {
-               hovers.add(txt);
+      Map<String, Long> spent = LEDGER.spent(m);
+      for (Map.Entry<String, Long> a : m.added().entrySet()) {
+         String item = a.getKey();
+         long n = a.getValue();
+         long[] dep = DEPOSIT.get(item);
+         if (dep != null) {
+            long take = m.at() - dep[1] < 120_000L ? Math.min(n, dep[0]) : 0L;
+            dep[0] -= take;
+            n -= take;
+            if (dep[0] <= 0L || take == 0L) {
+               DEPOSIT.remove(item);
             }
          }
-         return Optional.empty();
-      }, Style.EMPTY);
-      for (String h : hovers) {
-         boolean removed = false;
-         for (String line : h.split("\n")) {
-            String l = Theme.strip(line).replace(' ', ' ').trim();
-            if (l.startsWith("Removed items")) {
-               removed = true;
-            } else if (l.startsWith("Added items")) {
-               removed = false;
-            }
-            Matcher m = SACK.matcher(l);
-            if (!m.matches() || removed || m.group(1).startsWith("-")) {
-               continue; // Entnahmen (Sack → Inventar) zählen nicht, sonst doppelt mit dem Inventar
-            }
-            long n = Long.parseLong(m.group(1).substring(1).replace(",", ""));
-            String item = m.group(2).trim();
-            long[] dep = DEPOSIT.get(item);
-            if (dep != null) {
-               long take = System.currentTimeMillis() - dep[1] < 120_000L ? Math.min(n, dep[0]) : 0L;
-               dep[0] -= take;
-               n -= take;
-               if (dep[0] <= 0L || take == 0L) {
-                  DEPOSIT.remove(item);
-               }
-            }
-            if (n > 0L) {
-               gain(item, n);
-            }
+         if (n > 0L) {
+            gain(item, n);
+         }
+      }
+      // Kompaktiertes abziehen, sonst zählen Grund-Item und Enchanted-Item doppelt
+      for (Map.Entry<String, Long> e : spent.entrySet()) {
+         if (COUNTS.containsKey(e.getKey())) {
+            gain(e.getKey(), -e.getValue());
          }
       }
    }
@@ -317,7 +312,7 @@ public final class Tracker {
       for (int i = 0; i < items.size(); i++) {
          ItemStack st = items.get(i);
          if (!st.isEmpty()) {
-            String name = Theme.strip(st.getHoverName().getString()).trim();
+            String name = SackLedger.name(st.getHoverName().getString());
             if (!name.isEmpty() && !name.startsWith("SkyBlock Menu")) {
                cur.merge(name, st.getCount(), Integer::sum);
             }
@@ -337,6 +332,7 @@ public final class Tracker {
          int d = e.getValue() - inv.getOrDefault(e.getKey(), 0);
          if (d > 0) {
             gain(e.getKey(), d);
+            LEDGER.up(e.getKey(), d, now);
             any = true;
          }
       }

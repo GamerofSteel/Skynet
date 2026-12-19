@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.176
+- Fixed double counting in Foraging, Mining, Farming and Money: items that get compacted are now taken off again, so 160 Fig Logs and the Enchanted Fig Log made from them no longer count twice. Coins/h was far too high before
+- Logs/h, crops/h and items/h count an enchanted item as the 160 items inside it, so compacting doesn't change your rate
+- Mining: gemstones from your sacks are recognized now, their names carry a symbol and were skipped. Gems/h counts in Rough (1 Flawed = 80 Rough)
+- Items you take out of your sacks with a command no longer count as new
+- The Foraging window disappears 45 seconds after your last log and right away when you leave the island. It comes back with your next hit, your session is kept (can be turned off in the menu). The other skill windows no longer follow you to another island either
+- Reset a session: open the chat and click "Reset" on the skill window. For Foraging there is also a key in the controls, or `/skynetfo reset`
+
 ## 5.0.175
 - Drop reveal: head items (Primordial Eye, Judgement Core, dice, shards and many more) are real 3D cubes again and turn with all sides visible. Since 5.0.93 they were only a flat picture
 - Runes, slayer dyes, Revenant Shard, Paragon Shard and the Void Conqueror skin now use their original heads, in the reveal and in the spin

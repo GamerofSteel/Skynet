@@ -42,6 +42,10 @@ public class MiningClient implements ClientModInitializer {
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_mining.open", InputConstants.UNKNOWN.getValue(), cat));
       HudBox box = HudBox.registerCard("mining", "Mining", 0xFF55FFFF, 0.005F, 0.30F, () -> MiningConfig.D.hudPos, MiningConfig::save,
          () -> MiningConfig.D.hud && Mining.active() && !(MiningConfig.D.hideIdle && Mining.SESSION.idle()), Mining::card);
+      box.reset = () -> {
+         Mining.reset();
+         Fx.msg("§b[SkyNet Mining]", "§7Session reset.");
+      };
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetmi")
          .executes(c -> {
             pending = 1;

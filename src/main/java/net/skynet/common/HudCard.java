@@ -340,7 +340,7 @@ public final class HudCard {
    }
 
    int width(Font f) {
-      int w = 30 + Math.max(f.width("§l" + this.title) + (this.live == null ? 0 : 52), f.width(this.sub)) + PAD;
+      int w = 30 + Math.max(f.width("§l" + this.title) + (this.live == null ? 0 : 52), f.width(this.sub) + 56) + PAD;
       for (Block b : this.blocks) {
          w = Math.max(w, b.width(f) + 2 * PAD);
       }

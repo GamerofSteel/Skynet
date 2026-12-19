@@ -57,7 +57,8 @@ public final class ForagingConfig {
       public boolean hud = true;
       public boolean inventory = true;
       public int topItems = 5;
-      public boolean hideIdle = false;
+      /** Fenster weg, wenn kein Stamm mehr fällt */
+      public boolean autoHide = true;
       public HudBox.Pos hudPos = new HudBox.Pos();
       public long treesFelled = 0L;
       /** Abzug für geworfene Äxte in %, aus dem Chat gelernt */

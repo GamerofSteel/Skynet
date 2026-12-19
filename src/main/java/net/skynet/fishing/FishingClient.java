@@ -40,6 +40,10 @@ public class FishingClient implements ClientModInitializer {
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_fishing.open", InputConstants.UNKNOWN.getValue(), cat));
       HudBox box = HudBox.registerCard("fishing", "Fishing", 0xFF00AAAA, 0.005F, 0.30F, () -> FishingConfig.D.hudPos, FishingConfig::save,
          () -> FishingConfig.D.hud && Fishing.active() && !(FishingConfig.D.hideIdle && Fishing.idle()), Fishing::card);
+      box.reset = () -> {
+         Fishing.reset();
+         Fx.msg("§3[SkyNet Fishing]", "§7Session reset.");
+      };
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetfi")
          .executes(c -> {
             pending = 1;
