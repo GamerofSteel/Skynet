@@ -64,6 +64,11 @@ public final class WebIcons {
       return false;
    }
 
+   /** true, wenn es dieses Bild (derzeit) nicht gibt. */
+   public static boolean failed(String tag) {
+      return failedRecently(tag);
+   }
+
    public static WebIcons.Tex get(String tag) {
       if (tag != null && !tag.isEmpty()) {
          WebIcons.Tex t = READY.get(tag);

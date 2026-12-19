@@ -248,6 +248,10 @@ public final class RevealScreen extends Screen implements Cinematic {
       this.name = name == null ? "?" : name;
       this.id = id;
       this.rank = rank;
+      try {
+         this.item3d = Item3D.of(id, this.name); // früh laden, damit beim Aufdecken sofort der 3D-Körper da ist
+      } catch (Throwable ignored) {
+      }
       this.golden = rank >= 5;
 
       this.kind = floor > 0 ? FLOOR_KIND[floor] : switch (this.type) {
@@ -427,12 +431,13 @@ public final class RevealScreen extends Screen implements Cinematic {
       SlayerType.DropInfo best = null;
 
       for (SlayerType.DropInfo d : t.allDrops()) {
-         if (best == null || d.rank() > best.rank()) {
+         // Item mit genau diesem Rang (sonst das nächstliegende), damit die Testanimation nie eine falsche Seltenheit zeigt
+         if (best == null || Math.abs(d.rank() - rank) < Math.abs(best.rank() - rank)) {
             best = d;
          }
       }
 
-      RevealScreen s = new RevealScreen(t, best == null ? "Test" : best.name(), best == null ? "" : SkyItems.idOf(best), rank);
+      RevealScreen s = new RevealScreen(t, best == null ? "Test" : best.name(), best == null ? "" : SkyItems.idOf(best), best == null ? rank : best.rank());
 
       long at = switch (phase) {
          case 0 -> 1450L - 500L;
@@ -3769,7 +3774,8 @@ public final class RevealScreen extends Screen implements Cinematic {
    private void banner(GuiGraphicsExtractor g, int w, int h, long t) {
       long rt = t - this.tOpen - 450L;
       float fade = t >= this.tCol ? 1.0F - clamp((float)(t - this.tCol) / 350.0F) : 1.0F;
-      String banner = this.golden ? "★ GOLDEN DROP ★" : "✦ PRAY TO RNGESUS ✦";
+      // Überschrift = echte Seltenheit des Items (Regenbogen nur für RNGesus)
+      String banner = this.golden ? "★ GOLDEN DROP ★" : "✦ " + net.skynet.common.ItemData.rankName(this.rank) + " ✦";
       float sc = Math.min(this.golden ? 3.2F : 2.6F, (w - 20.0F) / this.font.width(banner));
       float bx = w / 2.0F - this.font.width(banner) * sc / 2.0F;
       float by = h * 0.055F;
@@ -3778,7 +3784,7 @@ public final class RevealScreen extends Screen implements Cinematic {
       for (int i = 0; i < banner.length(); i++) {
          String ch = String.valueOf(banner.charAt(i));
          float f = clamp((float)(rt - i * 32) / 260.0F);
-         int cc = this.golden ? Theme.gold(i * 0.07 + t / 700.0) : Theme.hue((float)i / banner.length() * 0.85 + t / 1600.0);
+         int cc = this.golden ? Theme.gold(i * 0.07 + t / 700.0) : this.rank < 4 ? this.col : Theme.hue((float)i / banner.length() * 0.85 + t / 1600.0);
          if (f > 0.0F) {
             float yo = -30.0F * (1.0F - easeOutBack(f));
             float s2 = sc * (1.0F + 0.5F * (1.0F - f));

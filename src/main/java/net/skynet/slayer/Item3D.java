@@ -1,5 +1,8 @@
 package net.skynet.slayer;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
 import java.net.URI;
@@ -8,13 +11,17 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -30,7 +37,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.component.ResolvableProfile;
+import net.skynet.common.ItemData;
 import net.skynet.common.LocalIcons;
+import net.skynet.common.SbItems;
 import net.skynet.common.WebIcons;
 import org.joml.Matrix3x2f;
 
@@ -76,6 +85,23 @@ final class Item3D {
    private volatile Identifier skin;
    private static final Map<Identifier, Integer> SKIN_H = new HashMap<>();
    private boolean head;
+   private String skinUrl;
+   private volatile boolean loading;
+   private boolean web;
+   // Animation: Körper je Schritt und dessen Ende in ms
+   private Item3D[] frames;
+   private int[] frameEnd;
+   // Quader-Modell
+   private ItemModel3D.Face[] box;
+   private final Map<String, BoxTex> boxTex = new HashMap<>();
+   private static final Map<String, String> SKULLS = Map.of(
+      "skeleton_skull", "skeleton/skeleton", "wither_skeleton_skull", "skeleton/wither_skeleton", "zombie_head", "zombie/zombie", "creeper_head", "creeper/creeper"
+   );
+   /** Skins ohne Hut-Ebene (Vanilla blendet sie bei alten, komplett deckenden Skins aus). */
+   private static final Set<Identifier> NO_HAT = new HashSet<>();
+
+   record BoxTex(Identifier id, int frames) {
+   }
    // Puffer
    private float[] sortZ = new float[0];
    private Integer[] order = new Integer[0];
@@ -122,11 +148,18 @@ final class Item3D {
 
       try {
          if (this.head) {
-            Identifier s = this.skin;
-            if (s != null) {
+            if (this.skin != null) {
                this.ready = true;
+            } else if (!this.loading) {
+               this.loadSkin(this.skinUrl); // letzter Versuch fehlgeschlagen (Netz): nochmal
             }
 
+            return;
+         }
+
+         // Gleiche Reihenfolge wie das flache Icon (common.ItemTex.draw): Original-Modell im Jar, eigenes Bild, Item-Daten, Web
+         ItemStack pk = SbItems.pack(this.name, this.id);
+         if (pk != null && this.fromStack(pk)) {
             return;
          }
 
@@ -136,92 +169,298 @@ final class Item3D {
          }
 
          ItemStack st = ItemTex.stack(this.id, this.name);
+         if (st == null && !ItemData.loaded() && now - this.born < 5000L) {
+            return; // Item-Daten laden noch: kein flaches Web-Bild festschreiben
+         }
+
          if (st != null && st.is(Items.PLAYER_HEAD)) {
             String url = skinUrl(st);
             if (url != null) {
                this.head = true;
+               this.skinUrl = url;
                this.loadSkin(url);
                return;
             }
          }
 
-         // Hypixel-Modell fehlt (kein Ressourcenpaket): echtes Bild aus dem Web statt Vanilla-Grunditem
-         if (ItemTex.I.modelMissing(this.id, this.name)) {
-            boolean waiting = false;
-            for (String img : ItemTex.I.images(this.id, this.name)) {
-               WebIcons.Tex wt = WebIcons.get(img);
-               if (wt == null) {
-                  waiting = true;
-               } else if (this.fromDynamic(wt.id())) {
-                  return;
-               }
-            }
-            if (waiting && System.currentTimeMillis() - this.born < 5000L) {
-               return; // Bild lädt noch, danach notfalls Vanilla
+         // Wie beim flachen Icon: ist das echte Aussehen nicht bekannt, zählt das Bild aus dem Web statt des Vanilla-Grunditems
+         if (ItemTex.I.webFirst(this.id, this.name, st, 64) || ItemTex.I.modelMissing(this.id, this.name)) {
+            int w = this.fromWeb(now - this.born < 5000L);
+            if (w > 0 || w == 0 && now - this.born < 5000L) {
+               return; // fertig, oder Bild lädt noch (danach notfalls Vanilla)
             }
          }
 
-         if (st != null && !st.is(Items.PAPER) && !st.is(Items.PLAYER_HEAD)) {
-            Identifier mdl = st.get(DataComponents.ITEM_MODEL);
-            if (mdl == null) {
-               mdl = BuiltInRegistries.ITEM.getKey(st.getItem());
-            }
-
-            DyedItemColor dc = st.get(DataComponents.DYED_COLOR);
-            this.tint = dc != null ? 0xFF000000 | dc.rgb() : -1;
-            this.foil = st.hasFoil();
-            if (this.fromResource(mdl.getNamespace(), "item/" + mdl.getPath()) || this.fromResource(mdl.getNamespace(), "block/" + mdl.getPath())) {
-               return;
-            }
-
-            this.tint = -1;
+         if (st != null && !st.is(Items.PAPER) && !st.is(Items.PLAYER_HEAD) && this.fromStack(st)) {
+            return;
          }
 
-         boolean pending = false;
-         List<String> imgs = ItemTex.I.images(this.id, this.name);
-
-         for (String img : imgs) {
-            WebIcons.Tex wt = WebIcons.get(img);
-            if (wt == null) {
-               pending = true;
-            } else if (this.fromDynamic(wt.id())) {
-               return;
-            }
-         }
-
-         if (!pending) {
+         if (this.fromWeb(false) < 0) {
             this.dead = true;
          }
       } catch (Throwable e) {
+         System.err.println("[SkyNet] 3D item " + this.name + ": " + e);
          this.dead = true;
       }
+   }
+
+   /** Bild aus dem Web extrudieren. 1 = gebaut, 0 = lädt noch, -1 = gibt es nicht. inOrder: auf das bessere (frühere) Bild warten. */
+   private int fromWeb(boolean inOrder) {
+      boolean pending = false;
+      for (String img : ItemTex.I.images(this.id, this.name)) {
+         WebIcons.Tex wt = WebIcons.get(img);
+         if (wt != null) {
+            if (this.fromDynamic(wt.id())) {
+               return 1;
+            }
+         } else if (!WebIcons.failed(img)) {
+            pending = true;
+            if (inOrder) {
+               return 0;
+            }
+         }
+      }
+
+      return pending ? 0 : -1;
+   }
+
+   /** Für Tests: woraus das 3D-Item gebaut ist. */
+   String mode() {
+      return !this.ready ? (this.dead ? "dead" : "loading") : this.head ? "head" : this.box != null ? "model" : this.web ? "image" : "item";
+   }
+
+   private static String readText(String ns, String path) {
+      Optional<Resource> r = Minecraft.getInstance().getResourceManager().getResource(Identifier.fromNamespaceAndPath(ns, path));
+      if (r.isEmpty()) {
+         return null;
+      }
+
+      try (InputStream in = r.get().open()) {
+         return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
+   private static Identifier texId(String tex) {
+      Identifier t = Identifier.parse(tex);
+      return Identifier.fromNamespaceAndPath(t.getNamespace(), "textures/" + t.getPath() + ".png");
+   }
+
+   private static NativeImage readImage(Identifier tid) {
+      Optional<Resource> r = Minecraft.getInstance().getResourceManager().getResource(tid);
+      if (r.isEmpty()) {
+         return null;
+      }
+
+      try (InputStream in = r.get().open()) {
+         return NativeImage.read(in);
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
+   private static boolean animated(Identifier tid) {
+      return Minecraft.getInstance().getResourceManager().getResource(tid.withSuffix(".mcmeta")).isPresent();
+   }
+
+   /** Baut das Item aus seinem echten Modell: Kopf-Würfel, Quader-Modell oder extrudierte Ebenen. */
+   private boolean fromStack(ItemStack st) {
+      Identifier mdl = st.get(DataComponents.ITEM_MODEL);
+      if (mdl == null) {
+         mdl = BuiltInRegistries.ITEM.getKey(st.getItem());
+      }
+
+      String ns = mdl.getNamespace();
+      String path = mdl.getPath();
+      // Köpfe: mitgelieferte Original-Skins (skynet:head_x) und Vanilla-Schädel
+      Identifier sk = ns.equals("skynet") && path.startsWith("head_")
+         ? Identifier.fromNamespaceAndPath("skynet", "textures/item/head/" + path.substring(5) + ".png")
+         : ns.equals("minecraft") && SKULLS.containsKey(path)
+            ? Identifier.fromNamespaceAndPath("minecraft", "textures/entity/" + SKULLS.get(path) + ".png")
+            : null;
+      if (sk != null) {
+         NativeImage img = readImage(sk);
+         if (img != null) {
+            this.skin = registerSkin(img, sk.getPath().replaceAll("[^a-z0-9_]", "_"));
+            this.head = true;
+            this.ready = true;
+            return true;
+         }
+      }
+
+      DyedItemColor dc = st.get(DataComponents.DYED_COLOR);
+      ItemModel3D m = ItemModel3D.load(Item3D::readText, ns, path, dc != null ? 0xFF000000 | dc.rgb() : -1);
+      if (m == null || m.special) {
+         return false;
+      }
+
+      this.foil = st.hasFoil();
+      if (!m.faces.isEmpty()) {
+         for (ItemModel3D.Face f : m.faces) {
+            if (!this.boxTex.containsKey(f.tex)) {
+               Identifier tid = texId(f.tex);
+               try (NativeImage img = readImage(tid)) {
+                  if (img == null) {
+                     return false;
+                  }
+                  this.boxTex.put(f.tex, new BoxTex(tid, animated(tid) ? Math.max(1, img.getHeight() / img.getWidth()) : 1));
+               }
+            }
+         }
+         this.setBox(m.faces);
+         return true;
+      }
+
+      // Animierte Textur: je Einzelbild ein eigener Körper, weil sich auch der Umriss ändert
+      int[][] anim = null;
+      for (ItemModel3D.Layer l : m.layers) {
+         if (anim == null && l.tex() != null) {
+            anim = animation(texId(l.tex()));
+         }
+      }
+      if (anim == null) {
+         return this.fromLayers(m.layers, ns + "_" + path, 0);
+      }
+
+      Map<Integer, Item3D> byIndex = new HashMap<>();
+      Item3D[] fr = new Item3D[anim.length];
+      int[] end = new int[anim.length];
+      int sum = 0;
+      for (int i = 0; i < fr.length; i++) {
+         int ix = anim[i][0];
+         Item3D f = byIndex.get(ix);
+         if (f == null) {
+            f = new Item3D(this.id, this.name);
+            f.foil = this.foil;
+            if (!f.fromLayers(m.layers, ns + "_" + path, ix)) {
+               return false;
+            }
+            byIndex.put(ix, f);
+         }
+         fr[i] = f;
+         sum += anim[i][1] * 50;
+         end[i] = sum;
+      }
+      this.frames = fr;
+      this.frameEnd = end;
+      this.ready = true;
+      return true;
+   }
+
+   /** Bildfolge aus der .mcmeta: {Index, Dauer in Ticks} je Schritt, null wenn nicht animiert. */
+   private static int[][] animation(Identifier tid) {
+      String meta = readText(tid.getNamespace(), tid.getPath() + ".mcmeta");
+      if (meta == null) {
+         return null;
+      }
+
+      JsonObject o = JsonParser.parseString(meta).getAsJsonObject().getAsJsonObject("animation");
+      if (o == null) {
+         return null;
+      }
+
+      int time = o.has("frametime") ? Math.max(1, o.get("frametime").getAsInt()) : 1;
+      int n;
+      try (NativeImage img = readImage(tid)) {
+         if (img == null) {
+            return null;
+         }
+         n = Math.max(1, img.getHeight() / img.getWidth());
+      }
+
+      List<int[]> l = new ArrayList<>();
+      if (o.has("frames")) {
+         for (JsonElement e : o.getAsJsonArray("frames")) {
+            JsonObject f = e.isJsonObject() ? e.getAsJsonObject() : null;
+            int ix = f == null ? e.getAsInt() : f.get("index").getAsInt();
+            if (ix >= 0 && ix < n) {
+               l.add(new int[]{ix, f != null && f.has("time") ? Math.max(1, f.get("time").getAsInt()) : time});
+            }
+         }
+      } else {
+         for (int i = 0; i < n; i++) {
+            l.add(new int[]{i, time});
+         }
+      }
+      return l.size() < 2 ? null : l.toArray(new int[0][]);
+   }
+
+   private void setBox(List<ItemModel3D.Face> faces) {
+      this.box = faces.toArray(new ItemModel3D.Face[0]);
+      this.sortZ = new float[this.box.length];
+      this.order = new Integer[this.box.length];
+      this.ready = true;
+   }
+
+   /** Ebenen (mit Farben) zu einem Bild zusammenlegen und extrudieren; frame = Einzelbild animierter Texturen. */
+   private boolean fromLayers(List<ItemModel3D.Layer> layers, String key, int frame) {
+      List<NativeImage> imgs = new ArrayList<>();
+      try {
+         int[] hs = new int[layers.size()];
+         int[] off = new int[hs.length];
+         int w = 1;
+         int h = 1;
+         for (int i = 0; i < hs.length; i++) {
+            Identifier tid = layers.get(i).tex() == null ? null : texId(layers.get(i).tex());
+            NativeImage img = tid == null ? null : readImage(tid);
+            if (img == null) {
+               return false;
+            }
+            imgs.add(img);
+            hs[i] = animated(tid) ? Math.min(img.getWidth(), img.getHeight()) : img.getHeight();
+            off[i] = frame % Math.max(1, img.getHeight() / hs[i]) * hs[i];
+            w = Math.max(w, img.getWidth());
+            h = Math.max(h, hs[i]);
+         }
+
+         NativeImage out = new NativeImage(w, h, true);
+         for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+               int c = 0;
+               for (int i = 0; i < hs.length; i++) {
+                  NativeImage img = imgs.get(i);
+                  int p = img.getPixel(x * img.getWidth() / w, off[i] + y * hs[i] / h);
+                  c = over(c, layers.get(i).tint() == -1 ? p : mulc(p, layers.get(i).tint()));
+               }
+               out.setPixel(x, y, c);
+            }
+         }
+
+         Identifier id = Identifier.fromNamespaceAndPath("skynet", "item3d/" + key.replaceAll("[^a-z0-9_]", "_") + "_" + Integer.toHexString(layers.hashCode()) + "_" + frame);
+         Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "skynet item3d", out));
+         return this.build(id, out::getPixel, w, h);
+      } finally {
+         imgs.forEach(NativeImage::close);
+      }
+   }
+
+   private static int over(int dst, int src) {
+      int sa = src >>> 24;
+      int da = dst >>> 24;
+      if (sa == 255 || da == 0) {
+         return src;
+      }
+      if (sa == 0) {
+         return dst;
+      }
+      float a = sa / 255.0F;
+      int oa = Math.min(255, Math.round(sa + da * (1.0F - a)));
+      return mixc(dst, src, (float)sa / oa) & 0x00FFFFFF | oa << 24;
    }
 
    private boolean fromDynamic(Identifier tid) {
       AbstractTexture at = Minecraft.getInstance().getTextureManager().getTexture(tid);
       if (at instanceof DynamicTexture dt && dt.getPixels() != null) {
          NativeImage img = dt.getPixels();
+         this.web = true;
          return this.build(tid, img::getPixel, img.getWidth(), img.getHeight());
       }
 
       return false;
    }
 
-   private boolean fromResource(String ns, String path) {
-      Identifier tid = Identifier.fromNamespaceAndPath(ns, "textures/" + path + ".png");
-      Optional<Resource> r = Minecraft.getInstance().getResourceManager().getResource(tid);
-      if (r.isEmpty()) {
-         return false;
-      }
-
-      try (InputStream in = r.get().open(); NativeImage img = NativeImage.read(in)) {
-         return this.build(tid, img::getPixel, img.getWidth(), img.getHeight());
-      } catch (Exception e) {
-         return false;
-      }
-   }
-
-   /** Baut die Seitenwände aus dem Alphakanal (max. 32×32-Raster, gleichfarbige Kanten zusammengefasst). */
+   /** Baut die Seitenwände aus dem Alphakanal (max. 64×64-Raster, gleichfarbige Kanten zusammengefasst). */
    boolean build(Identifier tid, java.util.function.IntBinaryOperator img, int w, int h) {
       int fh = Math.min(w, h);
       int fw = w;
@@ -229,8 +468,8 @@ final class Item3D {
          return false;
       }
 
-      int nx = Math.min(32, fw);
-      int ny = Math.min(32, fh);
+      int nx = Math.min(64, fw);
+      int ny = Math.min(64, fh);
       boolean[] solid = new boolean[nx * ny];
       int[] col = new int[nx * ny];
       int count = 0;
@@ -351,6 +590,33 @@ final class Item3D {
       return m.find() ? m.group(1).replace("http://", "https://") : null;
    }
 
+   /** Skin wie Vanilla aufbereiten: Kopf-Ebene immer deckend, komplett deckende Hut-Ebene alter 64×32-Skins zählt nicht. */
+   private static Identifier registerSkin(NativeImage img, String key) {
+      Identifier sid = Identifier.fromNamespaceAndPath("skynet", "skin3d/" + key);
+      if (SKIN_H.containsKey(sid)) {
+         img.close();
+         return sid;
+      }
+
+      int k = Math.max(1, img.getWidth() / 64);
+      boolean tall = img.getHeight() >= img.getWidth();
+      boolean hole = tall;
+      for (int y = 0; y < 16 * k; y++) {
+         for (int x = 0; x < 32 * k; x++) {
+            img.setPixel(x, y, img.getPixel(x, y) | 0xFF000000);
+            hole |= img.getPixel(x + 32 * k, y) >>> 24 < 128;
+         }
+      }
+
+      Minecraft.getInstance().getTextureManager().register(sid, new DynamicTexture(() -> "skynet skin3d", img));
+      SKIN_H.put(sid, tall ? 64 : 32);
+      if (!hole) {
+         NO_HAT.add(sid);
+      }
+
+      return sid;
+   }
+
    private void loadSkin(String url) {
       Identifier known = SKINS.get(url);
       if (known != null) {
@@ -359,21 +625,19 @@ final class Item3D {
          return;
       }
 
+      this.loading = true;
       HTTP.sendAsync(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(10L)).GET().build(), HttpResponse.BodyHandlers.ofByteArray())
          .thenAccept(res -> {
             if (res.statusCode() != 200) {
-               this.dead = true;
+               this.loading = false;
                return;
             }
 
             byte[] body = res.body();
             Minecraft.getInstance().execute(() -> {
                try {
-                  NativeImage img = NativeImage.read(body);
-                  Identifier sid = Identifier.fromNamespaceAndPath("skynet", "skin3d/" + Integer.toHexString(url.hashCode()));
-                  Minecraft.getInstance().getTextureManager().register(sid, new DynamicTexture(() -> "skynet skin3d", img));
+                  Identifier sid = registerSkin(NativeImage.read(body), url.substring(url.lastIndexOf('/') + 1).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_"));
                   SKINS.put(url, sid);
-                  SKIN_H.put(sid, img.getHeight() >= 64 ? 64 : 32);
                   this.skin = sid;
                   this.ready = true;
                } catch (Exception e) {
@@ -382,7 +646,7 @@ final class Item3D {
             });
          })
          .exceptionally(e -> {
-            this.dead = true;
+            this.loading = false;
             return null;
          });
    }
@@ -539,14 +803,26 @@ final class Item3D {
    }
 
    void render(Sink to, float cx, float cy, float S, float yaw, float pitch, float roll, float alpha, int rim, float rimK, long t, float y0, float k) {
-      this.sink = to;
-      this.postY0 = y0;
+if (this.frames != null) {
+   long at = System.currentTimeMillis() % this.frameEnd[this.frameEnd.length - 1];
+   int i = 0;
+   while (this.frameEnd[i] <= at) {
+      i++;
+   }
+   this.frames[i].render(to, cx, cy, S, yaw, pitch, roll, alpha, rim, rimK, t, y0, k);
+   return;
+}
+
+this.sink = to;
+this.postY0 = y0;
       this.postK = k;
       this.rot(yaw, pitch, roll);
       int al = Math.max(0, Math.min(255, (int)(alpha * 255.0F)));
       if (al >= 4) {
          if (this.head) {
             this.drawHead(cx, cy, S * 0.72F, al, rim, rimK);
+         } else if (this.box != null) {
+            this.drawBox(cx, cy, S, al, rim, rimK);
          } else {
             this.drawSlab(cx, cy, S, al, rim, rimK, t);
          }
@@ -646,14 +922,87 @@ final class Item3D {
       }
    }
 
-   // Kopf: {u, v, Normale x, y, z, Ursprung x, y, z, e1 x, y, z, e2 x, y, z}; e1 × e2 = Normale
+   /** Virtuelle Texturbreite: UV 0..16 in 1/64 Schritten, unabhängig von der echten Auflösung. */
+   private static final int VT = 1024;
+
+   private void drawBox(float cx, float cy, float S, int al, int rim, float rimK) {
+      int vis = 0;
+      for (int i = 0; i < this.box.length; i++) {
+         ItemModel3D.Face f = this.box[i];
+         float ax = this.tx(f.e1[0], f.e1[1], f.e1[2]), ay = this.ty(f.e1[0], f.e1[1], f.e1[2]);
+         float bx = this.tx(f.e2[0], f.e2[1], f.e2[2]), by = this.ty(f.e2[0], f.e2[1], f.e2[2]);
+         if (ax * by - ay * bx <= 1.0E-5F) {
+            continue; // abgewandte Seite
+         }
+         this.sortZ[i] = this.tz(f.o[0] + (f.e1[0] + f.e2[0]) / 2.0F, f.o[1] + (f.e1[1] + f.e2[1]) / 2.0F, f.o[2] + (f.e1[2] + f.e2[2]) / 2.0F);
+         this.order[vis++] = i;
+      }
+
+      Arrays.sort(this.order, 0, vis, (p, q) -> Float.compare(this.sortZ[p], this.sortZ[q]));
+      for (int n = 0; n < vis; n++) {
+         ItemModel3D.Face f = this.box[this.order[n]];
+         BoxTex bt = this.boxTex.get(f.tex);
+         float nx = f.e1[1] * f.e2[2] - f.e1[2] * f.e2[1];
+         float ny = f.e1[2] * f.e2[0] - f.e1[0] * f.e2[2];
+         float nz = f.e1[0] * f.e2[1] - f.e1[1] * f.e2[0];
+         float l = (float)Math.sqrt(nx * nx + ny * ny + nz * nz);
+         nx /= l;
+         ny /= l;
+         nz /= l;
+         float tz = this.tz(nx, ny, nz);
+         int c = shade(f.tint, light(this.tx(nx, ny, nz), this.ty(nx, ny, nz), tz), al);
+         if (rimK > 0.0F) {
+            c = mixc(c, rim | 0xFF000000, rimK * (1.0F - tz) * 0.6F) & 0x00FFFFFF | al << 24;
+         }
+
+         float ox = cx + S * this.tx(f.o[0], f.o[1], f.o[2]);
+         float oy = cy + S * this.ty(f.o[0], f.o[1], f.o[2]);
+         float e2x = S * this.tx(f.e2[0], f.e2[1], f.e2[2]);
+         float e2y = S * this.ty(f.e2[0], f.e2[1], f.e2[2]);
+         float v0 = f.v0;
+         float vh = f.vh;
+         if (vh < 0.0F) { // senkrecht gespiegelte UV: vom anderen Rand aus zeichnen
+            ox += e2x;
+            oy += e2y;
+            e2x = -e2x;
+            e2y = -e2y;
+            v0 += vh;
+            vh = -vh;
+         }
+
+         this.texN(
+            bt.id(),
+            ox,
+            oy,
+            S * this.tx(f.e1[0], f.e1[1], f.e1[2]),
+            S * this.ty(f.e1[0], f.e1[1], f.e1[2]),
+            e2x,
+            e2y,
+            Math.round(f.u0 * 64.0F),
+            Math.round(v0 * 64.0F),
+            Math.round(f.uw * 64.0F),
+            Math.max(1, Math.round(vh * 64.0F)),
+            VT,
+            VT * bt.frames(),
+            c
+         );
+      }
+   }
+
+   /** Für Tests: Quader-Modell ohne Minecraft-Ressourcen. */
+   void testBox(ItemModel3D m, Map<String, BoxTex> tex) {
+      this.boxTex.putAll(tex);
+      this.setBox(m.faces);
+   }
+
+   // Kopf: {u, v, Normale x, y, z, Ursprung x, y, z, e1 x, y, z, e2 x, y, z}; e1 × e2 = Normale (Unterseite wie in Vanilla gespiegelt)
    private static final float[][] FACES = {
       {8, 8, 0, 0, 1, -0.5F, -0.5F, 0.5F, 1, 0, 0, 0, 1, 0},
       {24, 8, 0, 0, -1, 0.5F, -0.5F, -0.5F, -1, 0, 0, 0, 1, 0},
       {16, 8, 1, 0, 0, 0.5F, -0.5F, 0.5F, 0, 0, -1, 0, 1, 0},
       {0, 8, -1, 0, 0, -0.5F, -0.5F, -0.5F, 0, 0, 1, 0, 1, 0},
       {8, 0, 0, -1, 0, -0.5F, -0.5F, -0.5F, 1, 0, 0, 0, 0, 1},
-      {16, 0, 0, 1, 0, -0.5F, 0.5F, 0.5F, 1, 0, 0, 0, 0, -1}
+      {16, 0, 0, 1, 0, -0.5F, 0.5F, -0.5F, 1, 0, 0, 0, 0, 1}
    };
 
    private void drawHead(float cx, float cy, float S, int al, int rim, float rimK) {
@@ -663,21 +1012,31 @@ final class Item3D {
       }
 
       int th = SKIN_H.getOrDefault(s, 64);
+      int layers = NO_HAT.contains(s) ? 1 : 2;
 
       // Hut-Schicht (u 32–63) gibt es auch bei alten 64×32-Skins – viele SkyBlock-Köpfe (z. B. Shredded Sinew) bestehen fast nur daraus
-      for (int layer = 0; layer < 2; layer++) {
+      // Innenseiten der Hut-Schicht zuerst: man sieht sie durch die Löcher, wie beim echten Kopf
+      if (layers == 2) {
+         this.headLayer(s, th, 1, true, cx, cy, S, al, rim, rimK);
+      }
+      for (int layer = 0; layer < layers; layer++) {
+         this.headLayer(s, th, layer, false, cx, cy, S, al, rim, rimK);
+      }
+   }
+
+   private void headLayer(Identifier s, int th, int layer, boolean inside, float cx, float cy, float S, int al, int rim, float rimK) {
          float sc = layer == 0 ? 1.0F : 1.125F;
          int du = layer == 0 ? 0 : 32;
 
          for (float[] f : FACES) {
             float nz = this.tz(f[2], f[3], f[4]);
-            if (nz <= 0.001F) {
+            if (inside ? nz >= -0.001F : nz <= 0.001F) {
                continue;
             }
 
-            float k = light(this.tx(f[2], f[3], f[4]), this.ty(f[2], f[3], f[4]), nz);
+            float k = inside ? 0.5F : light(this.tx(f[2], f[3], f[4]), this.ty(f[2], f[3], f[4]), nz);
             int c = shade(-1, k, al);
-            if (rimK > 0.0F) {
+            if (rimK > 0.0F && !inside) {
                c = mixc(c, rim | 0xFF000000, rimK * (1.0F - nz) * 0.6F) & 0x00FFFFFF | al << 24;
             }
 
@@ -698,7 +1057,6 @@ final class Item3D {
                c
             );
          }
-      }
    }
 
    /** Für Tests: Kopf-Modus mit beliebiger Skin-ID. */

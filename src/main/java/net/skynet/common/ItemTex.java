@@ -495,6 +495,21 @@ public final class ItemTex {
       }
    }
 
+   /** true, wenn das Web-Bild echter ist als das Item (eigene Textur nicht bekannt). Gilt für Icon und 3D-Item gleich. */
+   public boolean webFirst(String id, String name, ItemStack st, int size) {
+      if (st != null && st.is(Items.ENCHANTED_BOOK)) {
+         return false; // Hypixel benutzt das normale Buch
+      }
+      List<String> imgs = this.imageIds(id, name);
+      boolean wiki = !imgs.isEmpty() && imgs.get(0).startsWith("https://");
+      DropLike di = this.di(name);
+      boolean force = wiki || di != null && "RUNE".equals(di.fixedId());
+      boolean exact = !force && st != null && (this.hasLook(name) || this.hasSkin(id, name));
+      boolean generic = st != null && st.is(Items.PAPER)
+         || name != null && this.looks.get().containsKey(norm(name)) && !this.hasLook(name);
+      return !exact && (size >= 16 || st == null || force || generic);
+   }
+
    public void draw(GuiGraphicsExtractor g, String id, String name, int x, int y, int size, int color) {
       ItemStack pk = SbItems.pack(name, id);
       if (pk != null) {
@@ -503,15 +518,8 @@ public final class ItemTex {
       }
       if (name == null || !this.local.draw(g, name, x, y, size)) {
          ItemStack st = this.stack(id, name);
-         List<String> imgs = this.imageIds(id, name);
-         boolean wiki = !imgs.isEmpty() && imgs.get(0).startsWith("https://");
-         DropLike di = this.di(name);
-         boolean force = wiki || di != null && "RUNE".equals(di.fixedId());
-         boolean exact = !force && st != null && (this.hasLook(name) || this.hasSkin(id, name));
-         boolean generic = st != null && st.is(Items.PAPER)
-            || name != null && this.looks.get().containsKey(norm(name)) && !this.hasLook(name);
-         if (!exact && (size >= 16 || st == null || force || generic)) {
-            for (String img : imgs) {
+         if (this.webFirst(id, name, st, size)) {
+            for (String img : this.imageIds(id, name)) {
                if (WebIcons.tryDraw(g, img, x, y, size)) {
                   return;
                }

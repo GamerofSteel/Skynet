@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.175
+- Drop reveal: head items (Primordial Eye, Judgement Core, dice, shards and many more) are real 3D cubes again and turn with all sides visible. Since 5.0.93 they were only a flat picture
+- Runes, slayer dyes, Revenant Shard, Paragon Shard and the Void Conqueror skin now use their original heads, in the reveal and in the spin
+- The 3D item now always looks like its icon, with finer edges, and it is loaded before the reveal starts
+- Fixed the top side of the bundled heads, it was turned by 180 degrees
+- The reveal title now shows the real rarity of the drop (a Crazy Rare drop said PRAY TO RNGESUS in the small view). The rarities themselves are unchanged
+- Items with an animated texture (e.g. Ever Regenerating Heart) are animated in 3D too
+- If a head skin fails to load, it is tried again instead of staying flat
+
 ## 5.0.174
 - Minecraft 26.3 is supported. There are now two downloads: `+26.2.jar` and `+26.3.jar`, take the one for your Minecraft version
 - New module: SkyNet Foraging (`/skynetfo`, new tab next to Fishing)
