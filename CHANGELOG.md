@@ -1,6 +1,7 @@
 # Changelog
 
 ## 5.0.178
+- **Available for Minecraft 26.2 and 26.3.** Download the file that ends with your version: `SkyNet-5.0.178+26.2.jar` or `SkyNet-5.0.178+26.3.jar`
 - All fishing drop animations are rebuilt in real 3D with the same engine as the new slayer reveals: waving water and lava, weather, light, followers and reacting surroundings. The idea behind every animation stayed the same, it just looks far better
 - Great White Shark: the fin circles your bobber and bites three times, then the shark bursts out of the water on your hook, jumps right into your face and snaps
 - Wiki Tiki: the three lower heads stand the wrong way round and spin like rollers. If all three turn to you, fire rings burst from the crown and the Tiki Mask is yours
