@@ -71,10 +71,48 @@ public final class SkyblockerOff {
       // SkyNet Foraging (eigene Sweep-Vorschau)
       {"foraging.sweepOverlay.enableSweepOverlay", "false"},
       {"foraging.sweepOverlay.enableThrownAbilityOverlay", "false"},
+     // 175: alle Overlays der Bibliothek aus (siehe HUD)
+      {"uiAndVisuals.bars.enableVanillaStyleManaBar", "false"},
+      {"uiAndVisuals.healthBars.enabled", "false"},
+      {"uiAndVisuals.tabHud.showVanillaTabByDefault", "true"},
+      {"dungeons.dungeonMap.enableMap", "false"},
+      {"dungeons.dungeonScore.enableScoreHUD", "false"},
+      {"dungeons.terminalHud.enableTerminalHud", "false"},
+      {"mining.crystalsHud.enabled", "false"},
+      {"mining.glacite.coldOverlay", "false"},
+      {"slayers.enableHud", "false"},
+      {"slayers.displayBossbar", "false"},
+      {"slayers.highlightMinis", "OFF"},
+      {"slayers.highlightBosses", "OFF"},
+      {"slayers.miniBossSpawnAlert", "false"},
+      {"slayers.bossSpawnAlert", "false"},
+      {"helpers.fishing.fishingHookDisplay", "OFF"},
       {"general.specialEffects.rareDropEffects", "false"},
       {"general.specialEffects.rareDyeDropEffects", "false"}
    };
+   /** HUD-Elemente der Bibliothek (Info-Fenster, Tab-Fenster, Karte, Score, Leisten, Titel). */
+   static final String[] HUD = {
+      "fancy_tab_hud", "fancy_tab", "dungeon_map", "dungeon_score", "fire_freeze_staff_timer", "fancy_status_bars",
+      "vanilla_style_mana_bar_food", "vanilla_style_mana_bar_mount", "fishing_hook_display", "title_container"
+   };
    private static long lastCheck = 0L;
+
+   /** Nach dem Start aufrufen (dann hat die Bibliothek alles angemeldet): zeichnet danach nichts mehr auf den Bildschirm. */
+   public static int removeHud() {
+      int n = 0;
+      if (mgr() == null) {
+         return n;
+      }
+      for (String id : HUD) {
+         try {
+            net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.removeElement(net.minecraft.resources.Identifier.fromNamespaceAndPath("skyblocker", id));
+            n++;
+         } catch (IllegalArgumentException e) {
+            LOG.warn("SkyNet: background overlay {} not found", id);
+         }
+      }
+      return n;
+   }
 
    private SkyblockerOff() {
    }

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import net.skynet.common.Chat;
 import net.skynet.common.Fx;
+import net.skynet.common.HudCard;
 import net.skynet.common.ItemSession;
 import net.skynet.common.Theme;
 import net.skynet.common.World;
@@ -268,44 +269,38 @@ public final class Farming {
       return c >= 0 && c < 5 && r >= 0 && r < 5 ? PLOTS[r][c] : -1;
    }
 
-   static List<String> lines(boolean preview) {
-      List<String> l = new ArrayList<>();
+  static HudCard card(boolean preview) {
       ItemSession s = SESSION;
-      l.add("§a§l✿ Farming" + (s.idle() ? " §8(paused)" : " §a●"));
-      double c = s.estCoins();
-      double it = s.estItems();
-      l.add("§7Coins/h §6" + ItemSession.coinsFmt(s.perHour(c)) + "  §7Crops/h §a" + ItemSession.num(s.perHour(it)));
-      l.add("§7Session §6" + ItemSession.coinsFmt(c) + " §7· §a" + ItemSession.num(it) + " §7crops · §f" + ItemSession.time(s.activeMs));
+      double coins = s.estCoins();
+      double crops = s.estItems();
+      HudCard c = new HudCard("Farming", HudCard.item("MELON_DICER_3", net.minecraft.world.item.Items.GOLDEN_HOE), 0xFF55FF55)
+         .sub(ItemSession.num(crops) + " crops · " + ItemSession.time(s.activeMs)).live(!s.idle());
+      c.tiles(HudCard.Glyph.COIN, ItemSession.coinsFmt(s.perHour(coins)), "Coins/h", HudCard.GOLD,
+         net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.WHEAT), ItemSession.num(s.perHour(crops)), "Crops/h", 0xFF7CF08A);
       if (FarmingConfig.D.pestLine && (alive >= 0 || !INFESTED.isEmpty() || preview)) {
-         StringBuilder b = new StringBuilder("§2ൠ Pests §f" + Math.max(0, alive));
-         if (!INFESTED.isEmpty()) {
-            b.append(" §7· plots §f");
-            List<String> ps = new ArrayList<>();
-            for (int p : INFESTED.keySet()) {
-               ps.add(String.valueOf(p));
-            }
-            b.append(String.join(", ", ps));
+         double near = Double.MAX_VALUE;
+         for (Object[] p : PESTS_SEEN) {
+            near = Math.min(near, (Double)p[3]);
          }
-         if (!PESTS_SEEN.isEmpty()) {
-            double near = Double.MAX_VALUE;
-            for (Object[] p : PESTS_SEEN) {
-               near = Math.min(near, (Double)p[3]);
-            }
-            b.append(" §7· nearest §a").append(Math.round(near)).append("m");
+         List<String> ps = new ArrayList<>();
+         for (int p : INFESTED.keySet()) {
+            ps.add(String.valueOf(p));
          }
-         l.add(b.toString());
+         int n = Math.max(0, alive);
+         c.row(HudCard.Glyph.BUG, n + (n == 1 ? " Pest" : " Pests"), n > 0 ? 0xFFFF9F5A : 0xFF7CF08A, near < Double.MAX_VALUE ? Math.round(near) + "m away" : "",
+            ps.isEmpty() ? "" : (ps.size() == 1 ? "Plot " : "Plots ") + String.join(", ", ps), 0xFFF2F5FA);
       }
       List<Map.Entry<String, Long>> top = s.top(Math.max(0, Math.min(10, FarmingConfig.D.topItems)));
       if (!top.isEmpty()) {
-         l.add("");
-         for (Map.Entry<String, Long> e : top) {
-            double p = ItemSession.price(e.getKey());
-            l.add("§f" + e.getKey() + " §7×" + ItemSession.num(e.getValue()) + (Double.isNaN(p) ? "" : " §6" + ItemSession.coinsFmt(p * e.getValue())));
-         }
+         c.section("Session " + ItemSession.coinsFmt(coins));
       } else if (preview || s.idle()) {
-         l.add("§8Farm something to start…");
+         c.note("Farm something to start…");
       }
-      return l;
+     for (Map.Entry<String, Long> e : top) {
+         double p = ItemSession.price(e.getKey());
+         c.row(HudCard.named(e.getKey()), e.getKey(), 0xFFF2F5FA, "x" + ItemSession.num(e.getValue()), Double.isNaN(p) ? "" : ItemSession.coinsFmt(p * e.getValue()), HudCard.GOLD);
+      }
+      return c;
    }
 
    static String lower(String s) {

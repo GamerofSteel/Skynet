@@ -10,10 +10,13 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
- * Transparentes, verschiebbares Info-Fenster (Mining, Farming, Fishing …).
+ * Verschiebbares Info-Fenster: Skills als {@link HudCard}, Bazaar als Textzeilen im gleichen Rahmen.
  * Alle Fenster lassen sich gemeinsam in {@link HudMoveScreen} verschieben (Ziehen, Mausrad = Größe, R = Reset).
  */
 public final class HudBox {
+   /** Textfenster: Beginn der ersten Zeile und Höhe der Kopfzeile */
+   private static final int TOP = 4;
+   private static final int HEAD_LINE = 15;
    public static final List<HudBox> ALL = new ArrayList<>();
 
    /** Gespeicherte Lage: Anteil der Bildschirmbreite/-höhe, -1 = Standard. */
@@ -34,6 +37,10 @@ public final class HudBox {
    final float defY;
    /** belegter Platz am Rand (GUI-Pixel), dem das Fenster auf seiner Standardposition ausweicht; gilt auf der eigenen Seite */
    public java.util.function.IntSupplier reserve;
+   private Function<Boolean, HudCard> card;
+   private HudCard cardCache;
+   private int keepW = 0;
+   private long keepAt = 0L;
    private List<String> cache;
    private long cacheAt = 0L;
    private int[] lastRect;
@@ -60,6 +67,56 @@ public final class HudBox {
       ALL.removeIf(o -> o.id.equals(id));
       ALL.add(b);
       return b;
+   }
+
+   /** Fenster mit Kopf, Kacheln und Icons; card.apply(preview) liefert den Inhalt. */
+   public static HudBox registerCard(String id, String title, int accent, float defX, float defY, Supplier<Pos> pos, Runnable save,
+      BooleanSupplier visible, Function<Boolean, HudCard> card) {
+      HudBox b = register(id, title, accent, defX, defY, pos, save, visible, p -> List.of());
+      b.card = card;
+      return b;
+   }
+
+   private HudCard card(boolean preview) {
+      long now = System.currentTimeMillis();
+      if (!preview && this.cardCache != null && now - this.cacheAt < 500L) {
+         return this.cardCache;
+      }
+      HudCard c;
+      try {
+         c = this.card.apply(preview);
+      } catch (Throwable t) {
+         c = new HudCard(this.title, null, this.accent).note("error");
+      }
+      if (!preview) {
+         this.cardCache = c;
+         this.cacheAt = now;
+      }
+      return c;
+   }
+
+   /** Breite erst nach 5 s wieder verkleinern, sonst springt das Fenster mit jeder Zahl. */
+   private int steady(int w) {
+      long now = System.currentTimeMillis();
+      if (w >= this.keepW || now - this.keepAt > 5000L) {
+         this.keepW = w;
+         this.keepAt = now;
+      }
+      return this.keepW;
+   }
+
+   private int[] drawCard(GuiGraphicsExtractor g, Font f, int sw, int sh, boolean preview) {
+      HudCard c = this.card(preview);
+      int w = preview ? c.width(f) : this.steady(c.width(f));
+      int h = c.height();
+      int[] r = this.rect(sw, sh, w, h);
+      float sc = this.p().scale;
+      g.pose().pushMatrix();
+      g.pose().translate(r[0], r[1]);
+      g.pose().scale(sc, sc);
+      c.draw(g, f, w, h);
+      g.pose().popMatrix();
+      return r;
    }
 
    Pos p() {
@@ -106,12 +163,15 @@ public final class HudBox {
 
    /** Zeichnet das Fenster, gibt {x, y, w, h} (GUI-Koordinaten) zurück. */
    public int[] draw(GuiGraphicsExtractor g, Font f, int sw, int sh, boolean preview) {
+      if (this.card != null) {
+         return this.drawCard(g, f, sw, sh, preview);
+      }
       List<String> l = this.lines(preview);
       int w = 120;
-      int h = 6;
+      int h = TOP + 5;
       for (String s : l) {
-         w = Math.max(w, f.width(s) + 10);
-         h += s.isEmpty() ? 4 : 10;
+         w = Math.max(w, f.width(s) + 16);
+         h += s.isEmpty() ? 4 : h == TOP + 5 ? HEAD_LINE : 10;
       }
       int[] r = this.rect(sw, sh, w, h);
       if (!preview) {
@@ -123,16 +183,15 @@ public final class HudBox {
       g.pose().pushMatrix();
       g.pose().translate(r[0], r[1]);
       g.pose().scale(sc, sc);
-      g.fill(0, 0, w, h, 0x78101418);
-      g.fill(0, 0, 2, h, Theme.alpha(this.accent, 0xC0));
-      int y = 4;
+      HudCard.frame(g, w, h, 15, this.accent);
+      int y = TOP;
       for (String s : l) {
          if (s.isEmpty()) {
-            g.fill(6, y + 1, w - 6, y + 2, 0x30FFFFFF);
+            g.fill(8, y + 1, w - 8, y + 2, 0x30FFFFFF);
             y += 4;
          } else {
-            g.text(f, s, 6, y, -1, true);
-            y += 10;
+            g.text(f, s, 8, y, -1, true);
+            y += y == TOP ? HEAD_LINE : 10;
          }
       }
       g.pose().popMatrix();
@@ -163,9 +222,9 @@ public final class HudBox {
          return this.lastRect;
       }
       float sc = this.p().scale;
-      int y = 3;
+      int y = TOP - 1;
       for (int k = 0; k < i; k++) {
-         y += this.lastLines.get(k).isEmpty() ? 4 : 10;
+         y += this.lastLines.get(k).isEmpty() ? 4 : k == 0 ? HEAD_LINE : 10;
       }
       int h = this.lastLines.get(i).isEmpty() ? 4 : 10;
       int top = this.lastRect[1] + Math.round(y * sc);

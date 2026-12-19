@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.skynet.Fmt;
 import net.skynet.common.HudBox;
+import net.skynet.common.HudCard;
 import net.skynet.common.World;
 import net.skynet.qol.Gui;
 
@@ -28,7 +29,7 @@ public final class CommsHud {
    }
 
    static void register() {
-      box = HudBox.register("commissions", "Commissions", -10696449, 0.005F, 0.01F, () -> Config.D.commsPos, Config::save, CommsHud::visible, CommsHud::lines);
+      box = HudBox.registerCard("commissions", "Commissions", -10696449, 0.005F, 0.01F, () -> Config.D.commsPos, Config::save, CommsHud::visible, CommsHud::card);
       box.reserve = () -> mapSpace(true);
    }
 
@@ -122,11 +123,11 @@ public final class CommsHud {
       }
    }
 
-   private static String color(double p) {
-      return p >= 100.0 ? "§a" : (p >= 66.0 ? "§e" : (p >= 33.0 ? "§6" : "§c"));
+   private static int color(double p) {
+      return p >= 100.0 ? HudCard.GREEN : p >= 66.0 ? 0xFFFFE066 : p >= 33.0 ? 0xFFFFA940 : HudCard.RED;
    }
 
-   static List<String> lines(boolean preview) {
+   static HudCard card(boolean preview) {
       List<Comms.Entry> l = RUN.entries();
       if (preview && l.isEmpty()) {
          l = List.of(new Comms.Entry("Jade Gemstone Collector", 35), new Comms.Entry("Chest Looter", 72.5), new Comms.Entry("Goblin Slayer", 100));
@@ -134,32 +135,23 @@ public final class CommsHud {
       return build(l, RUN, widget || preview, Config.D.commissionHotmXp, System.currentTimeMillis());
    }
 
-   static List<String> build(List<Comms.Entry> l, Comms run, boolean widget, int learned, long now) {
-      List<String> out = new ArrayList<>();
-      out.add("§b§lCommissions");
+   static HudCard build(List<Comms.Entry> l, Comms run, boolean widget, int learned, long now) {
+      boolean paused = run.paused(now);
+      HudCard c = new HudCard("Commissions", HudCard.item("ROYAL_PIGEON", net.minecraft.world.item.Items.WRITABLE_BOOK), -10696449).sub(run.done() + " done").live(!paused);
       if (!widget) {
-         out.add("§7Not in your tab list.");
-         out.add("§7Turn on the Commissions widget.");
+         c.banner("Not in your tab list", HudCard.RED);
+         c.note("Turn on the Commissions widget.");
       } else if (l.isEmpty()) {
-         out.add("§8Loading…");
+         c.note("Loading…");
       }
       for (Comms.Entry e : l) {
          String p = e.done() ? "DONE" : (e.pct() % 1.0 == 0.0 ? String.valueOf((int)e.pct()) : String.format(java.util.Locale.US, "%.1f", e.pct())) + "%";
-         out.add("§f" + e.name() + " " + color(e.pct()) + p);
+         c.progress(e.name(), p, e.pct() / 100.0, color(e.pct()));
       }
-      out.add("");
       long avg = run.avg(now);
-      if (avg <= 0L) {
-         out.add("§7HotM XP/h §8after your first one");
-         out.add("§7Avg. per commission §8–");
-      } else {
-         int xp = learned > 0 ? learned : DEFAULT_XP;
-         out.add("§7HotM XP/h §b" + (learned > 0 ? "" : "~") + Fmt.num(run.xpPerHour(now, xp)));
-         out.add("§7Avg. per commission §f" + net.skynet.common.Theme.time(avg) + " §8(" + run.done() + " done)");
-      }
-      if (run.paused(now)) {
-         out.add("§8Paused, no progress");
-      }
-      return out;
+      int xp = learned > 0 ? learned : DEFAULT_XP;
+      c.tiles(HudCard.Glyph.POWDER, avg <= 0L ? "–" : (learned > 0 ? "" : "~") + Fmt.num(run.xpPerHour(now, xp)), "HotM XP/h", 0xFF6FE3FF,
+         HudCard.Glyph.CLOCK, avg <= 0L ? "–" : net.skynet.common.Theme.time(avg), "Average", 0xFFF2F5FA);
+      return c;
    }
 }

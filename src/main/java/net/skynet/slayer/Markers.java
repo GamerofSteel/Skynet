@@ -79,6 +79,10 @@ public final class Markers {
          }
 
          for (Entities.Target t : Entities.targets) {
+            // Minibosse nur markieren, solange die eigene Quest läuft und zum Slayer passt.
+            if (t.kind == Entities.Kind.MINIBOSS && !hunting(t)) {
+               continue;
+            }
             switch (t.kind) {
                case OWN_BOSS:
                   if (Config.D.markOwnBoss) {
@@ -96,15 +100,19 @@ public final class Markers {
                   }
             }
 
-            // Während der eigene Boss lebt: keine Miniboss-Strahlen (lenken nur ab).
+            // Strahlen nur beim Grinden, nicht während oder nach dem eigenen Boss.
             if (t.kind == Entities.Kind.MINIBOSS && Config.D.minibossTracer && !t.mob.isRemoved()
-               && Entities.ownBoss == null && Slayer.status != Slayer.Status.BOSS) {
+               && Entities.ownBoss == null && Slayer.status == Slayer.Status.GRINDING) {
                Vec3 p = t.mob.getPosition(pt);
                double h = t.mob == t.stand ? -1.0 : t.mob.getBbHeight() / 2.0F;
                tracer(g, p.x, p.y + h, p.z, -43521);
             }
          }
       }
+   }
+
+   private static boolean hunting(Entities.Target t) {
+      return Slayer.questActive && (Slayer.type == null || t.type == null || t.type == Slayer.type);
    }
 
    private static void tracer(GuiGraphicsExtractor g, double wx, double wy, double wz, int col) {

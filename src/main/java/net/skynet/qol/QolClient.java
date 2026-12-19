@@ -96,6 +96,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("window icon", () -> WindowIcon.apply(mc));
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
+      ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Safe.run("library hud off", SkyblockerOff::removeHud));
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> QolConfig.flush());
 
       Identifier late = Identifier.fromNamespaceAndPath("skynet_qol", "late");

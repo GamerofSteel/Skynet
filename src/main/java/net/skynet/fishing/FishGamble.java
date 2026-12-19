@@ -374,10 +374,11 @@ public final class FishGamble {
 
    /** Kopf der aktuellen Sea Creature: mitgeliefert (sicher), sonst NEU-Repo, sonst Ersatz. */
    static ItemStack mob(ItemStack fallback) {
-      if (creature == null) {
-         return fallback;
-      }
-      String sc = scId(creature.name());
+      return creature == null ? fallback : mob(creature, fallback);
+   }
+
+   static ItemStack mob(SeaCreature c, ItemStack fallback) {
+      String sc = scId(c.name());
       String key = sc.substring(0, sc.length() - 3).toLowerCase(Locale.ROOT);
       if (key.equals("reindrake")) {
          key = "yeti";

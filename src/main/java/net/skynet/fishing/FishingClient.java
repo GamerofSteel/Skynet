@@ -38,8 +38,8 @@ public class FishingClient implements ClientModInitializer {
       FishingConfig.load();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_fishing", "main"));
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_fishing.open", InputConstants.UNKNOWN.getValue(), cat));
-      HudBox box = HudBox.register("fishing", "Fishing", 0xFF00AAAA, 0.005F, 0.30F, () -> FishingConfig.D.hudPos, FishingConfig::save,
-         () -> FishingConfig.D.hud && Fishing.active() && !(FishingConfig.D.hideIdle && Fishing.idle()), Fishing::lines);
+      HudBox box = HudBox.registerCard("fishing", "Fishing", 0xFF00AAAA, 0.005F, 0.30F, () -> FishingConfig.D.hudPos, FishingConfig::save,
+         () -> FishingConfig.D.hud && Fishing.active() && !(FishingConfig.D.hideIdle && Fishing.idle()), Fishing::card);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetfi")
          .executes(c -> {
             pending = 1;

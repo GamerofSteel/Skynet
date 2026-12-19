@@ -37,6 +37,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.skynet.common.Chat;
 import net.skynet.common.Fx;
+import net.skynet.common.HudCard;
 import net.skynet.common.ItemSession;
 import net.skynet.common.World;
 import net.skynet.foraging.TreePlan.Kind;
@@ -699,44 +700,56 @@ public final class Foraging {
 
    // ---------------- Fenster ----------------
 
-   static List<String> lines(boolean preview) {
-      List<String> l = new ArrayList<>();
+  static HudCard card(boolean preview) {
       ItemSession s = SESSION;
       boolean full = ForagingConfig.D.treeSolver;
-      l.add("§6§l♣ Foraging" + (s.idle() ? " §8(paused)" : " §a●"));
-      double c = s.estCoins();
-      double it = s.estItems();
-      l.add("§7Coins/h §6" + ItemSession.coinsFmt(s.perHour(c)) + "  §7Logs/h §e" + ItemSession.num(s.perHour(it)));
-      l.add("§7Session §6" + ItemSession.coinsFmt(c) + " §7· §e" + ItemSession.num(it) + " §7logs · §f" + trees + " §7trees · §f" + ItemSession.time(s.activeMs));
+      HudCard c = new HudCard("Foraging", HudCard.item("TREECAPITATOR_AXE", net.minecraft.world.item.Items.GOLDEN_AXE), ForagingScreen.ACCENT)
+         .sub(trees + (trees == 1 ? " tree" : " trees") + " · " + ItemSession.time(s.activeMs)).live(!s.idle());
+      double coins = s.estCoins();
+      double logs = s.estItems();
+      net.minecraft.world.item.ItemStack log = net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.STRIPPED_SPRUCE_LOG);
+      c.tiles(HudCard.Glyph.COIN, ItemSession.coinsFmt(s.perHour(coins)), "Coins/h", HudCard.GOLD, log, ItemSession.num(s.perHour(logs)), "Logs/h", 0xFFE0B27A);
       Tree t = tree;
       if (sweep < 0.0) {
-         l.add("§cSweep not found §7– show it in the tab list (§f/tab§7)");
+         c.banner("Sweep not in your tab list (/tab)", HudCard.RED);
       } else if (t != null) {
-         l.add("§7Sweep §f" + fmt(sweep) + " §7· §f" + TreePlan.logs(t.kind, sweep) + " §7logs per hit");
+         int n = TreePlan.logs(t.kind, sweep);
+         int next = TreePlan.nextAt(t.kind, sweep);
+         c.wide(HudCard.Glyph.SWEEP, fmt(sweep), "Sweep", n + (n == 1 ? " log per hit" : " logs per hit"), next < 0 ? "maximum" : "+1 log at " + next,
+            next < 0 ? 1.0 : sweep / next, HudCard.SWEEP);
          Plan p = plan();
-         String next = nextPart(t);
-         l.add("§f" + t.kind.label + " §7· §f" + t.n + " §7logs left" + (full && p != null ? " · §e~" + p.hits() + (p.hits() == 1 ? " hit" : " hits") : ""));
+         String part = nextPart(t);
+         c.row(log(t), t.kind.label, 0xFFF2F5FA, t.n + (t.n == 1 ? " log left" : " logs left"), full && p != null ? "~" + p.hits() + (p.hits() == 1 ? " hit" : " hits") : "", 0xFFFFE066);
          if (aimedWrong && !aimed.isEmpty()) {
-            l.add("§c⚠ Wrong style §7– " + next + " first");
-         } else if (full && !next.isEmpty()) {
-            l.add("§7Now: §e" + next);
+            c.banner("Wrong style: " + part + " first", HudCard.RED);
+         } else if (full && !part.isEmpty()) {
+            c.row(null, "Now", 0xFF8D99AE, "", part, 0xFFFFE066);
          }
       } else {
-         l.add("§7Sweep §f" + fmt(sweep));
+         c.wide(HudCard.Glyph.SWEEP, fmt(sweep), "Sweep", "", "", -1.0, HudCard.SWEEP);
       }
       if (System.currentTimeMillis() - styleAt < 4000L && !styleHint.isEmpty()) {
-         l.add("§c⚠ " + styleHint);
+         c.banner(styleHint, HudCard.RED);
       }
       List<Map.Entry<String, Long>> top = s.top(Math.max(0, Math.min(10, ForagingConfig.D.topItems)));
       if (!top.isEmpty()) {
-         l.add("");
-         for (Map.Entry<String, Long> e : top) {
-            double p = ItemSession.price(e.getKey());
-            l.add("§f" + e.getKey() + " §7×" + ItemSession.num(e.getValue()) + (Double.isNaN(p) ? "" : " §6" + ItemSession.coinsFmt(p * e.getValue())));
-         }
+         c.section("Session " + ItemSession.coinsFmt(coins));
       } else if (preview || s.idle()) {
-         l.add("§8Chop a tree to start…");
+         c.note("Chop a tree to start…");
       }
-      return l;
+     for (Map.Entry<String, Long> e : top) {
+         double p = ItemSession.price(e.getKey());
+         c.row(HudCard.named(e.getKey()), e.getKey(), 0xFFF2F5FA, "x" + ItemSession.num(e.getValue()), Double.isNaN(p) ? "" : ItemSession.coinsFmt(p * e.getValue()), HudCard.GOLD);
+      }
+      return c;
+   }
+
+   private static net.minecraft.world.item.ItemStack log(Tree t) {
+      return net.skynet.common.Chrome.stack(switch (t.kind) {
+         case FIG -> net.minecraft.world.item.Items.STRIPPED_SPRUCE_LOG;
+         case MANGROVE -> net.minecraft.world.item.Items.MANGROVE_LOG;
+         case HELIX -> net.minecraft.world.item.Items.STRIPPED_BIRCH_LOG;
+         default -> net.minecraft.world.item.Items.OAK_LOG;
+      });
    }
 }

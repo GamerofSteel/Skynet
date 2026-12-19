@@ -12,6 +12,7 @@ import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.phys.Vec3;
 import net.skynet.common.Chat;
 import net.skynet.common.Fx;
+import net.skynet.common.HudCard;
 import net.skynet.common.ItemSession;
 import net.skynet.common.Theme;
 import net.skynet.slayer.Markers;
@@ -207,44 +208,53 @@ public final class Fishing {
       return lastCatch == 0L || System.currentTimeMillis() - lastCatch > 180_000L;
    }
 
-   static List<String> lines(boolean preview) {
-      List<String> l = new ArrayList<>();
-      boolean idle = idle();
+   static HudCard card(boolean preview) {
       List<String> hunt = huntGroups();
-      l.add("§3§l≈ Fishing" + (idle ? " §8(paused)" : " §a●") + " §7" + String.join(" + ", hunt));
-      l.add("§7Catches/h §b" + ItemSession.num(perHour(sessionTotal)) + "  §7Session §f" + sessionTotal + " §7· §f" + ItemSession.time(activeMs));
+      HudCard c = new HudCard("Fishing", HudCard.item("ROD_OF_THE_SEA", net.minecraft.world.item.Items.FISHING_ROD), 0xFF2BB8D9)
+         .sub((hunt.isEmpty() ? "" : String.join(" + ", hunt) + " · ") + ItemSession.time(activeMs)).live(!idle());
+      c.tiles(HudCard.Glyph.FISH, ItemSession.num(perHour(sessionTotal)), "Catches/h", 0xFF6FD8FF,
+         HudCard.item("ENCHANTED_RAW_FISH", net.minecraft.world.item.Items.COD), String.valueOf(sessionTotal), "Session", 0xFFF2F5FA);
       if (FishingConfig.D.showBobber && castAt > 0L) {
-         long s = (System.currentTimeMillis() - castAt) / 1000L;
-         l.add("§7Bobber §f" + s + "s" + (bitten ? " §c§l!!!" : ""));
-      }
-      if (last != null) {
-         l.add("§7Last: " + last.colored());
-      }
-      // „Fänge seit“: seltene Sea Creatures der aktuellen Gegend
-      List<String> since = new ArrayList<>();
-      for (SeaCreature c : SeaCreature.ALL) {
-         if (FishingConfig.D.showSince && hunt.contains(c.group()) && c.rarity() >= FishingConfig.D.sinceMinRarity) {
-            since.add(c.colored() + " §7" + FishingConfig.D.since.getOrDefault(c.name(), 0L));
+         if (bitten) {
+            c.banner("REEL IN!", HudCard.RED);
+         } else {
+            c.row(HudCard.Glyph.CLOCK, "Bobber", 0xFFB4BECF, "", (System.currentTimeMillis() - castAt) / 1000L + "s", 0xFFF2F5FA);
          }
       }
-      if (!since.isEmpty()) {
-         l.add("");
-         l.add("§8Catches since");
-         for (String s : since) {
-            l.add(s);
+      if (last != null) {
+         c.row(sea(last), last.name(), light(last), "", "last", 0xFF8D99AE);
+      }
+      // „Fänge seit“: seltene Sea Creatures der aktuellen Gegend
+      boolean head = false;
+      for (SeaCreature sc : SeaCreature.ALL) {
+         if (FishingConfig.D.showSince && hunt.contains(sc.group()) && sc.rarity() >= FishingConfig.D.sinceMinRarity) {
+            if (!head) {
+               c.section("Catches since");
+               head = true;
+            }
+            c.row(sea(sc), sc.name(), light(sc), "", String.valueOf(FishingConfig.D.since.getOrDefault(sc.name(), 0L)), 0xFFF2F5FA);
          }
       }
       if (!SESSION.isEmpty()) {
-         l.add("");
+         c.section("Session");
          List<Map.Entry<String, Long>> es = new ArrayList<>(SESSION.entrySet());
          es.sort((a, b) -> Long.compare(b.getValue(), a.getValue()));
          for (int i = 0; i < Math.min(FishingConfig.D.topCreatures, es.size()); i++) {
-            SeaCreature c = SeaCreature.byName(es.get(i).getKey());
-            l.add((c == null ? "§f" + es.get(i).getKey() : c.colored()) + " §7×" + es.get(i).getValue());
+            SeaCreature sc = SeaCreature.byName(es.get(i).getKey());
+            c.row(sc == null ? null : sea(sc), es.get(i).getKey(), sc == null ? 0xFFF2F5FA : light(sc), "", "x" + es.get(i).getValue(), 0xFFF2F5FA);
          }
       } else if (preview) {
-         l.add("§8Fish something to start…");
+         c.note("Fish something to start…");
       }
-      return l;
+      return c;
+   }
+
+   private static net.minecraft.world.item.ItemStack sea(SeaCreature sc) {
+      return FishGamble.mob(sc, FishGamble.vanilla(sc.icon()));
+   }
+
+   /** Seltenheitsfarbe, aufgehellt für dunklen Grund (Blau und Lila sind sonst kaum lesbar). */
+   private static int light(SeaCreature sc) {
+      return sc.rarity() == 2 || sc.rarity() == 3 ? net.skynet.qol.BarArt.mix(sc.argb(), 0xFFFFFFFF, 0.3F) : sc.argb();
    }
 }

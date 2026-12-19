@@ -39,8 +39,8 @@ public class ForagingClient implements ClientModInitializer {
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_foraging", "main"));
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_foraging.open", InputConstants.UNKNOWN.getValue(), cat));
       solverKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_foraging.solver", InputConstants.UNKNOWN.getValue(), cat));
-      HudBox box = HudBox.register("foraging", "Foraging", ForagingScreen.ACCENT, 0.005F, 0.55F, () -> ForagingConfig.D.hudPos, ForagingConfig::save,
-         () -> ForagingConfig.D.hud && Foraging.active() && !(ForagingConfig.D.hideIdle && Foraging.SESSION.idle()), Foraging::lines);
+      HudBox box = HudBox.registerCard("foraging", "Foraging", ForagingScreen.ACCENT, 0.005F, 0.55F, () -> ForagingConfig.D.hudPos, ForagingConfig::save,
+         () -> ForagingConfig.D.hud && Foraging.active() && !(ForagingConfig.D.hideIdle && Foraging.SESSION.idle()), Foraging::card);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetfo")
          .executes(c -> {
             pending = 1;

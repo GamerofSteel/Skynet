@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.skynet.common.Chat;
 import net.skynet.common.Fx;
+import net.skynet.common.HudCard;
 import net.skynet.common.ItemSession;
 import net.skynet.common.Theme;
 import net.skynet.common.World;
@@ -263,39 +264,36 @@ public final class Mining {
       };
    }
 
-   static List<String> lines(boolean preview) {
-      List<String> l = new ArrayList<>();
+  static HudCard card(boolean preview) {
       ItemSession s = SESSION;
-      l.add("§b§l⛏ Mining" + (s.idle() ? " §8(paused)" : " §a●"));
-      double c = s.estCoins();
+      double coins = s.estCoins();
       long gems = s.items(Mining::isGem);
-      l.add("§7Coins/h §6" + ItemSession.coinsFmt(s.perHour(c)) + "  §7Gems/h §d" + ItemSession.num(s.perHour(gems)));
-      l.add("§7Session §6" + ItemSession.coinsFmt(c) + " §7· §d" + ItemSession.num(gems) + " §7gems · §f" + ItemSession.time(s.activeMs));
-      if (MiningConfig.D.powder && !POWDER.isEmpty()) {
-         StringBuilder b = new StringBuilder("§7Powder/h");
+      HudCard c = new HudCard("Mining", HudCard.item("DIVAN_DRILL", net.minecraft.world.item.Items.PRISMARINE_SHARD), 0xFF55FFFF)
+         .sub(ItemSession.num(gems) + " gems · " + ItemSession.time(s.activeMs)).live(!s.idle());
+      c.tiles(HudCard.Glyph.COIN, ItemSession.coinsFmt(s.perHour(coins)), "Coins/h", HudCard.GOLD, HudCard.Glyph.GEM, ItemSession.num(s.perHour(gems)), "Gems/h", 0xFFFF7AE0);
+      if (MiningConfig.D.powder) {
          for (Map.Entry<String, Long> e : POWDER.entrySet()) {
-            String col = e.getKey().equals("Mithril") ? "§2" : e.getKey().equals("Gemstone") ? "§d" : "§b";
-            b.append(' ').append(col).append(e.getKey()).append(' ').append(ItemSession.num(s.perHour(e.getValue())));
+            int col = e.getKey().equals("Mithril") ? 0xFF3CCB7F : e.getKey().equals("Gemstone") ? 0xFFFF7AE0 : 0xFF6FE3FF;
+            c.row(HudCard.Glyph.POWDER, e.getKey() + " Powder", col, "", ItemSession.num(s.perHour(e.getValue())) + "/h", 0xFFF2F5FA);
          }
-         l.add(b.toString());
       }
       List<Map.Entry<String, Long>> top = s.top(Math.max(0, Math.min(10, MiningConfig.D.topItems)));
       if (!top.isEmpty()) {
-         l.add("");
-         for (Map.Entry<String, Long> e : top) {
-            double p = ItemSession.price(e.getKey());
-            l.add("§f" + e.getKey() + " §7×" + ItemSession.num(e.getValue()) + (Double.isNaN(p) ? "" : " §6" + ItemSession.coinsFmt(p * e.getValue())));
-         }
+         c.section("Session " + ItemSession.coinsFmt(coins));
       } else if (preview || s.idle()) {
-         l.add("§8Mine something to start…");
+         c.note("Mine something to start…");
+      }
+     for (Map.Entry<String, Long> e : top) {
+         double p = ItemSession.price(e.getKey());
+         c.row(HudCard.named(e.getKey()), e.getKey(), 0xFFF2F5FA, "x" + ItemSession.num(e.getValue()), Double.isNaN(p) ? "" : ItemSession.coinsFmt(p * e.getValue()), HudCard.GOLD);
       }
       if (MiningConfig.D.corpseTracker && (sessionCorpses > 0 || preview)) {
-         l.add("");
-         l.add("§7Corpses §f" + sessionCorpses + " §7· profit §6" + sign(sessionCorpseProfit));
+         c.section("Corpses");
+         c.row(null, "Opened", 0xFFF2F5FA, "x" + sessionCorpses, sign(sessionCorpseProfit), HudCard.GOLD);
          if (MiningConfig.D.showLastCorpse && !lastCorpse.isEmpty()) {
-            l.add("§7Last: " + lastCorpse);
+            c.note("Last: " + lastCorpse);
          }
       }
-      return l;
+      return c;
    }
 }
