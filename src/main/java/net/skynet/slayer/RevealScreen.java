@@ -133,6 +133,8 @@ public final class RevealScreen extends Screen implements Cinematic {
    private final Voxel.Cam vcam = this::toCam;
    private final float[] eyeBuf = new float[30];
    private int eyeN = 0;
+   /** Neue 3D-Bühne der sechs Slayer; null = alte Szene (Dungeons oder Fehler). */
+   private StageGui stage;
    private static final float BZ = 29.0F;
    private static final float PILLAR_S = 0.06F;
    private static final float[] BOSS_H = new float[]{5.6F, 4.2F, 4.6F, 6.6F, 5.6F, 5.8F};
@@ -380,6 +382,16 @@ public final class RevealScreen extends Screen implements Cinematic {
          this.pv[i] = r.nextInt(4);
          if (Math.abs(this.pz[i] - 24.0F) < 6.5F && Math.abs(this.px[i]) < 5.0F) {
             this.px[i] = side * (5.0F + r.nextFloat() * 4.0F);
+         }
+      }
+
+      this.stage = this.neo ? StageGui.of(this.kind, this.golden) : null;
+      if (this.stage != null) {
+         for (int i = 0; i < 64; i++) {
+            // Platz für das, was um den Altar lebt
+            if (Math.abs(this.pz[i] - 24.0F) < 7.5F && Math.abs(this.px[i]) < 6.5F) {
+               this.px[i] = Math.signum(this.px[i]) * (6.5F + 3.0F * r.nextFloat());
+            }
          }
       }
 
@@ -873,7 +885,7 @@ public final class RevealScreen extends Screen implements Cinematic {
             g.pose().translate(-w / 2.0F, -h / 2.0F);
             this.scene(g, w, h, t, sp);
             if (this.floor == 0) {
-               SlayerFx.world(g, this.kind, w, h, t, this.icx, this.icy, sp, t - this.tOpen, this.knock(t), this.knockN(t));
+               SlayerFx.world(g, this.stage != null, this.kind, w, h, t, this.icx, this.icy, sp, t - this.tOpen, this.knock(t), this.knockN(t));
             }
 
             if (!this.neo && t >= 1450L && t < this.tSum + 50L) {
@@ -924,7 +936,12 @@ public final class RevealScreen extends Screen implements Cinematic {
                this.revealFx(g, w, h, t);
                this.fireworks(g, w, h, t);
                if (this.floor == 0) {
-                  SlayerFx.reveal(g, this.kind, this.golden, w, h, t, this.cardX, this.cardY, t - this.tRev);
+                  long rv = t - this.tRev;
+                  if (this.stage != null && rv < 2000L) {
+                     this.stage.scene.burstBuild(rv / 1000.0F, this.cardX, this.cardY, h);
+                     this.stage.draw(g, true, -2.0F);
+                  }
+                  SlayerFx.reveal(g, this.stage != null, this.kind, this.golden, w, h, t, this.cardX, this.cardY, t - this.tRev);
                }
             }
 
@@ -1266,14 +1283,27 @@ public final class RevealScreen extends Screen implements Cinematic {
       }
 
       this.sky(g, w, h, t);
-      this.bossFace(g, w, h, t, sp);
+      if (this.stage == null) {
+         this.bossFace(g, w, h, t, sp);
+      }
       this.horizon(g, w, h, t);
-      this.ground(g, w, h, t);
+      if (this.stage == null) {
+         this.ground(g, w, h, t);
+      }
       g.fillGradient(0, hor - 26, w, hor, a(this.lk.fog, 0), a(this.lk.fog, 46));
       g.fillGradient(0, hor, w, hor + 46, a(this.lk.fog, 46), a(this.lk.fog, 0));
-      boolean altar = false;
+boolean altar = false;
+if (this.stage != null) {
+   this.stageSet(t, sp);
+   this.stage.scene.build();
+   float split = this.stage.scene.s.depth(0.0F, 24.0F);
+   this.stage.draw(g, true, split);
+   this.altar(g, t, sp);
+   altar = true;
+   this.stage.draw(g, false, split);
+}
 
-      for (int i = 63; i >= 0; i--) {
+for (int i = this.stage != null ? -1 : 63; i >= 0; i--) {
          if (!altar && this.pz[i] < 24.0F) {
             this.altar(g, t, sp);
             altar = true;
@@ -1311,7 +1341,31 @@ public final class RevealScreen extends Screen implements Cinematic {
       this.vignette(g, w, h);
    }
 
-   private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
+private void stageSet(long t, float sp) {
+   SlayerStage a = this.stage.scene;
+   a.T = t / 1000.0F;
+   a.S = (t - this.tSum - 150L) / 1000.0F;
+   a.open = t >= this.tOpen ? (t - this.tOpen) / 1000.0F : -1.0F;
+   a.sp = sp;
+   a.charge = clamp((float)(t - this.tCharge) / (float)Math.max(1L, this.tVerdict - this.tCharge));
+   a.kn = t >= this.tOpen ? 0.0F : this.knock(t);
+   a.glow = this.lk.glow & 0xFFFFFF;
+   a.px = this.px;
+   a.pz = this.pz;
+   a.ph = this.ph;
+   a.pv = this.pv;
+   Stage s = a.s;
+   s.camX = this.camX;
+   s.camY = this.camY;
+   s.camZ = this.camZ;
+   s.cosY = this.cosY;
+   s.sinY = this.sinY;
+   s.cxS = this.cxS;
+   s.horS = this.horS;
+   s.fS = this.fS;
+}
+
+private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
       int hor = (int)this.horS;
       if (this.kind != 1 && this.kind != 4) {
          int n = this.baked ? 34 : (this.kind == 3 ? 50 : 100);
@@ -2008,9 +2062,14 @@ public final class RevealScreen extends Screen implements Cinematic {
    }
 
    private void altar(GuiGraphicsExtractor g, long t, float sp) {
-      this.boss(g, t);
-      this.pillars(g, t, true);
-      this.deco(g, true);
+      if (this.stage == null) {
+         this.boss(g, t);
+         this.pillars(g, t, true);
+         this.deco(g, true);
+      } else {
+         this.eyeN = 0;
+         this.voxLight(t, this.summon(t));
+      }
       int base = this.lk.altar;
       int top = shade(base, 1.3F);
       int front = shade(base, 0.82F);
@@ -2082,8 +2141,10 @@ public final class RevealScreen extends Screen implements Cinematic {
          this.chest(g, t, sp);
       }
       this.souls(g, t, sp, false);
-      this.deco(g, false);
-      this.pillars(g, t, false);
+      if (this.stage == null) {
+         this.deco(g, false);
+         this.pillars(g, t, false);
+      }
    }
 
    private void deco(GuiGraphicsExtractor g, boolean back) {
@@ -2242,7 +2303,9 @@ public final class RevealScreen extends Screen implements Cinematic {
    private void summonFx(GuiGraphicsExtractor g, int w, int h, long t, float sp) {
       float gone = t >= this.tOpen ? clamp((float)(t - this.tOpen) / 350.0F) : 0.0F;
       float vis = 1.0F - gone;
-      switch (this.kind) {
+      switch (this.stage != null ? -1 : this.kind) {
+         case -1:
+            break;
          case 0:
             for (int j = 0; j < 8; j++) {
                double an = j * Math.PI / 4.0 + 0.3;

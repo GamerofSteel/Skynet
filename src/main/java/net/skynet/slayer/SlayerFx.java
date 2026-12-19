@@ -44,7 +44,7 @@ final class SlayerFx {
 
    // ---------------------------------------------------------------- Beschwörung (Kiste wird bearbeitet)
 
-   static void world(GuiGraphicsExtractor g, int kind, int w, int h, long t, float cx, float cy, float sp, long open, float kk, int kn) {
+   static void world(GuiGraphicsExtractor g, boolean stage, int kind, int w, int h, long t, float cx, float cy, float sp, long open, float kk, int kn) {
       float vis = sp <= 0.0F ? 0.0F : (open > 0L ? 1.0F - clamp(open / 1400.0F) : 1.0F);
       if (vis < 0.02F) {
          return;
@@ -53,8 +53,20 @@ final class SlayerFx {
       float S = h / 240.0F;
       float gy = cy + 34.0F * S;
       float k1 = Math.min(1.0F, kk);
-      switch (kind) {
-         case 0 -> rev(g, t, cx, gy, sp, k1, vis, S);
+if (stage) {
+   // die 3D-Bühne zeigt alles Körperliche, hier bleiben nur Effekte auf der Linse
+   if (kind == 2 && k1 > 0.0F) {
+      claws(g, cx, cy, 70.0F * S, kn % 2 == 0 ? 1.0F : -1.0F, 1.0F - k1, k1 * vis, S);
+   } else if (kind == 3) {
+      glitch(g, w, h, t, k1, vis, S);
+   } else if (kind == 5) {
+      bloodRain(g, w, h, t, k1, vis, S);
+   }
+   return;
+}
+
+switch (kind) {
+   case 0 -> rev(g, t, cx, gy, sp, k1, vis, S);
          case 1 -> tara(g, w, h, t, cx, cy, sp, k1, vis, S);
          case 2 -> sven(g, w, h, t, cx, cy, gy, sp, k1, kn, vis, S);
          case 3 -> voidg(g, w, h, t, cx, cy, gy, sp, k1, vis, S);
@@ -298,6 +310,10 @@ final class SlayerFx {
          glow(g, bx, gy, 12.0F * S, PAL[3][0], (int)(150.0F * on * vis));
       }
 
+      glitch(g, w, h, t, k1, vis, S);
+   }
+
+   private static void glitch(GuiGraphicsExtractor g, int w, int h, long t, float k1, float vis, float S) {
       if (k1 > 0.25F) {
          int fr = (int)(t / 40L);
 
@@ -363,7 +379,7 @@ final class SlayerFx {
       disc(g, x, gy - 4.0F * S, 5.0F * S, a(0xFFFFF4C0, al));
    }
 
-   private static void rift(GuiGraphicsExtractor g, int w, int h, long t, float cx, float cy, float sp, float k1, float vis, float S) {
+   private static void bloodRain(GuiGraphicsExtractor g, int w, int h, long t, float k1, float vis, float S) {
       for (int i = 0; i < 60; i++) {
          float u = (t / 700.0F * (0.8F + rnd(i + 500) * 0.6F) + rnd(i + 510)) % 1.0F;
          float x = rnd(i + 520) * w;
@@ -385,6 +401,10 @@ final class SlayerFx {
          }
       }
 
+   }
+
+   private static void rift(GuiGraphicsExtractor g, int w, int h, long t, float cx, float cy, float sp, float k1, float vis, float S) {
+      bloodRain(g, w, h, t, k1, vis, S);
       float op = easeOut(clamp(sp * 1.5F));
 
       for (int i = 0; i < 7; i++) {
@@ -417,7 +437,7 @@ final class SlayerFx {
 
    // ---------------------------------------------------------------- Aufdecken
 
-   static void reveal(GuiGraphicsExtractor g, int kind, boolean gold, int w, int h, long t, float cx, float cy, long rv) {
+   static void reveal(GuiGraphicsExtractor g, boolean stage, int kind, boolean gold, int w, int h, long t, float cx, float cy, long rv) {
       if (rv < 0L || rv > 2000L) {
          return;
       }
@@ -446,7 +466,7 @@ final class SlayerFx {
                ring(g, cx, cy, R, R * 0.75F, 1.0F, a(PAL[1][2], 0.5F * k));
             }
 
-            for (int i = 0; i < 14; i++) {
+            for (int i = 0; i < 14 && !stage; i++) {
                double an = rnd(i + 600) * Math.PI * 2;
                float d = easeOut(u) * (90.0F + rnd(i + 610) * 160.0F) * S;
                spider(g, cx + cos(an) * d, cy + sin(an) * d * 0.7F, 2.6F * S, t + i * 41L, k);

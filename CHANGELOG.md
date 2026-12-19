@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.177
+- All six slayer drop reveals are rebuilt in real 3D, only the crystal, the altar and the upgrade bar stayed as they were
+- The bosses are real models now and look like in SkyBlock: Revenant Horror with armor and scythe, Tarantula Broodfather, Sven Packmaster, Voidgloom Seraph with its beacon, Inferno Demonlord with its blaze rods and Riftstalker Bloodfiend. They rise behind the altar, move, attack and react to every step of the rarity
+- Revenant: the flying green arms are gone. Real zombie arms with fingers break through the ground and grab for the crystal, zombies dig themselves out, TNT flies
+- Tarantula: spiders crawl, climb down on threads and hatch from egg sacs. Sven: a running wolf pack, ice spikes and snowy spruces. Voidgloom: teleporting endermen, beacons, end crystals with beams. Inferno: fire pillars, blazes and demons. Riftstalker: opening coffins, vampires, bats and blood tentacles
+- When the item is revealed, the pillars break and everything around the altar flies towards you
+
 ## 5.0.176
 - Fixed double counting in Foraging, Mining, Farming and Money: items that get compacted are now taken off again, so 160 Fig Logs and the Enchanted Fig Log made from them no longer count twice. Coins/h was far too high before
 - Logs/h, crops/h and items/h count an enchanted item as the 160 items inside it, so compacting doesn't change your rate
