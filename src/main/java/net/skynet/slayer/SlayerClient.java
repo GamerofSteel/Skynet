@@ -234,8 +234,8 @@ public class SlayerClient implements ClientModInitializer {
             Identifier.fromNamespaceAndPath("skynet_slayer", "hud"),
             (g, dt) -> Safe.run("slayer hud", () -> Hud.render(g, dt.getGameTimeDeltaPartialTick(true)))
          );
-         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "sven"), (g, dt) -> Safe.run("sven hud", () -> SvenSolver.hud(g)));
-         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "void"), (g, dt) -> Safe.run("void hud", () -> VoidSolver.hud(g)));
+         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "sven"), (g, dt) -> SlayerOverlays.hints(g, "sven hud", () -> SvenSolver.hud(g)));
+         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "void"), (g, dt) -> SlayerOverlays.hints(g, "void hud", () -> VoidSolver.hud(g)));
          HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "zealot"), (g, dt) -> Safe.run("zealot hud", () -> ZealotTracker.hud(g)));
          net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClientSide()) {

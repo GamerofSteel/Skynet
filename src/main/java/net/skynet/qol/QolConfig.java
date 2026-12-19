@@ -88,6 +88,10 @@ public final class QolConfig {
       public boolean storagePreview = true;
       /** Tooltip: Inhalt von Personal Compactor/Deletor */
       public boolean compactorPreview = true;
+      /** Tooltip: deckender Hintergrund, damit der Text auch mit durchsichtigen Texture-Packs lesbar bleibt */
+      public boolean solidTooltips = true;
+      /** Versatz, Größe und Schalter der Overlays ohne eigene Position (/skynet overlay) */
+      public java.util.Map<String, net.skynet.common.Overlays.Shift> overlays = new java.util.LinkedHashMap<>();
       /** Slot-Lock: L über einem Inventar-Slot sperrt ihn (kein Klicken, Tauschen, Droppen) */
       public boolean slotLock = true;
       public java.util.List<Integer> lockedSlots = new java.util.ArrayList<>();

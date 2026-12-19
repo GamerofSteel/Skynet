@@ -14,7 +14,9 @@ import org.joml.Matrix3x2f;
 /** Bindeglied zwischen {@link Stage} und Minecraft: Texturen aus dem Spiel, Atlas hochladen, Stapel zeichnen. */
 final class StageGui {
    private static final Map<Integer, StageGui> CACHE = new HashMap<>();
+   /** Slayer-Szene; null bei Fishing. */
    final SlayerStage scene;
+   private final Stage stage;
    private final Stage.Atlas atlas;
    private final String name;
    private RevealArt.Tex tex;
@@ -23,6 +25,15 @@ final class StageGui {
       this.name = "stage" + kind + (golden ? "g" : "");
       this.atlas = new Stage.Atlas(StageGui::load);
       this.scene = new SlayerStage(kind, golden, this.atlas);
+      this.stage = this.scene.s;
+   }
+
+   /** Für {@link FishReveal}: eigener Atlas, die Szene baut der Aufrufer. */
+   StageGui(String name, java.util.function.Function<Stage.Atlas, Stage> make) {
+      this.name = name;
+      this.atlas = new Stage.Atlas(StageGui::load);
+      this.scene = null;
+      this.stage = make.apply(this.atlas);
    }
 
    /** null, wenn etwas schiefgeht; der Reveal zeichnet dann seine alte Szene. */
@@ -64,7 +75,7 @@ final class StageGui {
          this.tex = c.upload(this.name);
          this.atlas.dirty = false;
       }
-      Stage.Batch b = this.scene.s.batch(back, split);
+      Stage.Batch b = this.stage.batch(back, split);
       if (b.n > 0 && !Quads.draw(g, this.tex.id(), b.v, b.c, b.n)) {
          this.slow(g, b);
       }

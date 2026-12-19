@@ -39,18 +39,15 @@ final class MobScene {
 
    /** Ende der Szene (Tod bzw. Flucht vorbei). */
    static long endAt(int level) {
-      return level >= 3 ? ATT[2] + 1800L : ATT[hits(level)] + 1900L;
+      return level >= 3 ? ATT[2] + 2400L : ATT[hits(level)] + 1900L;
    }
 
    static long finaleAt(String mob) {
-      return mob.equals("Great White Shark") ? ATT[2] + 350L + (long)(0.92 * JUMP_MS) : dieAt() + 300L;
+      return mob.equals("Great White Shark") ? ATT[2] + 350L + (long)(0.92 * JUMP_MS) : ATT[2] + 700L;
    }
 
    static String finaleText(String mob) {
-      return switch (mob) {
-         case "Great White Shark" -> "§c§lCHOMP!";
-         default -> "§6§l✦ " + mob + " ✦";
-      };
+      return mob.equals("Great White Shark") ? "§c§lCHOMP!" : "§6§l✦ " + mob + " ✦";
    }
 
    static long dieAt() {

@@ -630,6 +630,9 @@ final class Stage {
       this.draw(m, x, y, z, yaw, 0.0F, 0.0F, s, -1, -1.0F, 0);
    }
 
+   /** Drehung um die eigene Hochachse des Modells, vor allen anderen. */
+   float spin;
+
    /** s = Welteinheiten je Modelleinheit. boom >= 0: Sekunden seit dem Zerplatzen. Alles unter y = 0 verschwindet im Boden. */
    void draw(Model m, float x, float y, float z, float yaw, float pitch, float roll, float s, int tint, float boom, int seed) {
       int np = m.parts.size();
@@ -656,6 +659,15 @@ final class Stage {
       t[9] = x;
       t[10] = y;
       t[11] = z;
+      if (this.spin != 0.0F) {
+         float c = (float)Math.cos(this.spin);
+         float d = (float)Math.sin(this.spin);
+         for (int r = 0; r < 9; r += 3) {
+            float a = t[r];
+            t[r] = c * a - d * t[r + 2];
+            t[r + 2] = d * a + c * t[r + 2];
+         }
+      }
       float[] M = this.MT;
       for (int i = 0; i < np; i++) {
          Part p = m.parts.get(i);

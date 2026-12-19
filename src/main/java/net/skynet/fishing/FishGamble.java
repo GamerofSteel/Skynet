@@ -1022,6 +1022,16 @@ public final class FishGamble {
          sharkCues(t, hits, miss);
          return;
       }
+      // Auftauchen und Finale wie in FishStage
+      boolean lava = MobScene.spec(creature.name()).env() == MobScene.LAVA;
+      if (at(t, 430L, 120)) {
+         snd("entity.generic.splash", 0.6F, 1.0F);
+         snd(lava ? "item.bucket.empty_lava" : "entity.player.splash.high_speed", 0.7F, 1.0F);
+      }
+      if (level >= 3 && at(t, MobScene.ATT[2] + 550L, 127)) {
+         snd("entity.firework_rocket.large_blast", 0.7F, 1.0F);
+         snd("entity.firework_rocket.twinkle", 1.0F, 0.8F);
+      }
       if (at(t, 150L, 100)) {
          snd(s[0], 0.9F, 0.9F);
          snd(MobScene.spec(creature.name()).env() == MobScene.LAVA ? "block.lava.pop" : "entity.player.splash.high_speed", 0.8F, 0.7F);
@@ -1030,10 +1040,11 @@ public final class FishGamble {
          long a = MobScene.ATK[k];
          boolean runs = (miss < 0L || a < miss) && (level < 3 || a < MobScene.dieAt());
          if (runs && at(t, a + 120L, 101 + k)) {
-            snd(s[1], 0.85F + 0.1F * k, 0.7F);
+            snd(s[0], 1.2F + 0.1F * k, 0.45F);
          }
          long imp = MobScene.ATT[k];
          if (k < hits && at(t, imp, 111 + k)) {
+            snd(s[1], 0.85F + 0.1F * k, 1.0F);
             snd("block.note_block.chime", 0.9F + 0.2F * k, 0.9F);
             snd("entity.experience_orb.pickup", 1.0F + 0.15F * k, 0.6F);
          }
@@ -1047,7 +1058,7 @@ public final class FishGamble {
          snd(sp.esc() == MobScene.VANISH ? "entity.enderman.teleport" : sp.esc() == MobScene.FLYAWAY ? "entity.ender_dragon.flap" : "entity.player.splash.high_speed", 0.9F, 0.8F);
       }
       if (level >= 3) {
-         if (at(t, MobScene.ATT[2] + 150L, 117)) {
+         if (at(t, MobScene.ATT[2] + 560L, 117)) {
             snd(s[0], 1.0F, 0.9F);
             snd("ui.toast.challenge_complete", 1.0F, 0.6F);
          }
@@ -1064,6 +1075,7 @@ public final class FishGamble {
          return;
       }
       int A = (int)(255 * vis);
+      if (!net.skynet.slayer.FishReveal.draw(g, creature.name(), t, level, sw, sh, vis)) {
       MobScene.In in = new MobScene.In();
       in.t = t;
       in.seed = seed;
@@ -1078,6 +1090,7 @@ public final class FishGamble {
       net.skynet.common.mesh.MeshGui.draw(g, fr.ops);
       if (fr.flash > 0.0) {
          g.fill(0, 0, sw, sh, tint(fr.flashRgb, (int)(255 * Math.min(1.0, fr.flash) * vis)));
+      }
       }
       // Vignette
       g.fillGradient(0, 0, sw, sh / 4, tint(0x000000, A / 2), tint(0x000000, 0));
@@ -1209,7 +1222,19 @@ public final class FishGamble {
       for (int j = 0; j <= 7; j++) {
          in.hit[j] = hitAt(j);
       }
-      BoaScene.Frame fr = BoaScene.frame(in);
+      double stage = net.skynet.slayer.FishReveal.boa(g, t, in.hit, SCOPE_AT, lastShot(), missAt(), missPart(), sw, sh, vis);
+      BoaScene.Frame fr = new BoaScene.Frame();
+      if (stage >= 0.0) {
+         fr.scope = stage;
+         fr.headshot = hitAt(0) >= 0L && t >= hitAt(0);
+         for (int k = 0; k < shots(); k++) {
+            fr.armed |= t >= SHOT_T[k] - 260L && t < SHOT_T[k] + 60L;
+         }
+         for (int j = 1; j < 8; j++) {
+            fr.hits += in.hit[j] >= 0L && t >= in.hit[j] ? 1 : 0;
+         }
+      } else {
+      fr = BoaScene.frame(in);
       // Himmel (Dunst über dem Bayou), dann die 3D-Szene
       g.fillGradient(0, 0, sw, sh * 11 / 20, tint(BoaScene.SKY_TOP, A), tint(BoaScene.SKY_LOW, A));
       g.fill(0, sh * 11 / 20, sw, sh, tint(BoaScene.FOG, A));
@@ -1222,6 +1247,7 @@ public final class FishGamble {
             int x = (int)(bx + y * 0.42F);
             g.fill(x, y, x + 18 + y / 16, y + 4, tint(0xFFF4C8, (int)(A * (0.05 + 0.025 * Math.sin(ts * 1.2 + i)) * (1.0 - fr.scope))));
          }
+      }
       }
       // Zielfernrohr: schwarzer Rand außerhalb des Kreises + Spyglass-Ring
       if (fr.scope > 0.01) {

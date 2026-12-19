@@ -99,6 +99,9 @@ public final class Alerts {
          int h = s.isEmpty() ? 22 : 34;
          int x = (sw - w) / 2;
          int y = 12;
+         if (!net.skynet.common.Overlays.begin(g, "alert", 1.0F, x, y, w, h, sw, mc.getWindow().getGuiScaledHeight())) {
+            return;
+         }
          float a = Math.min(1.0F, (float)(until - now) / 600.0F);
          int alpha = (int)(240.0F * a);
          Theme.box(g, x, y, w, h, Theme.alpha(-15789022, alpha), Theme.alpha(-18905, alpha));
@@ -107,6 +110,7 @@ public final class Alerts {
          if (!s.isEmpty()) {
             g.text(f, s, x + 14, y + 20, Theme.alpha(-1446409, Math.max(16, alpha)), false);
          }
+         net.skynet.common.Overlays.end(g);
       }
    }
 }

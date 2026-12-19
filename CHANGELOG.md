@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.0.178
+- All fishing drop animations are rebuilt in real 3D with the same engine as the new slayer reveals: waving water and lava, weather, light, followers and reacting surroundings. The idea behind every animation stayed the same, it just looks far better
+- Great White Shark: the fin circles your bobber and bites three times, then the shark bursts out of the water on your hook, jumps right into your face and snaps
+- Wiki Tiki: the three lower heads stand the wrong way round and spin like rollers. If all three turn to you, fire rings burst from the crown and the Tiki Mask is yours
+- Titanoboa: you still aim through the sniper scope, now at a sea serpent whose body bursts piece by piece up to the headshot
+- Thunder calls three huge bolts, Lord Jawbus strikes with fireballs, a jump and a fire sphere, Plhlegblast makes geysers erupt, Ragnarok slams down with waves of fire, Fiery Scuttler spits lava, Grim Reaper swings its scythe, Phantom Fisher casts its rod and teleports, Yeti throws ice boulders at your boat, Reindrake breathes fire, Blue Ringed Octopus squirts ink in your face, The Loch Emperor shoots arrows, Water Hydra slashes and gets a second hydra, Alligator does death rolls
+- If an attempt fails, it fizzles out and the creature escapes
+- New sounds that match every action
+- Item tooltips now show prices for attribute shards and for enchanted books in Bazaar menus
+- Item tooltips have a solid background, so the text stays readable with transparent texture packs (Settings → Inventory & QoL)
+- New: `/skynet overlay` opens one editor for every SkyNet overlay. Search the list, switch overlays on or off, drag them anywhere, resize them with the mouse wheel. Health, mana, defense, vitality and overflow can be moved one by one or together (Shift + drag)
+- Popups like MINIBOSS! or a rare Sea Creature can be moved and resized there too, as well as alerts and the dungeon run summary
+
 ## 5.0.177
 - All six slayer drop reveals are rebuilt in real 3D, only the crystal, the altar and the upgrade bar stayed as they were
 - The bosses are real models now and look like in SkyBlock: Revenant Horror with armor and scythe, Tarantula Broodfather, Sven Packmaster, Voidgloom Seraph with its beacon, Inferno Demonlord with its blaze rods and Riftstalker Bloodfiend. They rise behind the altar, move, attack and react to every step of the rarity

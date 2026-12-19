@@ -45,6 +45,7 @@ public class SkyNetClient implements ClientModInitializer {
    private static long lastCommand = 0L;
    private static KeyMapping settingsKey;
    private static volatile boolean pendingSettings = false;
+   private static volatile boolean pendingOverlay = false;
 
    public void onInitializeClient() {
       Store.load();
@@ -91,6 +92,14 @@ public class SkyNetClient implements ClientModInitializer {
             })));
          }
       });
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
+         for (String k : new String[]{"overlay", "Overlay"}) {
+            d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
+               pendingOverlay = true;
+               return 1;
+            })));
+         }
+      });
       ItemTooltipCallback.EVENT.register(SkyNetClient::tooltip);
       ChestPortfolio.register();
       Alerts.register();
@@ -112,6 +121,11 @@ public class SkyNetClient implements ClientModInitializer {
             if (mc.gui.screen() == null) {
                pendingSettings = true;
             }
+         }
+
+         if (pendingOverlay) {
+            pendingOverlay = false;
+            mc.gui.setScreen(new net.skynet.common.OverlayScreen(null));
          }
 
          if (pendingSettings) {
@@ -245,9 +259,16 @@ public class SkyNetClient implements ClientModInitializer {
       }
    }
 
+   /** Preis-ID; Shards und Bazaar-Bücher werden über den Namen aufgelöst. */
+   private static String priceId(ItemStack stack, List<Component> lines) {
+      String id = skyblockId(stack);
+      List<String> texts = lines.stream().limit(2).map(Component::getString).toList();
+      return net.skynet.bazaar.ItemId.resolve(id, stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK), texts);
+   }
+
    private static void tooltip(ItemStack stack, TooltipContext ctx, TooltipFlag flag, List<Component> lines) {
       if (Store.S.tooltips) {
-         String id = skyblockId(stack);
+         String id = priceId(stack, lines);
          if (id != null) {
             int n = Math.max(1, stack.getCount());
             boolean shift = Minecraft.getInstance().hasShiftDown();

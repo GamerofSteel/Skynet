@@ -17,6 +17,8 @@
     "WindowTitleMixin",
     "RecipeBookOverlayMixin",
     "PauseInactiveMixin",
+    "TooltipBackgroundMixin",
+    "PopupTitleMixin",
     "SoftScreenMixin"
   ],
   "injectors": {

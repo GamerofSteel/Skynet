@@ -160,6 +160,11 @@ public final class BossBar {
 
       int x = (vw - W) / 2;
       int y = 4;
+      float os = Hud.base();
+      float ovh = net.minecraft.client.Minecraft.getInstance().getWindow().getGuiScaledHeight() / os;
+      if (!net.skynet.common.Overlays.begin(g, "slayer_bossbar", os, x, y, W, H, vw, ovh)) {
+         return;
+      }
       g.pose().pushMatrix();
       g.pose().translate(x, y);
       float flash = Math.max(0.0F, 1.0F - (float)(now - hitAt) / 250.0F);
@@ -214,6 +219,7 @@ public final class BossBar {
       Deco.draw(g, t, W, H, false);
       net.skynet.Safe.took("slayer bossbar: deco", td0);
       g.pose().popMatrix();
+      net.skynet.common.Overlays.end(g);
    }
 
    /** Grün → Gelb → Rot je nach Rest-HP. */

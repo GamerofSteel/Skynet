@@ -17,6 +17,7 @@ import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.skynet.common.Overlays;
 import net.skynet.gui.Theme;
 
 /**
@@ -282,17 +283,43 @@ public final class PetHud {
          Object[] p = parse(d.petName); // alter Eintrag aus 5.0.140
          set((String)p[0], (Integer)p[1], d.petProgress / 1000.0F, d.petColor);
       }
-      Font f = mc.font;
-      int col = d.petColor >= 0 ? 0xFF000000 | d.petColor : Gui.LILAC;
-      int w = 21 + f.width(d.petName) + 5;
-      int h = 18;
       int sw = mc.getWindow().getGuiScaledWidth();
       int sh = mc.getWindow().getGuiScaledHeight();
-      int x = sw / 2 - 91 - 6 - w;
-      int y = sh - h - 2;
-      if (x < 2) {
+      int[] r = rect(mc.font, d.petName, sw, sh);
+      if (r[0] < 2 && !Overlays.moved("pet")) {
          return;
       }
+      if (Overlays.begin(g, "pet", 1.0F, r[0], r[1], r[2], r[3], sw, sh)) {
+         draw(g, mc.font, d, r);
+         Overlays.end(g);
+      }
+   }
+
+   private static int[] rect(Font f, String name, int sw, int sh) {
+      int w = 21 + f.width(name) + 5;
+      return new int[]{sw / 2 - 91 - 6 - w, sh - 18 - 2, w, 18};
+   }
+
+   /** Vorschau für den Overlay-Editor: aktuelles Pet, sonst ein Beispiel. */
+   public static Overlays.Part preview(GuiGraphicsExtractor g, Font f, int sw, int sh) {
+      QolConfig.Data d = QolConfig.D;
+      if (d.petName == null || d.petName.isEmpty() || d.petName.startsWith("[Lvl")) {
+         d = new QolConfig.Data();
+         d.petName = "Golden Dragon";
+         d.petLevel = 200;
+         d.petColor = 0xFFAA00;
+      }
+      QolConfig.Data p = d;
+      int[] r = rect(f, p.petName, sw, sh);
+      return new Overlays.Part(r, () -> draw(g, f, p, r));
+   }
+
+   private static void draw(GuiGraphicsExtractor g, Font f, QolConfig.Data d, int[] r) {
+      int col = d.petColor >= 0 ? 0xFF000000 | d.petColor : Gui.LILAC;
+      int x = r[0];
+      int y = r[1];
+      int w = r[2];
+      int h = r[3];
       Gui.panel(g, x, y, w, h, col, 0.2F);
       ItemStack icon = icon(d.petName, col);
       if (icon != null) {

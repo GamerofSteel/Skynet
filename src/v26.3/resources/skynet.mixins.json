@@ -16,7 +16,9 @@
     "HudBarsMixin",
     "WindowTitleMixin",
     "RecipeBookOverlayMixin",
-    "PauseInactiveMixin"
+    "PauseInactiveMixin",
+    "TooltipBackgroundMixin",
+    "PopupTitleMixin"
   ],
   "injectors": {
     "defaultRequire": 0

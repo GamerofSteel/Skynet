@@ -16,7 +16,8 @@ public final class MoneyHud {
 
    public static void render(GuiGraphicsExtractor g) {
       Minecraft mc = Minecraft.getInstance();
-      if (!MoneyConfig.D.hud || mc.player == null || Tracker.active() == null || mc.gui.screen() instanceof MoneyMoveScreen) {
+      if (!MoneyConfig.D.hud || mc.player == null || Tracker.active() == null || mc.gui.screen() instanceof MoneyMoveScreen
+         || net.skynet.common.Overlays.editing()) {
          return;
       }
       draw(g, mc.font, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), false);
@@ -94,7 +95,7 @@ public final class MoneyHud {
    }
 
    /** Zeichnet das Fenster und gibt {x, y, w, h} in GUI-Koordinaten zurück. */
-   static int[] draw(GuiGraphicsExtractor g, Font f, int sw, int sh, boolean preview) {
+   public static int[] draw(GuiGraphicsExtractor g, Font f, int sw, int sh, boolean preview) {
       List<String> l = lines(preview);
       int w = 140;
       for (String s : l) {

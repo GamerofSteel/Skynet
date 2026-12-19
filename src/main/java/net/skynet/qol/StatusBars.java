@@ -1,11 +1,14 @@
 package net.skynet.qol;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.skynet.common.Overlays;
 import net.skynet.gui.Theme;
 
 /**
@@ -148,27 +151,65 @@ public final class StatusBars {
 
    private static final int W = 81;
 
+   /** Ein einzeln verschiebbarer Teil der Anzeige mit seiner Standardlage. */
+   private record Part(String id, int[] r, Runnable paint) {
+   }
+
+   public static final String[][] PARTS = {
+      {"bar_health", "Health bar", "hp life hearts"}, {"bar_mana", "Mana bar", "mp intelligence"}, {"bar_defense", "Defense", "armor"},
+      {"bar_vitality", "Vitality", "healing"},
+      {"bar_overflow", "Overflow mana / Rift time", ""}
+   };
+
    /**
     * Schlanke Kristall-Striche wie Vanilla-Herzen/Hunger (links Leben, rechts Mana), direkt über der XP-Leiste.
     * Darüber die Werte: links Leben + Defense, rechts Mana (+ Overflow), in der Rift links die Restzeit.
+    * Jeder Teil ist über /skynet overlay einzeln verschiebbar.
     */
    public static void hud(GuiGraphicsExtractor g) {
-      if (!fresh()) {
+      if (!fresh() || Overlays.editing()) {
          return;
       }
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null || mc.player.isSpectator()) {
          return;
       }
-      Font f = mc.font;
       int sw = mc.getWindow().getGuiScaledWidth();
       int sh = mc.getWindow().getGuiScaledHeight();
+      for (Part p : parts(g, mc.font, last, sw, sh, false)) {
+         if (Overlays.begin(g, p.id, 1.0F, p.r[0], p.r[1], p.r[2], p.r[3], sw, sh)) {
+            p.paint.run();
+            Overlays.end(g);
+         }
+      }
+   }
+
+   /** Vorschau eines Teils mit Beispielwerten für den Overlay-Editor. */
+   public static Overlays.Part preview(String id, GuiGraphicsExtractor g, Font f, int sw, int sh) {
+      Stats s = new Stats();
+      s.hp = 5580;
+      s.maxHp = 5580;
+      s.def = 1026;
+      s.vit = 123;
+      s.maxVit = 123;
+      s.mana = 708;
+      s.maxMana = 708;
+      s.overflow = 600;
+      for (Part p : parts(g, f, s, sw, sh, true)) {
+         if (p.id.equals(id)) {
+            return new Overlays.Part(p.r, p.paint);
+         }
+      }
+      return null;
+   }
+
+   private static List<Part> parts(GuiGraphicsExtractor g, Font f, Stats s, int sw, int sh, boolean preview) {
+      List<Part> out = new ArrayList<>();
       int y = sh - 35;
       int lx = sw / 2 - 91;
       int rx = sw / 2 + 10;
-      Stats s = last;
       long now = System.currentTimeMillis();
-      BarArt.Px px = g::fill;
+      BarArt.Px px = (x0, y0, x1, y1, c) -> g.fill(x0, y0, x1, y1, c);
 
       // Leben: rot bis zum Maximum, Absorption gold dahinter
       boolean rift = s.vit >= 0 && s.hp < 0;
@@ -177,56 +218,75 @@ public final class StatusBars {
       float total = Math.max(cur, max);
       float base = Math.min(cur, max) / total;
       float extra = cur > max ? (cur - max) / total : 0.0F;
-      shownHp = ease(shownHp, base + extra);
-      float k = base + extra > 0.0F ? shownHp / (base + extra) : 0.0F;
-      BarArt.line(px, lx, y, W, base * k, rift ? BarArt.GREEN : BarArt.RED, extra * k, BarArt.GOLD, now);
+      if (!preview) {
+         shownHp = ease(shownHp, base + extra);
+      }
+      float k = preview ? 1.0F : base + extra > 0.0F ? shownHp / (base + extra) : 0.0F;
 
+      // Beschriftung in voller Größe; zu lang → ohne Kommas, notfalls etwas kleiner (beide Seiten gleich groß)
       boolean hasMana = s.maxMana > 0;
+      boolean txt = QolConfig.D.statusBarText;
+      String hpL = (rift ? "♥ " : "❤ ") + (txt ? fit(f, cur, max, W - f.width("❤ ")) : "");
+      String manaL = hasMana ? (txt ? fit(f, s.mana, s.maxMana, W - f.width(" ✎")) + " " : "") + "✎" : "";
+      float sc = Math.max(0.7F, Math.min(1.0F, Math.min(W / (float)Math.max(1, f.width(hpL)), W / (float)Math.max(1, f.width(manaL)))));
+      float ty = y - 2 - 8 * sc;
+      int hpCol = rift ? 0xFF8CFFB0 : cur > max ? 0xFFFFD45A : 0xFFFF7A88;
+      out.add(new Part("bar_health", new int[]{lx - 2, y - 11, W + 4, 18}, () -> {
+         BarArt.line(px, lx, y, W, base * k, rift ? BarArt.GREEN : BarArt.RED, extra * k, BarArt.GOLD, now);
+         label(g, f, hpL, lx, ty, sc, hpCol);
+      }));
+
       if (hasMana) {
          float mt = Math.max(s.maxMana, s.mana + s.overflow);
          float mb = Math.min(s.mana, s.maxMana) / mt;
          float mo = s.overflow > 0 ? s.overflow / mt : 0.0F;
-         shownMana = ease(shownMana, mb + mo);
-         float km = mb + mo > 0.0F ? shownMana / (mb + mo) : 0.0F;
-         BarArt.line(px, rx, y, W, mb * km, BarArt.BLUE, mo * km, BarArt.TEAL, now);
+         if (!preview) {
+            shownMana = ease(shownMana, mb + mo);
+         }
+         float km = preview ? 1.0F : mb + mo > 0.0F ? shownMana / (mb + mo) : 0.0F;
+         out.add(new Part("bar_mana", new int[]{rx - 2, y - 11, W + 4, 18}, () -> {
+            BarArt.line(px, rx, y, W, mb * km, BarArt.BLUE, mo * km, BarArt.TEAL, now);
+            label(g, f, manaL, rx + W - f.width(manaL) * sc, ty, sc, 0xFF8CD2FF);
+         }));
       }
 
-      // Beschriftung in voller Größe; zu lang → ohne Kommas, notfalls etwas kleiner (beide Seiten gleich groß)
-      boolean txt = QolConfig.D.statusBarText;
-      String hpL = (rift ? "♥ " : "❤ ") + (txt ? fit(f, cur, max, W - f.width("❤ ")) : "");
-      String manaL = hasMana ? (txt ? fit(f, s.mana, s.maxMana, W - f.width(" ✎")) + " " : "") + "✎" : "";
-      float sc = Math.min(1.0F, Math.min(W / (float)Math.max(1, f.width(hpL)), W / (float)Math.max(1, f.width(manaL))));
-      sc = Math.max(0.7F, sc);
-      float ty = y - 2 - 8 * sc;
-      int hpCol = rift ? 0xFF8CFFB0 : cur > max ? 0xFFFFD45A : 0xFFFF7A88;
-      label(g, f, hpL, lx, ty, sc, hpCol);
-      if (hasMana) {
-         label(g, f, manaL, rx + W - f.width(manaL) * sc, ty, sc, 0xFF8CD2FF);
-      }
       // außen links: Defense, darunter laufende Vitality mit Mini-Balken; rechts Overflow bzw. Rift-Zeit
       boolean liveVit = !rift && s.vit >= 0 && s.maxVit > 0;
-      float defY = liveVit ? ty - 10 * sc : ty;
       if (s.def >= 0) {
          String d = "❈ " + fmt(s.def);
-         label(g, f, d, lx - 5 - f.width(d) * sc, defY, sc, 0xFF6BFF8C);
+         // verschoben zählt immer die obere Zeile, sonst springt der Wert, sobald Vitality dazukommt
+         float defY = liveVit || Overlays.moved("bar_defense") ? ty - 10 * sc : ty;
+         float dx = lx - 5 - f.width(d) * sc;
+         out.add(new Part("bar_defense", new int[]{Math.round(dx), Math.round(defY), Math.round(f.width(d) * sc), 9},
+            () -> label(g, f, d, dx, defY, sc, 0xFF6BFF8C)));
       }
       if (liveVit) {
          String v = "♨ " + fmt(s.vit);
          int dw = s.def >= 0 ? f.width("❈ " + fmt(s.def)) : 0;
          int vw = Math.max(16, Math.round(Math.max(f.width(v), dw) * sc));
          int vx = lx - 5 - vw;
-         label(g, f, v, lx - 5 - f.width(v) * sc, ty, sc, 0xFFFF8A70);
          float vt = Math.min(1.0F, (float)s.vit / s.maxVit);
-         shownVit = ease(shownVit, vt);
-         BarArt.line(px, vx, y, vw, shownVit, BarArt.VITAL, 0.0F, BarArt.VITAL, now);
+         if (!preview) {
+            shownVit = ease(shownVit, vt);
+         }
+         float vs = preview ? vt : shownVit;
+         out.add(new Part("bar_vitality", new int[]{vx - 2, y - 11, vw + 4, 18}, () -> {
+            label(g, f, v, lx - 5 - f.width(v) * sc, ty, sc, 0xFFFF8A70);
+            BarArt.line(px, vx, y, vw, vs, BarArt.VITAL, 0.0F, BarArt.VITAL, now);
+         }));
       } else if (QolConfig.D.vitality >= 0 && !rift) {
          String v = "♨ " + fmt(QolConfig.D.vitality);
-         label(g, f, v, lx - 5 - f.width(v) * sc, ty + 9 * sc, sc, 0xFFFF8A70);
+         float vx = lx - 5 - f.width(v) * sc;
+         float vy = Overlays.moved("bar_vitality") ? ty : ty + 9 * sc;
+         out.add(new Part("bar_vitality", new int[]{Math.round(vx), Math.round(vy), Math.round(f.width(v) * sc), 9},
+            () -> label(g, f, v, vx, vy, sc, 0xFFFF8A70)));
       }
       String side = s.rift != null ? "ф " + s.rift : (hasMana && s.overflow > 0 ? "ʬ " + fmt(s.overflow) : null);
       if (side != null) {
-         label(g, f, side, rx + W + 5, ty, sc, s.rift != null ? 0xFF8CFFB0 : 0xFF7CFFE8);
+         out.add(new Part("bar_overflow", new int[]{rx + W + 5, Math.round(ty), Math.round(f.width(side) * sc), 9},
+            () -> label(g, f, side, rx + W + 5, ty, sc, s.rift != null ? 0xFF8CFFB0 : 0xFF7CFFE8)));
       }
+      return out;
    }
 
    static final Pattern VITALITY = Pattern.compile("(?i)(?:^|\\s)(?:♨ ?)?Vitality:? ?♨? ?([\\d,]+(?:\\.\\d+)?)");

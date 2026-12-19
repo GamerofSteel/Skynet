@@ -357,11 +357,11 @@ public class SkyNetSettings extends Screen {
    // ---------------- HUD ----------------
 
    private int hudPage(GuiGraphicsExtractor g, int x, int y, int w) {
-      y = this.header(g, x, y, w, "HUD positions", "Move and resize the info windows. Drag = move, mouse wheel = size, R = reset.");
-      this.button(g, x + 6, y, "Move Mining / Farming / Fishing / Foraging windows", true, () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, null)));
+      y = this.header(g, x, y, w, "HUD positions", "Every overlay in one place: move, resize, hide, search. Also: /skynet overlay");
+      this.button(g, x + 6, y, "Open overlay editor", true, () -> this.minecraft.gui.setScreen(new net.skynet.common.OverlayScreen(this)));
       y += 22;
       Object[][] more = {
-         {"Slayer HUD", "skynets hud"}, {"Dungeons HUD", "skynetd hud"}, {"Money HUD", "skynetmm hud"}, {"Zealot window", "skynets zealot"}
+         {"Slayer HUD (also width)", "skynets hud"}
       };
       for (Object[] o : more) {
          String cmd = (String)o[1];

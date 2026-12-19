@@ -201,7 +201,7 @@ public final class HudBox {
 
    public void render(GuiGraphicsExtractor g) {
       Minecraft mc = Minecraft.getInstance();
-      if (mc.player == null || mc.gui.screen() instanceof HudMoveScreen || !this.shown()) {
+      if (mc.player == null || mc.gui.screen() instanceof HudMoveScreen || Overlays.editing() || !this.shown()) {
          return;
       }
       this.draw(g, mc.font, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), false);

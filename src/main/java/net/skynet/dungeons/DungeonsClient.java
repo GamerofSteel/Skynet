@@ -148,7 +148,7 @@ public class DungeonsClient implements ClientModInitializer {
          });
          HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_dungeons", "hud"), (g, dt) -> Safe.run("dungeons hud", () -> {
             Hud.render(g);
-            Extras.hud(g);
+            DungeonsOverlays.masks(g);
          }));
          ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> Safe.run("dungeons tick", () -> {
             Party.tick(mc);

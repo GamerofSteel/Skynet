@@ -314,7 +314,7 @@ public final class ZealotTracker {
       if (Config.D.zealotHud && !OWN.isEmpty()) {
          Markers.zealots(g, new ArrayList<>(OWN), 1.0F);
       }
-      if (!visible(mc) || mc.gui.screen() instanceof ZealotMoveScreen) {
+      if (!visible(mc) || mc.gui.screen() instanceof ZealotMoveScreen || net.skynet.common.Overlays.editing()) {
          return;
       }
       draw(g, mc.font, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
