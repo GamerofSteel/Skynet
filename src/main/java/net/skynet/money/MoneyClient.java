@@ -1,6 +1,6 @@
 package net.skynet.money;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -44,7 +44,7 @@ public class MoneyClient implements ClientModInitializer {
       }
       MoneyConfig.load();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_money", "main"));
-      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_money.open", Type.KEYSYM, 77, cat));
+      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_money.open", InputConstants.KEY_M, cat));
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
          for (String root : new String[]{"skynetmm", "mm"}) {
             d.register(ClientCommands.literal(root)

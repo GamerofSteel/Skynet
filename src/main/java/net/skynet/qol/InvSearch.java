@@ -10,7 +10,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.skynet.gui.Theme;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * Suche in jedem SkyBlock-Menü: Strg+F oder Klick auf die Lupe rechts oben. Treffer (Name oder Lore) leuchten gold,
@@ -167,7 +167,7 @@ public final class InvSearch {
       if (!shown(s)) {
          return true;
       }
-      if (e.key() == GLFW.GLFW_KEY_F && e.hasControlDown()) {
+      if (e.key() == InputConstants.KEY_F && e.hasControlDown()) {
          if (open && !focused) {
             focused = true;
          } else {
@@ -179,22 +179,22 @@ public final class InvSearch {
          return true;
       }
       switch (e.key()) {
-         case GLFW.GLFW_KEY_ESCAPE -> {
+         case InputConstants.KEY_ESCAPE -> {
             if (query.isEmpty()) {
                toggle(false);
             } else {
                set("");
             }
          }
-         case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> focused = false;
-         case GLFW.GLFW_KEY_BACKSPACE -> {
+         case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> focused = false;
+         case InputConstants.KEY_BACKSPACE -> {
             if (e.hasControlDown()) {
                set("");
             } else if (!query.isEmpty()) {
                set(query.substring(0, query.length() - 1));
             }
          }
-         case GLFW.GLFW_KEY_V -> {
+         case InputConstants.KEY_V -> {
             if (e.hasControlDown()) {
                String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
                if (clip != null) {

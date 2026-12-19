@@ -4,8 +4,6 @@ import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWImage;
 import org.lwjgl.stb.STBImage;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -40,10 +38,7 @@ public final class WindowIcon {
          if (px == null) {
             return;
          }
-         GLFWImage.Buffer imgs = GLFWImage.malloc(1);
-         imgs.position(0).width(w.get(0)).height(h.get(0)).pixels(px);
-         GLFW.glfwSetWindowIcon(mc.getWindow().handle(), imgs);
-         imgs.free();
+         net.skynet.compat.GameWindow.icon(mc, px, w.get(0), h.get(0));
          STBImage.stbi_image_free(px);
       } catch (Throwable ignored) {
       }

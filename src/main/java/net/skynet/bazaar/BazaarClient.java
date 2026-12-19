@@ -66,7 +66,7 @@ public class BazaarClient implements ClientModInitializer {
             ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> Safe.run("bazaar menu", () -> Nav.draw(acs, g)));
          } else if (screen instanceof ChatScreen) {
             ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> Safe.run("bazaar hover", () -> Overlay.hover(g, mx, my)));
-            ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> Safe.get("bazaar click", () -> !Overlay.click(e.x(), e.y(), e.button()), true));
+            ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> Safe.get("bazaar click", () -> !Overlay.click(e.x(), e.y(), net.skynet.compat.Mc.button(e)), true));
          }
       });
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> BzConfig.flush());

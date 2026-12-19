@@ -1,6 +1,6 @@
 package net.skynet.dungeons;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.ArrayList;
@@ -47,7 +47,7 @@ public class DungeonsClient implements ClientModInitializer {
          RoomMatcher.loadAsync();
          Puzzles2.loadAnswers();
          Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_dungeons", "main"));
-         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_dungeons.open", Type.KEYSYM, 74, cat));
+         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_dungeons.open", InputConstants.KEY_J, cat));
          ClientCommandRegistrationCallback.EVENT
             .register(
                (ClientCommandRegistrationCallback)(d, access) -> {

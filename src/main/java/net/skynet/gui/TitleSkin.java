@@ -182,7 +182,7 @@ public final class TitleSkin {
          }
       }
       liveCard(s, g, f, now, in);
-      String l = "Minecraft 26.2";
+      String l = "Minecraft " + net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("minecraft").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
       g.text(f, l, 6, h - 12, Theme.alpha(0xFF8F89C4, A), false);
       String rr = "© Mojang AB";
       g.text(f, rr, w - f.width(rr) - 6, h - 12, Theme.alpha(0xFF8F89C4, A), false);

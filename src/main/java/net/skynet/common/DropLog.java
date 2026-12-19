@@ -78,6 +78,9 @@ public final class DropLog {
       if (World.inGarden()) {
          return "farming";
       }
+      if (net.skynet.Modules.on("foraging") && net.skynet.foraging.Foraging.inForaging()) {
+         return "foraging";
+      }
       if (World.inMines()) {
          return "mining";
       }
@@ -88,6 +91,7 @@ public final class DropLog {
       return switch (skill) {
          case "farming" -> net.skynet.farming.FarmingConfig.D.drops;
          case "fishing" -> net.skynet.fishing.FishingConfig.D.drops;
+         case "foraging" -> net.skynet.foraging.ForagingConfig.D.drops;
          default -> net.skynet.mining.MiningConfig.D.drops;
       };
    }
@@ -118,6 +122,7 @@ public final class DropLog {
       switch (skill) {
          case "farming" -> net.skynet.farming.FarmingConfig.save();
          case "fishing" -> net.skynet.fishing.FishingConfig.save();
+         case "foraging" -> net.skynet.foraging.ForagingConfig.save();
          default -> net.skynet.mining.MiningConfig.save();
       }
    }

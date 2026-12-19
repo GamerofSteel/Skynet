@@ -19,6 +19,7 @@ public final class ModuleTabs {
       {"mining", "Mining", "-11141121"},
       {"farming", "Farming", "-11141291"},
       {"fishing", "Fishing", "-16733526"},
+      {"foraging", "Foraging", "-2715062"},
       {"money", "Money", "-18905"},
       {"bazaar", "Bazaar", "-24765"},
       {"experiments", "Experiments", "-3703297"},
@@ -63,7 +64,7 @@ public final class ModuleTabs {
       // Direkt Screen → Screen wechseln: kein setScreen(null) dazwischen, sonst fängt das Spiel die Maus
       // und setzt den Cursor in die Mitte.
       Screen next = switch (id) {
-         case "mining", "farming", "fishing" -> SkillScreen.open(id, null);
+         case "mining", "farming", "fishing", "foraging" -> SkillScreen.open(id, null);
          case "slayer" -> new net.skynet.slayer.SlayerScreen();
          case "dungeons" -> new net.skynet.dungeons.DungeonsScreen();
          case "hollows" -> new net.skynet.hollows.HollowsScreen();

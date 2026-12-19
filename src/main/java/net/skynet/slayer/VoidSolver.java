@@ -23,7 +23,8 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.LivingEntity;
+import net.skynet.compat.Mc;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -44,7 +45,7 @@ public final class VoidSolver {
    private static long activeSince = 0L;
    private static long lastRec = 0L;
    private static int scanTick = 0;
-   private static EnderMan bossMob = null;
+   private static LivingEntity bossMob = null;
    private static int hits = -1;
    private static boolean holding = false;
    private static boolean seated = false;
@@ -88,7 +89,7 @@ public final class VoidSolver {
       Entity anchor = boss == null ? null : boss.stand;
 
       // Boss-Enderman: nächster Enderman unter dem Boss-Schild
-      EnderMan bm = null;
+      LivingEntity bm = null;
       HEADS.clear();
       if (anchor != null) {
          double bd = 9.0;
@@ -96,7 +97,7 @@ public final class VoidSolver {
             if (e.isRemoved() || e.distanceToSqr(anchor) > 30 * 30) {
                continue;
             }
-            if (e instanceof EnderMan m && m.isAlive()) {
+            if (e instanceof LivingEntity m && Mc.enderman(m) && m.isAlive()) {
                double d = hd2(m, anchor);
                if (d < bd && anchor.getY() - m.getY() > -1.0 && anchor.getY() - m.getY() < 5.0) {
                   bd = d;
@@ -113,7 +114,7 @@ public final class VoidSolver {
          }
       }
       bossMob = bm;
-      holding = bm != null && bm.getCarriedBlock() != null && bm.getCarriedBlock().is(Blocks.BEACON);
+      holding = bm != null && Mc.carried(bm) != null && Mc.carried(bm).is(Blocks.BEACON);
       seated = bm != null && bm.isPassenger();
 
       hits = -1;
@@ -189,7 +190,7 @@ public final class VoidSolver {
             GizmoStyle.strokeAndFill(0xFFD050FF, 3.0F, 0x50B000FF)).setAlwaysOnTop();
          Gizmos.billboardText("KILL HEAD", hp.add(0, 0.7, 0), net.minecraft.gizmos.TextGizmo.Style.forColorAndCentered(0xFFE080FF).withScale(0.6F)).setAlwaysOnTop();
       }
-      EnderMan bm = bossMob;
+      LivingEntity bm = bossMob;
       if (bm != null) {
          int col = holding ? 0xFFFF3030 : hits >= 0 ? 0xFFC060FF : 0xFF3CFF5A;
          Gizmos.cuboid(bm.getBoundingBox().inflate(0.15), GizmoStyle.stroke(col, 3.0F)).setAlwaysOnTop();
@@ -249,10 +250,10 @@ public final class VoidSolver {
          if (Files.exists(f) && Files.size(f) > 2_000_000L) {
             Files.move(f, f.resolveSibling("void-log.old.txt"), StandardCopyOption.REPLACE_EXISTING);
          }
-         EnderMan bm = bossMob;
+         LivingEntity bm = bossMob;
          StringBuilder sb = new StringBuilder(String.format(Locale.ROOT, "%tT boss=%s hp=%s mob=%s carried=%s seated=%b hits=%d glyphs=%s heads=%d static=%d%n",
             now, boss == null ? "-" : boss.name, boss == null ? "-" : boss.hp, bm == null ? "-" : "#" + bm.getId(),
-            bm == null || bm.getCarriedBlock() == null ? "-" : bm.getCarriedBlock().getBlock().getDescriptionId(), seated, hits, GLYPHS.keySet(), HEADS.size(), STATIC.size()));
+            bm == null || Mc.carried(bm) == null ? "-" : Mc.carried(bm).getBlock().getDescriptionId(), seated, hits, GLYPHS.keySet(), HEADS.size(), STATIC.size()));
          for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof ArmorStand a && a.distanceToSqr(mc.player) < 225.0) {
                sb.append(String.format(Locale.ROOT, "  A %.1f/%.1f/%.1f %s head=%s%n", a.getX(), a.getY(), a.getZ(),

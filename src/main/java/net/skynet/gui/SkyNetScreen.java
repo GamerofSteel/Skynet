@@ -470,7 +470,7 @@ public class SkyNetScreen extends Screen {
          }
 
          this.setFocused(null);
-         return this.pages[this.tab].click(e.x(), e.y(), e.button());
+         return this.pages[this.tab].click(e.x(), e.y(), net.skynet.compat.Mc.button(e));
       }
    }
 

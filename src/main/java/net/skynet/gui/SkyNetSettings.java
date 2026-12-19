@@ -44,6 +44,7 @@ public class SkyNetSettings extends Screen {
       new Cat("mining", "Mining", "net.skynet.mining.MiningConfig", "mining"),
       new Cat("farming", "Farming", "net.skynet.farming.FarmingConfig", "farming"),
       new Cat("fishing", "Fishing", "net.skynet.fishing.FishingConfig", "fishing"),
+      new Cat("foraging", "Foraging", "net.skynet.foraging.ForagingConfig", "foraging"),
       new Cat("experiments", "Experiments", "net.skynet.experiments.ExpConfig", "experiments"),
       new Cat("diana", "Diana", "net.skynet.diana.Config", "diana"),
       new Cat("money", "Money", "net.skynet.money.MoneyConfig", "money"),
@@ -96,6 +97,10 @@ public class SkyNetSettings extends Screen {
       RANGE.put("maxBeams", new int[]{1, 3, 1});
       RANGE.put("maxOrders", new int[]{1, 14, 1});
       RANGE.put("flipBudget", new int[]{5, 1000, 5});
+      RANGE.put("solverSteps", new int[]{1, 3, 1});
+      RANGE.put("previewOpacity", new int[]{10, 100, 5});
+      RANGE.put("bestOpacity", new int[]{10, 100, 5});
+      RANGE.put("manualSweep", new int[]{0, 2500, 10});
       NAMES.put("MinRarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"});
    }
 
@@ -353,7 +358,7 @@ public class SkyNetSettings extends Screen {
 
    private int hudPage(GuiGraphicsExtractor g, int x, int y, int w) {
       y = this.header(g, x, y, w, "HUD positions", "Move and resize the info windows. Drag = move, mouse wheel = size, R = reset.");
-      this.button(g, x + 6, y, "Move Mining / Farming / Fishing windows", true, () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, null)));
+      this.button(g, x + 6, y, "Move Mining / Farming / Fishing / Foraging windows", true, () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, null)));
       y += 22;
       Object[][] more = {
          {"Slayer HUD", "skynets hud"}, {"Dungeons HUD", "skynetd hud"}, {"Money HUD", "skynetmm hud"}, {"Zealot window", "skynets zealot"}
@@ -481,7 +486,7 @@ public class SkyNetSettings extends Screen {
          if (open != null && run) {
             bx += this.button(g, bx, y, "Open " + c.name + " menu", true, open) + 6;
          }
-         if (List.of("mining", "farming", "fishing", "hollows", "bazaar").contains(c.key) && run) {
+         if (List.of("mining", "farming", "fishing", "foraging", "hollows", "bazaar").contains(c.key) && run) {
             String id = c.key.equals("hollows") ? "commissions" : c.key;
             this.button(g, bx, y, "Move window", false, () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, id)));
          }
@@ -621,7 +626,7 @@ public class SkyNetSettings extends Screen {
 
    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
       if (this.listening != null) {
-         if (e.button() >= 2) {
+         if (net.skynet.compat.Mc.button(e) >= 2) {
             this.bind(this.listening, InputConstants.Type.MOUSE.getOrCreate(e.button()));
          } else {
             this.listening = null;
@@ -652,9 +657,9 @@ public class SkyNetSettings extends Screen {
 
    public boolean keyPressed(KeyEvent e) {
       if (this.listening != null) {
-         if (e.key() == 256) {
+         if (e.key() == InputConstants.KEY_ESCAPE) {
             this.listening = null;
-         } else if (e.key() == 259 || e.key() == 261) {
+         } else if (e.key() == InputConstants.KEY_BACKSPACE || e.key() == InputConstants.KEY_DELETE) {
             this.bind(this.listening, InputConstants.UNKNOWN);
          } else {
             this.bind(this.listening, InputConstants.getKey(e));

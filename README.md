@@ -4,19 +4,19 @@
 
 # SkyNet
 
-<img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2-62B47A">
-<img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5-DBD0B4">
+<img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-62B47A">
+<img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.173-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.174-5865F2">
 
-Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fishing and more in one jar.
+Hypixel SkyBlock mod for Minecraft 26.2 and 26.3: Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
 [![Download](https://img.shields.io/github/v/release/GamerofSteel/Skynet?style=for-the-badge&label=Download&color=5865F2&logo=github&cacheSeconds=300)](https://github.com/GamerofSteel/Skynet/releases/latest) [![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/wuz99tdWyT)
 
 </div>
 
 > [!WARNING]
-> **Beware of lookalikes.** The only official download is the [Releases page](https://github.com/GamerofSteel/Skynet/releases/latest) of this repository. SkyNet is always a single `SkyNet-<version>.jar`, never a `.zip`, `.exe` or script. It is not affiliated with "SkyNet-Vantage" or other projects with a similar name.
+> **Beware of lookalikes.** The only official download is the [Releases page](https://github.com/GamerofSteel/Skynet/releases/latest) of this repository. SkyNet is always a single `SkyNet-<version>+<minecraft>.jar`, never a `.zip`, `.exe` or script. It is not affiliated with "SkyNet-Vantage" or other projects with a similar name.
 
 ## Features
 
@@ -82,6 +82,17 @@ Hypixel SkyBlock mod for Minecraft 26.2: Slayer, Dungeons, Mining, Farming, Fish
 - Crops/h, coins/h
 - Pests: beam, line and title
 - Pest map of all 24 plots
+
+</details>
+
+<details>
+<summary><b>Foraging</b></summary>
+
+- Sweep preview: every log your next hit takes along is colored, also for a thrown axe (pick any color)
+- Best block: the most efficient log you can hit from where you stand
+- **Tree solver** (off by default): plans the whole tree for your Sweep and the right technique, shows the next 3 hits
+- Logs per hit for Fig, Mangrove, Helix and normal trees, and the Sweep you need for one more
+- Coins/h, logs/h, trees. Needs your Sweep stat in the tab list (`/tab`) or set by hand
 
 </details>
 
@@ -157,6 +168,7 @@ Changes: [CHANGELOG.md](CHANGELOG.md)
 | `M`, `/mm` | Money methods |
 | `/skynetbz` | Bazaar orders and flips |
 | `/skynetmi`, `/skynetfa`, `/skynetfi`, `/skynetex` | Mining, Farming, Fishing, Experiments |
+| `/skynetfo` | Foraging (`solver` = tree solver on/off) |
 | `/skynetfi slot <mob>` | Test a fishing drop animation |
 | `/skynet window` | Dock a real browser window (YouTube etc.) over Minecraft, Windows only |
 

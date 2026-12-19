@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.174
+- Minecraft 26.3 is supported. There are now two downloads: `+26.2.jar` and `+26.3.jar`, take the one for your Minecraft version
+- New module: SkyNet Foraging (`/skynetfo`, new tab next to Fishing)
+- Sweep preview: every log your next hit breaks is colored, also where a thrown axe lands. Pick any color and opacity
+- The most efficient block you can hit from where you stand is highlighted, with the number of logs it breaks
+- Tree solver (off by default, `/skynetfo solver` or a key): plans the whole tree for your Sweep and numbers the next hits. It follows the technique of each tree (Fig trunk first, Mangrove branches first, Helix beige logs first) and avoids leftovers
+- Foraging window with coins/h, logs/h, logs left and hits left, and a menu that shows your tree from the side and how much Sweep you need for one more log per hit
+- Sweep is read from the tab list. If it is missing there, turn it on with `/tab` or set it by hand
+
 ## 5.0.173
 - Crystal Hollows: your commissions with their progress are always shown in the top left corner, no need to hold Tab
 - Below them: HotM XP per hour at your current pace and the average time per commission (breaks without progress don't count)

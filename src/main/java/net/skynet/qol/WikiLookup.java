@@ -74,7 +74,7 @@ public final class WikiLookup {
       }
       String url = "https://hypixel-skyblock.fandom.com/wiki/Special:Search?query=" + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&go=Go";
       try {
-         Util.getPlatform().openUri(url);
+         net.skynet.compat.Mc.openUri(url);
          Fx.msg("§d[SkyNet]", "§7Opening wiki: §f" + name);
       } catch (Throwable t) {
          Fx.msg("§d[SkyNet]", "§cCould not open the browser.");

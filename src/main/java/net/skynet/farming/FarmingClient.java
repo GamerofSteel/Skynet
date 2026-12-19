@@ -1,6 +1,6 @@
 package net.skynet.farming;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -36,7 +36,7 @@ public class FarmingClient implements ClientModInitializer {
       }
       FarmingConfig.load();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_farming", "main"));
-      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_farming.open", Type.KEYSYM, -1, cat));
+      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_farming.open", InputConstants.UNKNOWN.getValue(), cat));
       HudBox box = HudBox.register("farming", "Farming", 0xFF55FF55, 0.005F, 0.55F, () -> FarmingConfig.D.hudPos, FarmingConfig::save,
          () -> FarmingConfig.D.hud && Farming.active() && !(FarmingConfig.D.hideIdle && Farming.SESSION.idle()), Farming::lines);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetfa")

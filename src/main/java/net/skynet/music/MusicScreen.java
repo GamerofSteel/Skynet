@@ -1,5 +1,6 @@
 package net.skynet.music;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -750,7 +751,7 @@ public class MusicScreen extends Screen {
          false,
          mx,
          my,
-         () -> Util.getPlatform().openUri("https://developer.spotify.com/dashboard")
+         () -> net.skynet.compat.Mc.openUri("https://developer.spotify.com/dashboard")
       );
       g.text(
          this.font, Theme.tr("3. Client ID (32 Zeichen, 0-9 a-f) einfügen:", "3. Paste the client ID (32 chars, 0-9 a-f):"), sx + 10, sy + 86, -1446409, false
@@ -825,7 +826,7 @@ public class MusicScreen extends Screen {
          this.minecraft.keyboardHandler.setClipboard("http://127.0.0.1:43819/callback");
          SoundCloud.I.status = Theme.tr("Redirect URI kopiert.", "Redirect URI copied.");
       }) + 6;
-      this.pill(g, bx, ky + 62, Theme.tr("Apps öffnen", "Open apps"), false, mx, my, () -> Util.getPlatform().openUri("https://soundcloud.com/you/apps"));
+      this.pill(g, bx, ky + 62, Theme.tr("Apps öffnen", "Open apps"), false, mx, my, () -> net.skynet.compat.Mc.openUri("https://soundcloud.com/you/apps"));
       g.text(this.font, Theme.tr("3. Client ID und Client Secret einfügen:", "3. Paste client ID and client secret:"), kx + 10, ky + 86, -1446409, false);
       if (this.scId != null) {
          this.scId.setPosition(kx + 10 + 18, ky + 98 + 5);
@@ -1345,10 +1346,10 @@ public class MusicScreen extends Screen {
 
    @Override
    public boolean keyPressed(KeyEvent e) {
-      if ((e.key() == 257 || e.key() == 335) && this.search != null && this.search.isFocused()) {
+      if ((e.key() == InputConstants.KEY_RETURN || e.key() == InputConstants.KEY_NUMPADENTER) && this.search != null && this.search.isFocused()) {
          this.doSearch();
          return true;
-      } else if (e.key() == 32 && this.getFocused() == null) {
+      } else if (e.key() == InputConstants.KEY_SPACE && this.getFocused() == null) {
          this.lib().toggle();
          return true;
       } else {

@@ -1,5 +1,6 @@
 package net.skynet.money;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -576,11 +577,11 @@ public class MoneyScreen extends Screen {
    }
 
    public boolean keyPressed(KeyEvent e) {
-      if ((e.key() == 257 || e.key() == 335) && this.addBox != null && this.addBox.isFocused()) {
+      if ((e.key() == InputConstants.KEY_RETURN || e.key() == InputConstants.KEY_NUMPADENTER) && this.addBox != null && this.addBox.isFocused()) {
          this.addCurrent();
          return true;
       }
-      if ((e.key() == 257 || e.key() == 335) && this.alertBox != null && this.alertBox.isFocused()) {
+      if ((e.key() == InputConstants.KEY_RETURN || e.key() == InputConstants.KEY_NUMPADENTER) && this.alertBox != null && this.alertBox.isFocused()) {
          this.addAlert();
          return true;
       }

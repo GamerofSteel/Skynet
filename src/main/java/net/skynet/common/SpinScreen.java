@@ -1,5 +1,6 @@
 package net.skynet.common;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -963,7 +964,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
    }
 
    public boolean keyPressed(KeyEvent e) {
-      if (e.key() != 82) {
+      if (e.key() != InputConstants.KEY_R) {
          return super.keyPressed(e);
       }
 

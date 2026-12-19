@@ -1,6 +1,6 @@
 package net.skynet.fishing;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -37,7 +37,7 @@ public class FishingClient implements ClientModInitializer {
       }
       FishingConfig.load();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_fishing", "main"));
-      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_fishing.open", Type.KEYSYM, -1, cat));
+      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_fishing.open", InputConstants.UNKNOWN.getValue(), cat));
       HudBox box = HudBox.register("fishing", "Fishing", 0xFF00AAAA, 0.005F, 0.30F, () -> FishingConfig.D.hudPos, FishingConfig::save,
          () -> FishingConfig.D.hud && Fishing.active() && !(FishingConfig.D.hideIdle && Fishing.idle()), Fishing::lines);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetfi")

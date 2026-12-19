@@ -1,5 +1,6 @@
 package net.skynet.common;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -22,7 +23,7 @@ import net.skynet.gui.Theme;
 public abstract class SkillScreen extends Screen {
    /** Zuletzt geöffnetes Skill-Menü (für die Kontext-Taste). */
    public static String last = "mining";
-   private static final String[] TABS = {"mining", "farming", "fishing"};
+   private static final String[] TABS = {"mining", "farming", "fishing", "foraging"};
    protected final List<Hit> hits = new ArrayList<>();
    protected final Screen parent;
    protected float f = 1.0F;
@@ -75,6 +76,7 @@ public abstract class SkillScreen extends Screen {
       return switch (id) {
          case "farming" -> new net.skynet.farming.FarmingScreen(parent);
          case "fishing" -> new net.skynet.fishing.FishingScreen(parent);
+         case "foraging" -> new net.skynet.foraging.ForagingScreen(parent);
          default -> new net.skynet.mining.MiningScreen(parent);
       };
    }
@@ -152,6 +154,7 @@ public abstract class SkillScreen extends Screen {
    }
 
    // ---- Einstellungen ----
+   private static final int[] PALETTE = {0x40C4FF, 0x55FF55, 0xFFD23F, 0xFF8A3D, 0xFF5555, 0xFF6BD6, 0xB07CFF, 0xFFFFFF};
    public final class Opts {
       private final GuiGraphicsExtractor g;
       private final int x;
@@ -222,6 +225,40 @@ public abstract class SkillScreen extends Screen {
             SkillScreen.this.hits.add(new Hit(bx, this.y + 2, 14, 14, () -> {
                r.run();
                Fx.sound("ui.button.click", 1.5F, 0.3F);
+            }));
+         }
+      }
+
+      /** Farbwahl: feste Farben und ein Regenbogen-Streifen für alles dazwischen. */
+      public void color(String label, Supplier<Integer> val, java.util.function.IntConsumer set, Runnable save) {
+         Theme.box(this.g, this.x, this.y, this.w, 36, -15789022, -14735552);
+         int cur = 0xFF000000 | val.get();
+         this.g.text(SkillScreen.this.font, label, this.x + 7, this.y + 6, -1446409, false);
+         Theme.box(this.g, this.x + this.w - 26, this.y + 4, 20, 11, cur, -1);
+         int n = PALETTE.length;
+         int sx = this.x + 40;
+         int step = Math.max(8, Math.min(15, (this.w - 72) / n));
+         for (int i = 0; i < n; i++) {
+            int c = PALETTE[i];
+            boolean sel = (cur & 0xFFFFFF) == c;
+            Theme.box(this.g, sx + i * step, this.y + 4, step - 2, 11, 0xFF000000 | c, sel ? -1 : -13945515);
+            this.pick(sx + i * step, this.y + 4, step - 2, 11, () -> c, set, save);
+         }
+         int hx = this.x + 7;
+         int hw = this.w - 14;
+         for (int i = 0; i < hw; i++) {
+            this.g.fill(hx + i, this.y + 21, hx + i + 1, this.y + 30, 0xFF000000 | java.awt.Color.HSBtoRGB(i / (float)hw, 0.8F, 1.0F));
+         }
+         this.pick(hx, this.y + 21, hw, 9, () -> java.awt.Color.HSBtoRGB(Math.max(0, Math.min(hw - 1, SkillScreen.this.mx - hx)) / (float)hw, 0.8F, 1.0F) & 0xFFFFFF, set, save);
+         this.y += 39;
+      }
+
+      private void pick(int px, int py, int pw, int ph, Supplier<Integer> c, java.util.function.IntConsumer set, Runnable save) {
+         if (inSettings()) {
+            SkillScreen.this.hits.add(new Hit(px, py, pw, ph, () -> {
+               set.accept(c.get());
+               save.run();
+               Fx.sound("ui.button.click", 1.4F, 0.3F);
             }));
          }
       }
@@ -423,7 +460,7 @@ public abstract class SkillScreen extends Screen {
 
    /** ESC oder die eigene Menü-Taste schließt immer (auch wenn ein anderes Mod-Overlay Tasten abfängt). */
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
-      if (e.key() == 256) {
+      if (e.key() == InputConstants.KEY_ESCAPE) {
          this.onClose();
          return true;
       }

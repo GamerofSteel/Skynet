@@ -134,9 +134,9 @@ public final class Pop3D {
          ps.translate(p.x(), p.y(), p.z());
          ps.scale(a.scale(), a.scale(), a.scale());
          // FIXED zeigt Items wie im Rahmen von hinten → 180° drehen, damit die Vorderseite zu dir zeigt
-         ps.mulPose(Axis.YP.rotationDegrees(p.yaw() + 180.0F));
-         ps.mulPose(Axis.XP.rotationDegrees(a.pitch()));
-         ps.mulPose(Axis.ZP.rotationDegrees(a.roll()));
+         net.skynet.compat.Mc.rotate(ps, Axis.YP.rotationDegrees(p.yaw() + 180.0F));
+         net.skynet.compat.Mc.rotate(ps, Axis.XP.rotationDegrees(a.pitch()));
+         net.skynet.compat.Mc.rotate(ps, Axis.ZP.rotationDegrees(a.roll()));
          STATE.clear();
          mc.getItemModelResolver().updateForTopItem(STATE, a.stack(), ItemDisplayContext.FIXED, mc.level, null, 0);
          STATE.submit(ps, collector, 15728880, OverlayTexture.NO_OVERLAY, 0);

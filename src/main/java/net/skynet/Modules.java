@@ -22,6 +22,7 @@ public final class Modules {
       {"mining", "SkyNet Mining", "Gemstones/h, Powder/h, Corpse-Profit", "Gemstones/h, powder/h, corpse profit", "/skynetmi"},
       {"farming", "SkyNet Farming", "Crops/h, Coins/h, Pest-Strahlen", "Crops/h, coins/h, pest beams", "/skynetfa"},
       {"fishing", "SkyNet Fishing", "Sea Creatures, Since-Zähler, Slot-Animation", "Sea creatures, catches since, slot animation", "/skynetfi"},
+      {"foraging", "SkyNet Foraging", "Sweep-Vorschau, bester Block, Baumsolver", "Sweep preview, best block, tree solver", "/skynetfo"},
       {"experiments", "SkyNet Experiments", "Solver: Chronomatron, Ultrasequencer, Superpairs", "Solvers: Chronomatron, Ultrasequencer, Superpairs", "/skynetex"},
       {"bazaar", "SkyNet Bazaar", "Eigene Orders, Unterbieten-Alarm, Top-Flips", "Your orders, undercut alert, top flips", "/skynetbz"},
       {"music", "SkyNet Music", "Spotify & SoundCloud im Spiel", "Spotify & SoundCloud in game", "/skynetm · U"}

@@ -16,7 +16,7 @@ import net.minecraft.gizmos.Gizmos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.monster.EnderMan;
+import net.skynet.compat.Mc;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -33,14 +33,14 @@ public final class ZealotTracker {
    private static final Map<Integer, Long> HIT = new HashMap<>();
    private static final Set<Integer> ZEALOTS = new HashSet<>();
    private static final Set<Integer> COUNTED = new HashSet<>();
-   private static final List<EnderMan> SPECIALS = new ArrayList<>();
+   private static final List<LivingEntity> SPECIALS = new ArrayList<>();
    /** IDs der Special Zealots (für den Glow-Mixin) */
    public static volatile Set<Integer> specialIds = Set.of();
    /** zuletzt ein Special gespawnt/gesehen → dessen Summoning Eye ist kein Slayer-Drop */
    private static volatile long lastSpecialAt = 0L;
    /** eigener Special Zealot (Entity-ID), -1 = keiner */
    private static volatile int ownSpecial = -1;
-   private static final List<EnderMan> OWN = new java.util.concurrent.CopyOnWriteArrayList<>();
+   private static final List<LivingEntity> OWN = new java.util.concurrent.CopyOnWriteArrayList<>();
    private static long sessKills = 0L;
    private static long sessSpecials = 0L;
    private static long sessEyes = 0L;
@@ -157,8 +157,8 @@ public final class ZealotTracker {
             String n = tag != null ? Theme.strip(tag.getCustomName().getString())
                : m.getCustomName() != null ? Theme.strip(m.getCustomName().getString()) : "";
             boolean z = n.contains("Zealot") && !n.contains("Voidgloom") && !n.contains("Voidling") && !n.contains("Voidcrazed");
-            if (m instanceof EnderMan em && em.isAlive() && em.getCarriedBlock() != null && em.getCarriedBlock().is(Blocks.END_PORTAL_FRAME)) {
-               SPECIALS.add(em);
+            if (m.isAlive() && Mc.carried(m) != null && Mc.carried(m).is(Blocks.END_PORTAL_FRAME)) {
+               SPECIALS.add(m);
                z = true;
             }
             if (z) {
@@ -187,7 +187,7 @@ public final class ZealotTracker {
          }
          if (ownSpecial < 0 && now - lastSpecialAt < 6000L) {
             double bd = 30 * 30;
-            for (EnderMan em : SPECIALS) {
+            for (LivingEntity em : SPECIALS) {
                double d = em.distanceToSqr(mc.player);
                if (d < bd) {
                   bd = d;
@@ -215,8 +215,8 @@ public final class ZealotTracker {
          COUNTED.clear();
       }
 
-      List<EnderMan> mineS = new ArrayList<>();
-      for (EnderMan m : SPECIALS) {
+      List<LivingEntity> mineS = new ArrayList<>();
+      for (LivingEntity m : SPECIALS) {
          if (m.getId() == ownSpecial) {
             mineS.add(m);
          }
@@ -226,7 +226,7 @@ public final class ZealotTracker {
       specialIds = ownSpecial >= 0 ? Set.of(ownSpecial) : Set.of();
       if (!mineS.isEmpty()) {
          try (Gizmos.TemporaryCollection c = mc.collectPerTickGizmos()) {
-            for (EnderMan m : mineS) {
+            for (LivingEntity m : mineS) {
                Gizmos.cuboid(m.getBoundingBox().inflate(0.2), GizmoStyle.strokeAndFill(0xFFFFC020, 4.0F, 0x40FFC020)).setAlwaysOnTop();
                Gizmos.line(m.position(), m.position().add(0, 40, 0), 0xFFFFC020, 10.0F).setAlwaysOnTop();
                Gizmos.billboardTextOverMob(m, 0, "★ SPECIAL ZEALOT ★", 0xFFFFD040, 1.0F);

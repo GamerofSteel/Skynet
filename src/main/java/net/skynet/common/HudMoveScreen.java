@@ -1,5 +1,6 @@
 package net.skynet.common;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -118,7 +119,7 @@ public class HudMoveScreen extends Screen {
    }
 
    public boolean keyPressed(KeyEvent e) {
-      if (e.key() == 82) {
+      if (e.key() == InputConstants.KEY_R) {
          HudBox b = this.at(this.mx, this.my);
          for (HudBox o : HudBox.ALL) {
             if (this.use(o) && (b == null || o == b)) {

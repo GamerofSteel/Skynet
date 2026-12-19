@@ -10,10 +10,9 @@ import net.skynet.Fmt;
 import net.skynet.Safe;
 import net.skynet.common.Fx;
 import net.skynet.common.JsonCfg;
+import net.skynet.compat.GameWindow;
+import net.skynet.compat.Mc;
 import net.skynet.gui.Theme;
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWNativeWin32;
-import org.lwjgl.glfw.GLFWVidMode;
 
 /**
  * Ein echtes Programmfenster (Browser) über Minecraft halten. Das Fenster bleibt beim Browser (Login, Ton, Klicks),
@@ -45,8 +44,6 @@ public final class Dock {
    private static int[] lastFrame;
    private static int tries;
    private static boolean hold;
-   private static boolean borderless;
-   private static long monitor;
    private static boolean closing;
    /** Hat sonst eine Titelleiste: fehlt sie, zeigt der Browser gerade Vollbild (Video oder F11). */
    private static boolean framed;
@@ -107,11 +104,6 @@ public final class Dock {
       return hold;
    }
 
-   /** Window.isSoftScreen: im randlosen Vollbild ist das Fenster 1 px höher, das Bild nicht. */
-   public static boolean softScreen() {
-      return borderless;
-   }
-
    public static void stop() {
       closing = true;
       FILE.flush();
@@ -153,7 +145,7 @@ public final class Dock {
       }
       if (restore && !video && !Win.minimized(h)) {
          // Maximieren nimmt den Fokus: im Vollbild nur die alte Fläche setzen
-         if (wasMax && (closing || !borderless)) {
+         if (wasMax && (closing || !GameWindow.borderless())) {
             Win.maximize(h);
          } else if (origin != null) {
             Win.setOuter(h, origin);
@@ -190,23 +182,11 @@ public final class Dock {
    }
 
    private static HWND game(Minecraft mc) {
-      return Win.hwnd(GLFWNativeWin32.glfwGetWin32Window(mc.getWindow().handle()));
-   }
-
-   /** Spielfläche auf dem Bildschirm. Window.getX/Y sind im Vollbild 0, also GLFW direkt fragen. */
-   private static int[] area(Minecraft mc) {
-      long w = mc.getWindow().handle();
-      int[] x = new int[1];
-      int[] y = new int[1];
-      int[] ww = new int[1];
-      int[] hh = new int[1];
-      GLFW.glfwGetWindowPos(w, x, y);
-      GLFW.glfwGetWindowSize(w, ww, hh);
-      return new int[]{x[0], y[0], ww[0], borderless ? hh[0] - 1 : hh[0]};
+      return Win.hwnd(GameWindow.hwnd(mc));
    }
 
    public static void tick(Minecraft mc) {
-      if (!WINDOWS || !armed && docked == null && !borderless) {
+      if (!WINDOWS || !armed && docked == null && !GameWindow.borderless()) {
          hold = false;
          return;
       }
@@ -215,11 +195,11 @@ public final class Dock {
          Fx.msg("§d[SkyNet]", Fmt.tr("§7Das Fenster wurde geschlossen.", "§7The window was closed."));
       }
       active = false;
-      fullscreen(mc);
+      GameWindow.update(mc, docked != null);
       HWND game = game(mc);
       HWND fg = Win.foreground();
       HWND mv = Win.moving();
-      hold = docked != null ? docked.equals(fg) || mv != null : armed && !mc.getWindow().isFullscreen();
+      hold = docked != null ? docked.equals(fg) || mv != null : armed && !Mc.fullscreen(mc);
       if (Win.minimized(game)) {
          hold = false;
          if (docked != null && !wasTop && Win.topmost(docked)) {
@@ -227,7 +207,7 @@ public final class Dock {
          }
          return;
       }
-      int[] area = area(mc);
+      int[] area = GameWindow.area(mc);
       if (area[2] < 50 || area[3] < 50) {
          return;
       }
@@ -323,48 +303,10 @@ public final class Dock {
       }
    }
 
-   /**
-    * Echtes Vollbild verdeckt andere Fenster und minimiert sich beim Klick in den Browser.
-    * Solange etwas angedockt ist, läuft Minecraft deshalb randlos (1 px höher, sonst schaltet der Treiber wieder auf exklusiv).
-    */
-   private static void fullscreen(Minecraft mc) {
-      long w = mc.getWindow().handle();
-      boolean full = mc.getWindow().isFullscreen();
-      long mon = GLFW.glfwGetWindowMonitor(w);
-      if (borderless && !full) {
-         // F11 wird erst am Frame-Ende ausgeführt; Minecraft setzt dort selbst die alte Fenstergröße
-         borderless = false;
-         GLFW.glfwSetWindowAttrib(w, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
-      } else if (docked != null && full && mon != 0L) {
-         GLFWVidMode v = GLFW.glfwGetVideoMode(mon);
-         if (v == null) {
-            return;
-         }
-         int vw = v.width();
-         int vh = v.height();
-         int[] x = new int[1];
-         int[] y = new int[1];
-         GLFW.glfwGetMonitorPos(mon, x, y);
-         monitor = mon;
-         borderless = true;
-         GLFW.glfwSetWindowAttrib(w, GLFW.GLFW_DECORATED, GLFW.GLFW_FALSE);
-         GLFW.glfwSetWindowMonitor(w, 0L, x[0], y[0], vw, vh + 1, GLFW.GLFW_DONT_CARE);
-         mc.framebufferSizeChanged();
-      } else if (docked == null && borderless) {
-         borderless = false;
-         GLFW.glfwSetWindowAttrib(w, GLFW.GLFW_DECORATED, GLFW.GLFW_TRUE);
-         GLFWVidMode v = GLFW.glfwGetVideoMode(monitor);
-         if (v != null) {
-            GLFW.glfwSetWindowMonitor(w, monitor, 0, 0, v.width(), v.height(), v.refreshRate());
-            mc.framebufferSizeChanged();
-         }
-      }
-   }
-
    /** Platz-Rahmen über Spiel und Menüs, solange auf ein Fenster gewartet wird. */
    public static void hint(GuiGraphicsExtractor g) {
       Minecraft mc = Minecraft.getInstance();
-      if (!WINDOWS || !armed || docked != null || mc.gui.screen() instanceof WindowScreen || mc.getWindow().isFullscreen()) {
+      if (!WINDOWS || !armed || docked != null || mc.gui.screen() instanceof WindowScreen || Mc.fullscreen(mc)) {
          return;
       }
       int[] r = Zone.pixels(zone(), new int[]{0, 0, g.guiWidth(), g.guiHeight()});
@@ -388,9 +330,9 @@ public final class Dock {
       if (!WINDOWS) {
          return "not Windows";
       }
-      return "armed=" + armed + " docked=" + (docked != null) + " borderless=" + borderless + " fullscreen=" + mc.getWindow().isFullscreen()
-         + " monitor=" + (GLFW.glfwGetWindowMonitor(mc.getWindow().handle()) != 0L) + " gameFocus=" + game(mc).equals(Win.foreground())
-         + " area=" + Arrays.toString(area(mc)) + " want=" + Arrays.toString(target)
+      return "armed=" + armed + " docked=" + (docked != null) + " " + GameWindow.debug(mc) + " fullscreen=" + Mc.fullscreen(mc)
+         + " gameFocus=" + game(mc).equals(Win.foreground())
+         + " area=" + Arrays.toString(GameWindow.area(mc)) + " want=" + Arrays.toString(target)
          + (docked == null ? "" : " frame=" + Arrays.toString(Win.frame(docked)) + " topmost=" + Win.topmost(docked) + " tries=" + tries);
    }
 }

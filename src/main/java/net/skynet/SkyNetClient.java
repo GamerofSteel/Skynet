@@ -2,7 +2,7 @@ package net.skynet;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.HashSet;
@@ -50,8 +50,8 @@ public class SkyNetClient implements ClientModInitializer {
       Store.load();
       Data.refresh();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet", "main"));
-      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.open", Type.KEYSYM, 79, cat));
-      settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.settings", Type.KEYSYM, 344, cat));
+      openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.open", InputConstants.KEY_O, cat));
+      settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.settings", InputConstants.KEY_RSHIFT, cat));
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
          for (String root : new String[]{"sns", "skynetsettings"}) {
             d.register(ClientCommands.literal(root).executes(c -> {

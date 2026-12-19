@@ -1,6 +1,6 @@
 package net.skynet.qol;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -24,7 +24,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.skynet.Safe;
 import net.skynet.common.Fx;
-import org.lwjgl.glfw.GLFW;
 
 /** SkyNet Inventar & QoL: Quick-Nav, Seltenheit, Slot-Zahlen, Suche, Kistenwert, Wiki, Status-Leisten, Cooldowns, Dwarven-Solver. */
 public class QolClient implements ClientModInitializer {
@@ -34,8 +33,8 @@ public class QolClient implements ClientModInitializer {
       QolConfig.load();
       SkyblockerOff.muteUpdates();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_qol", "main"));
-      WikiLookup.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.wiki", Type.KEYSYM, GLFW.GLFW_KEY_F4, cat));
-      SlotLock.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.lock", Type.KEYSYM, GLFW.GLFW_KEY_L, cat));
+      WikiLookup.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.wiki", InputConstants.KEY_F4, cat));
+      SlotLock.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.lock", InputConstants.KEY_L, cat));
 
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
          if (!(screen instanceof AbstractContainerScreen<?> acs)) {
@@ -43,7 +42,7 @@ public class QolClient implements ClientModInitializer {
          }
          ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> overlays(acs, g, mx, my, false));
          ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> Safe.get("qol click",
-            () -> !(QuickNav.click(acs, e.x(), e.y(), e.button()) || InvSearch.click(acs, e.x(), e.y(), e.button())) && SlotLock.allowClick(acs), true));
+            () -> !(QuickNav.click(acs, e.x(), e.y(), net.skynet.compat.Mc.button(e)) || InvSearch.click(acs, e.x(), e.y(), net.skynet.compat.Mc.button(e))) && SlotLock.allowClick(acs), true));
          ScreenKeyboardEvents.allowKeyPress(screen).register((sc, e) -> Safe.get("qol key",
             () -> InvSearch.key(acs, e) && WikiLookup.key(acs, e) && SlotLock.allowKey(acs, e), true));
          ScreenKeyboardEvents.allowCharType(screen).register((sc, e) -> Safe.get("qol char", () -> InvSearch.chr(acs, e), true));

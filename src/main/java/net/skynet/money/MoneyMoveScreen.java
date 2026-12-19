@@ -1,5 +1,6 @@
 package net.skynet.money;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -80,7 +81,7 @@ public class MoneyMoveScreen extends Screen {
    }
 
    public boolean keyPressed(KeyEvent e) {
-      if (e.key() == 82) {
+      if (e.key() == InputConstants.KEY_R) {
          MoneyConfig.D.hudX = -1.0F;
          MoneyConfig.D.hudY = -1.0F;
          MoneyConfig.D.hudScale = 1.0F;

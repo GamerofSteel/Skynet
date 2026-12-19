@@ -20,7 +20,7 @@ Embed:
 - author: `SkyNet • Hypixel SkyBlock Mod`, icon + url = repo
 - title `✦ SkyNet v<version> ✦`, url = release page, color `0xFFAA00`, thumbnail = icon
 - description: release body, bullets `- x` / `* x` -> `▸ x`, `#` headings dropped, max 3900 chars (then `… *full notes on GitHub*`)
-- fields: `📥 Download` = `[SkyNet-<version>.jar](<release url>)` (inline), `🎮 Needs` = `MC 26.2 • Fabric API` (inline)
+- fields: `📥 Download` = `[SkyNet <version>](<release url>)` (inline), `🎮 Needs` = `MC 26.2 or 26.3 (one jar each) • Fabric API` (inline)
 - footer `SKYNET UPDATE` + icon, timestamp now
 Then a second message: `**SkyNet v<version> is out!** ⚡ Grab it from the release above. @everyone` (allowed_mentions everyone).
 

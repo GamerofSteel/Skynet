@@ -343,7 +343,7 @@ public class SettingsPage extends Page {
             break;
          default:
             net.minecraft.client.Minecraft.getInstance().gui.setScreen(
-               id.equals("mining") || id.equals("farming") || id.equals("fishing") ? net.skynet.common.SkillScreen.open(id, null) : SkyNetSettings.create(id));
+               id.equals("mining") || id.equals("farming") || id.equals("fishing") || id.equals("foraging") ? net.skynet.common.SkillScreen.open(id, null) : SkyNetSettings.create(id));
       }
    }
 

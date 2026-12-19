@@ -1,7 +1,7 @@
 package net.skynet.mixin;
 
 import com.mojang.blaze3d.platform.Window;
-import net.skynet.window.Dock;
+import net.skynet.compat.GameWindow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,7 +16,7 @@ public abstract class SoftScreenMixin {
 
    @Inject(method = "isSoftScreen", at = @At("HEAD"), cancellable = true)
    private void skynet$window(CallbackInfoReturnable<Boolean> cir) {
-      if (this.fullscreen && Dock.softScreen()) {
+      if (this.fullscreen && GameWindow.softScreen()) {
          cir.setReturnValue(true);
       }
    }

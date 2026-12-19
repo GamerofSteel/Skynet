@@ -1,5 +1,6 @@
 package net.skynet.slayer;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -54,7 +55,7 @@ public class SlayerScreen extends Screen {
    }
 
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
-      if (e.key() == 256) {
+      if (e.key() == InputConstants.KEY_ESCAPE) {
          this.onClose();
          return true;
       }

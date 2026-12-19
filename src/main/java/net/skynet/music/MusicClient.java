@@ -1,6 +1,6 @@
 package net.skynet.music;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -43,10 +43,10 @@ public class MusicClient implements ClientModInitializer {
       if (Modules.on("music")) {
          Config.load();
          Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_music", "main"));
-         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.open", Type.KEYSYM, 85, cat));
-         toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.toggle", Type.KEYSYM, -1, cat));
-         nextKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.next", Type.KEYSYM, -1, cat));
-         prevKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.prev", Type.KEYSYM, -1, cat));
+         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.open", InputConstants.KEY_U, cat));
+         toggleKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.toggle", InputConstants.UNKNOWN.getValue(), cat));
+         nextKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.next", InputConstants.UNKNOWN.getValue(), cat));
+         prevKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_music.prev", InputConstants.UNKNOWN.getValue(), cat));
          ClientCommandRegistrationCallback.EVENT
             .register(
                (ClientCommandRegistrationCallback)(d, access) -> {

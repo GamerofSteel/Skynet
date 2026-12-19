@@ -1,6 +1,6 @@
 package net.skynet.hollows;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.api.ClientModInitializer;
@@ -55,8 +55,8 @@ public class HollowsClient implements ClientModInitializer {
          SkyItems.load();
          CommsHud.register();
          Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_hollows", "main"));
-         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.open", Type.KEYSYM, 75, cat));
-         wpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.waypoint", Type.KEYSYM, -1, cat));
+         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.open", InputConstants.KEY_K, cat));
+         wpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.waypoint", InputConstants.UNKNOWN.getValue(), cat));
          ClientCommandRegistrationCallback.EVENT
             .register(
                (ClientCommandRegistrationCallback)(d, access) -> {

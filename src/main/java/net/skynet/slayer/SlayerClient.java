@@ -1,6 +1,6 @@
 package net.skynet.slayer;
 
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.util.Locale;
@@ -48,7 +48,7 @@ public class SlayerClient implements ClientModInitializer {
          LocalIcons.SLAYER.reload();
          ItemTex.prefetch();
          Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_slayer", "main"));
-         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_slayer.open", Type.KEYSYM, 78, cat));
+         openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_slayer.open", InputConstants.KEY_N, cat));
          ClientCommandRegistrationCallback.EVENT
             .register(
                (ClientCommandRegistrationCallback)(d, access) -> {

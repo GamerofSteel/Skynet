@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "net.skynet.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "EntityCullMixin",
+    "ItemInHandRendererMixin",
+    "LivingEntitySwingMixin",
+    "SoundMuteMixin",
+    "ScreenEffectRendererMixin",
+    "ContainerSlotMixin",
+    "ContainerOverlayMixin",
+    "LocalPlayerDropMixin",
+    "ActionBarMixin",
+    "HudBarsMixin",
+    "WindowTitleMixin",
+    "RecipeBookOverlayMixin",
+    "PauseInactiveMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -1,5 +1,6 @@
 package net.skynet.slayer;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -79,7 +80,7 @@ public class ZealotMoveScreen extends Screen {
    }
 
    public boolean keyPressed(KeyEvent e) {
-      if (e.key() == 82) {
+      if (e.key() == InputConstants.KEY_R) {
          Config.D.zealotX = -1.0F;
          Config.D.zealotY = -1.0F;
          Config.D.zealotScale = 1.0F;

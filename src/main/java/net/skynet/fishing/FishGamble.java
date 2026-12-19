@@ -494,7 +494,7 @@ public final class FishGamble {
 
    /** Boden-Block? (fest oder Flüssigkeit; Laub/Pflanzen zählen nicht, sonst landet alles in Baumkronen). */
    private static boolean ground(BlockState st) {
-      return !st.is(net.minecraft.tags.BlockTags.LEAVES) && (st.blocksMotion() || !st.getFluidState().isEmpty());
+      return !st.is(net.minecraft.tags.BlockTags.LEAVES) && (net.skynet.compat.Mc.solid(st) || !st.getFluidState().isEmpty());
    }
 
    /**
@@ -2297,7 +2297,7 @@ public final class FishGamble {
          Vec3 front = p.getEyePosition().add(lf.scale(5.0));
          for (int i = 0; i < 3; i++) {
             Vec3 fp = front.add(sd.scale((i - 1) * 2.2)).add(0.0, 1.0 + (i == 1 ? 0.8 : 0.0), 0.0);
-            lv.createFireworks(fp.x, fp.y, fp.z, 0.0, 0.0, 0.0, List.of(new FireworkExplosion(i == 1 ? FireworkExplosion.Shape.STAR : FireworkExplosion.Shape.LARGE_BALL,
+            net.skynet.compat.Mc.fireworks(lv, fp, List.of(new FireworkExplosion(i == 1 ? FireworkExplosion.Shape.STAR : FireworkExplosion.Shape.LARGE_BALL,
                IntList.of(c1, 0xFFFFFF), IntList.of(0xFFD700), true, true)));
          }
          String name = net.skynet.common.DropLog.color(tier) + "§l" + item;

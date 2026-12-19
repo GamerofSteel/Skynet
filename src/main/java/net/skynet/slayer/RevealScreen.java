@@ -1,5 +1,6 @@
 package net.skynet.slayer;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -4532,7 +4533,7 @@ public final class RevealScreen extends Screen implements Cinematic {
    }
 
    public boolean keyPressed(KeyEvent e) {
-      if (e.key() == 82) {
+      if (e.key() == InputConstants.KEY_R) {
          long t = this.el();
          if (t < this.tCol) {
             this.skipMs = this.skipMs + (this.tCol - t);

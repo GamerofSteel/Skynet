@@ -1,7 +1,6 @@
 package net.skynet.window;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.InputConstants.Type;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -25,7 +24,7 @@ public class WindowClient implements ClientModInitializer {
    public void onInitializeClient() {
       Dock.load();
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_window", "main"));
-      KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_window.open", Type.KEYSYM, InputConstants.UNKNOWN.getValue(), cat));
+      KeyMapping key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_window.open", InputConstants.UNKNOWN.getValue(), cat));
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynet").then(ClientCommands.literal("window")
          .executes(c -> {
             open = true;
