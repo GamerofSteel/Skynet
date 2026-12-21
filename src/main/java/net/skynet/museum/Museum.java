@@ -66,6 +66,8 @@ public final class Museum {
    private static String lastSig = "";
    /** Letzte Kiste mit „Museum“ im Titel, für /skynetmuseum dump. */
    private static List<String> lastDump = List.of();
+   /** Alle Museum-Seiten dieser Sitzung (Titel → Zeilen), für /skynetmuseum dump. */
+   private static final Map<String, List<String>> DUMPS = new LinkedHashMap<>();
 
    /** Pro Profil: Schlüssel → 1 gespendet / 0 fehlt. */
    static final class Store {
@@ -246,6 +248,7 @@ public final class Museum {
          dumpLines.add(0, "Titel: " + title + " | Treffer: " + pageEntry.size() + " | mit Zustand: " + classified + " | aktiv: " + pageActive
             + " | Profil: " + profile);
          lastDump = dumpLines;
+         DUMPS.put(title, dumpLines);
       }
       if (pageActive) {
          Map<String, Integer> st = states();
@@ -276,6 +279,10 @@ public final class Museum {
             data();
          }
          return;
+      }
+      if (migratedFor != d) {
+         migratedFor = d;
+         migrate(d);
       }
       long now = System.currentTimeMillis();
       if (s != pageScreen || now - scannedAt > 250L) {
@@ -317,6 +324,30 @@ public final class Museum {
    private record Row(MuseumData.Entry e, double price) {
    }
 
+   private static MuseumData migratedFor;
+
+   /** Alte Schlüssel einzelner Ketten-Stufen (bis 5.0.181) auf den Ketten-Eintrag umschreiben; „gespendet“ gewinnt. */
+   private static void migrate(MuseumData d) {
+      loadStore();
+      boolean changed = false;
+      for (Map<String, Integer> st : store.profiles.values()) {
+         for (String k : new ArrayList<>(st.keySet())) {
+            if (d.entries.containsKey(k)) {
+               continue;
+            }
+            MuseumData.Entry e = d.forItem(k);
+            Integer v = st.remove(k);
+            changed = true;
+            if (e != null && v != null) {
+               st.merge(e.key(), v, Math::max);
+            }
+         }
+      }
+      if (changed) {
+         save();
+      }
+   }
+
    private static List<Row> missingCache;
    private static long missingAt;
 
@@ -343,9 +374,12 @@ public final class Museum {
       int y = Slots.top(s);
       int seen = 0;
       int donated = 0;
-      for (int v : states().values()) {
-         seen++;
-         donated += v == 1 ? 1 : 0;
+      // nur aktuelle Einträge zählen (alte Schlüssel einzelner Ketten-Stufen aus 5.0.179–181 ignorieren)
+      for (Map.Entry<String, Integer> e : states().entrySet()) {
+         if (d.entries.containsKey(e.getKey())) {
+            seen++;
+            donated += e.getValue() == 1 ? 1 : 0;
+         }
       }
       long noPrice = missing.stream().filter(r -> r.price <= 0).count();
       List<String> lines = new ArrayList<>();
@@ -433,7 +467,8 @@ public final class Museum {
          return;
       }
       List<Row> m = missing(d);
-      msg("§7Profil §f" + profile + "§7: §f" + states().size() + "§7/" + d.entries.size() + " erfasst, §c" + m.size() + " §7fehlen.");
+      long seen = states().keySet().stream().filter(d.entries::containsKey).count();
+      msg("§7Profil §f" + profile + "§7: §f" + seen + "§7/" + d.entries.size() + " erfasst, §c" + m.size() + " §7fehlen.");
       int n = 0;
       for (Row r : m) {
          if (r.price <= 0 || n++ >= 5) {
@@ -446,8 +481,23 @@ public final class Museum {
    private static void dump() {
       try {
          Path p = FabricLoader.getInstance().getConfigDir().resolve("skynet-museum-dump.txt");
-         Files.writeString(p, lastDump.isEmpty() ? "(noch keine Museum-Kiste geöffnet)" : String.join("\n", lastDump));
-         msg("§7Letzte Museum-Seite gespeichert: §fconfig/skynet-museum-dump.txt §8(" + lastDump.size() + " Zeilen)");
+         List<String> all = new ArrayList<>();
+         for (List<String> page : DUMPS.values()) {
+            all.addAll(page);
+            all.add("");
+         }
+         MuseumData d = data;
+         if (d != null) {
+            // Einträge, die auf keiner Seite erkannt wurden
+            all.add("Nie erkannt (" + profile + "):");
+            for (MuseumData.Entry e : d.entries.values()) {
+               if (!states().containsKey(e.key())) {
+                  all.add("  " + e.key() + " | " + e.name() + " | " + String.join(",", e.ids()));
+               }
+            }
+         }
+         Files.writeString(p, DUMPS.isEmpty() ? "(noch keine Museum-Kiste geöffnet)" : String.join("\n", all));
+         msg("§7" + DUMPS.size() + " Museum-Seiten gespeichert: §fconfig/skynet-museum-dump.txt");
       } catch (Throwable t) {
          msg("§cDump fehlgeschlagen: " + t.getMessage());
       }

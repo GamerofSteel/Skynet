@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.182
+- Museum helper: recognizes armor sets shown under other names (Armor of Divan, Perfect Armor - Tier XII, Monster Hunter/Raider, Challenger, Diver, Fig, Gemstone, Growth, Lava Sea Creature, Sponge, Thunder, Vanquished)
+- `/skynetmuseum dump` now saves every museum page of the session plus all entries never recognized
+
 ## 5.0.181
 - Museum helper: the panel and the slot frames are now drawn below item tooltips instead of covering them
 
