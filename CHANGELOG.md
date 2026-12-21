@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.187
+**Bugfix update, mostly for dungeons.** Checked against chat logs of real dungeon runs.
+- Quiz (Blessing of Time): the number of minions and Fairy Souls is now looked up live, so new minions or souls no longer break the solver. Current values: 69 minions, 295 Fairy Souls
+- Quiz: long questions that Hypixel splits into two chat lines are recognized ("...who sells stained glass?")
+- Quiz: only answers that are really offered are shown. If there is no reliable answer, SkyNet says so and saves the question to `config/skynet/quiz-unknown.txt`
+- Three Weirdos: the sentence "At least one of them is lying, and the reward is not in ...'s chest!" is recognized, the solver stayed silent there
+- Livid: no more wrong "Hockey Livid" call at the start of the fight
+- F7 and M7 drops: Implosion, Shadow Warp and Wither Shield are GOLDEN, Wither Chestplate and Auto Recombobulator 3000 are RNGESUS, Storm/Maxor/Goldor the Fish are VERY RARE
+- M7 drops: Thunderlord VII is CRAZY RARE
+- Dungeon gambling: enchanted books are recognized by their enchantment, so One For All, Soul Eater, Thunderlord VII and others count as drops
+- Run summary: the "Defeated ..." line is no longer counted as a death
+
 ## 5.0.186
 - Museum helper: a donation is picked up from chat right away, so the panel updates without reopening the page
 - Museum helper has its own "Museum" group in the overlay editor

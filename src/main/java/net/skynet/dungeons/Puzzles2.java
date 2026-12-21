@@ -68,12 +68,7 @@ public final class Puzzles2 {
    private static volatile String waterDoors = "";
    private static volatile long waterStart = 0L;
    private static final Map<String, Integer> LEVER_USES = new ConcurrentHashMap<>();
-   private static final Map<String, List<String>> ANSWERS = new ConcurrentHashMap<>();
-   private static volatile boolean answersLoading = false;
    private static volatile String quizLetter = null;
-   private static volatile List<String> quizSolutions = List.of();
-   private static final Path CACHE = FabricLoader.getInstance().getConfigDir().resolve("skynet-dungeons-quiz.json");
-   private static volatile String quizAnswer = "";
    private static BlockPos quizButton = null;
    private static BlockPos quizBlock = null;
    private static String quizButtonFor = null;
@@ -94,7 +89,7 @@ public final class Puzzles2 {
       waterStart = 0L;
       LEVER_USES.clear();
       quizLetter = null;
-      quizSolutions = List.of();
+      Quiz.reset();
    }
 
    private static int bx(int r) {
@@ -614,98 +609,37 @@ public final class Puzzles2 {
       }
    }
 
-   public static void loadAnswers() {
-      if (!answersLoading) {
-         answersLoading = true;
-         Thread t = new Thread(
-            () -> {
-               try {
-                  if (Files.exists(CACHE)) {
-                     parseAnswers(Files.readString(CACHE, StandardCharsets.UTF_8));
-                  }
-               } catch (Exception var4) {
-               }
-
-               try {
-                  HttpClient c = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8L)).build();
-                  HttpRequest r = HttpRequest.newBuilder(URI.create("https://raw.githubusercontent.com/Skytils/SkytilsMod-Data/main/solvers/oruotrivia.json"))
-                     .timeout(Duration.ofSeconds(15L))
-                     .header("User-Agent", "SkyNet-Dungeons")
-                     .GET()
-                     .build();
-                  String body = c.send(r, BodyHandlers.ofString()).body();
-                  if (parseAnswers(body)) {
-                     Files.writeString(CACHE, body, StandardCharsets.UTF_8);
-                  }
-               } catch (Exception var3) {
-               }
-            },
-            "SkyNet-Dungeons-Quiz"
-         );
-         t.setDaemon(true);
-         t.start();
-      }
-   }
-
-   private static boolean parseAnswers(String json) {
-      try {
-         JsonObject o = JsonParser.parseString(json).getAsJsonObject();
-
-         for (Entry<String, JsonElement> e : o.entrySet()) {
-            if (e.getValue().isJsonArray()) {
-               List<String> l = new ArrayList<>();
-
-               for (JsonElement a : e.getValue().getAsJsonArray()) {
-                  l.add(a.getAsString());
-               }
-
-               ANSWERS.put(e.getKey().trim(), l);
-            }
-         }
-
-         return !o.entrySet().isEmpty();
-      } catch (Exception e) {
-         return false;
-      }
-   }
-
    static int skyblockYear() {
       return (int)Math.floor((System.currentTimeMillis() - 1560275700000L) / 4.464E8) + 1;
    }
 
    static void quizChat(String raw) {
-      String s = raw.replaceAll("§.", "").trim();
-      if (s.startsWith("[STATUE] Oruo the Omniscient:")) {
-         if (s.contains("correctly") || s.contains("Yikes") || s.contains("hundred years")) {
-            quizLetter = null;
-            quizSolutions = List.of();
+      for (String line : raw.split("\n")) {
+         String s = line.replaceAll("§.", "").trim();
+         if (s.startsWith("[STATUE] Oruo the Omniscient:")) {
+            if (s.contains("correctly") || s.contains("wrong answer") || s.contains("Yikes") || s.contains("hundred years")) {
+               quizLetter = null;
+            }
+
+            continue;
          }
-      } else if (s.endsWith("?") && !s.contains(":")) {
-         if (s.equals("What SkyBlock year is it?")) {
-            quizSolutions = List.of("Year " + skyblockYear());
+
+         Quiz.Result r = Quiz.feed(line);
+         if (r == null) {
+            continue;
+         }
+
+         String msg;
+         if (r.index() >= 0) {
+            quizLetter = r.letter();
+            msg = Theme.tr("§aQuiz-Antwort: §f", "§aQuiz answer: §f") + r.letter() + " " + r.answer();
          } else {
-            List<String> l = ANSWERS.get(s);
-            quizSolutions = l == null ? List.of() : l;
+            quizLetter = null;
+            Quiz.logUnknown(r);
+            msg = Theme.tr("§eQuiz: keine sichere Antwort bekannt.", "§eQuiz: no reliable answer known for this question.");
          }
 
-         quizLetter = null;
-      } else {
-         if (s.length() > 2 && (s.charAt(0) == 9424 || s.charAt(0) == 9425 || s.charAt(0) == 9426)) {
-            String ans = s.substring(1).trim();
-
-            for (String sol : quizSolutions) {
-               if (ans.equalsIgnoreCase(sol.trim())) {
-                  quizLetter = String.valueOf(s.charAt(0));
-                  quizAnswer = ans;
-               }
-            }
-
-            if (s.charAt(0) == 9426 && quizLetter != null) {
-               String l = quizLetter;
-               String a = quizAnswer;
-               Minecraft.getInstance().execute(() -> DungeonsClient.msg(Theme.tr("§aQuiz-Antwort: §f", "§aQuiz answer: §f") + l + " " + a));
-            }
-         }
+         Minecraft.getInstance().execute(() -> DungeonsClient.msg(msg));
       }
    }
 
@@ -778,7 +712,7 @@ public final class Puzzles2 {
    }
 
    public static String quizInfo() {
-      return ANSWERS.size() + Theme.tr(" Quiz-Antworten", " quiz answers");
+      return Quiz.size() + Theme.tr(" Quiz-Antworten", " quiz answers");
    }
 
    private record BState(long boxes, int pc, int pr, int moved, List<int[]> path) {

@@ -37,6 +37,11 @@ public final class ItemData {
    private ItemData() {
    }
 
+   /** Anzahl Item-IDs, die passen (0 = Liste noch nicht geladen). */
+   public static int count(java.util.function.Predicate<String> p) {
+      return (int)ID_TO_NAME.keySet().stream().filter(p).count();
+   }
+
    public static void onLoad(Runnable r) {
       ON_LOAD.add(r);
    }

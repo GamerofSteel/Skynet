@@ -38,6 +38,8 @@ public final class Livid {
    private static volatile Entity target = null;
    private static long blindUntil = 0L;
    private static long bossAt = 0L;
+   /** Zeitpunkt von „… but I'll be your undoing.“: erst danach wird die Wolle auf den echten Livid gesetzt, vorher ist sie immer rot. */
+   private static volatile long undoingAt = 0L;
    private static String announced = null;
 
    private Livid() {
@@ -49,7 +51,23 @@ public final class Livid {
       target = null;
       blindUntil = 0L;
       bossAt = 0L;
+      undoingAt = 0L;
       announced = null;
+   }
+
+   static void onChat(String s) {
+      if (s.startsWith("[BOSS] Livid:") && s.contains("be your undoing")) {
+         undoingAt = System.currentTimeMillis();
+      }
+   }
+
+   /** Steht die Wolle fest? Frühestens 4,5 s nach dem letzten Satz und 2 s nach der Blindheit; ohne den Satz (spät dazugekommen) nach 30 s. */
+   static boolean ready(long now, long boss, long undoing, long blind) {
+      return (undoing != 0L ? now - undoing >= 4500L : now - boss >= 30000L) && (blind == 0L || now - blind >= 2000L);
+   }
+
+   static boolean trustRed(long now, long undoing, long blind) {
+      return undoing == 0L || blind >= undoing || now - undoing >= 8000L;
    }
 
    private static boolean active() {
@@ -65,9 +83,10 @@ public final class Livid {
 
          if (mc.player.hasEffect(MobEffects.BLINDNESS)) {
             blindUntil = now;
-         } else if (blindUntil == 0L ? now - bossAt >= 15000L : now - blindUntil >= 2000L) {
+         } else if (ready(now, bossAt, undoingAt, blindUntil)) {
             Object[] w = WOOL.get(BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(WOOL_POS).getBlock()).getPath());
-            if (w != null) {
+            // Rot ist auch die Startfarbe: ohne gesehene Blindheit erst nach 8 s glauben
+            if (w != null && ((Integer)w[1] != -43691 || trustRed(now, undoingAt, blindUntil))) {
                name = (String)w[0];
                color = (Integer)w[1];
             }

@@ -45,7 +45,7 @@ public class DungeonsClient implements ClientModInitializer {
       if (Modules.on("dungeons")) {
          Config.load();
          RoomMatcher.loadAsync();
-         Puzzles2.loadAnswers();
+         Quiz.refresh();
          Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_dungeons", "main"));
          openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_dungeons.open", InputConstants.KEY_J, cat));
          ClientCommandRegistrationCallback.EVENT

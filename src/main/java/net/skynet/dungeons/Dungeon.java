@@ -288,6 +288,7 @@ public final class Dungeon {
       String s = Theme.clean(raw);
       if (inDungeon) {
          Extras.onChat(s);
+         Livid.onChat(s);
       }
 
       if (s.startsWith("[BOSS] The Watcher:")) {

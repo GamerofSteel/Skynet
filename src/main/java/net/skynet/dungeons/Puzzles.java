@@ -33,7 +33,7 @@ public final class Puzzles {
    public static volatile String active = "";
    private static final String[] WEIRDO_TRUTH = new String[]{
       "The reward is not in my chest!",
-      "At least one of them's lying, and the reward is not in",
+      "At least one of them is lying, and the reward is not in",
       "My chest doesn't have the reward. We are all telling the truth",
       "My chest has the reward and I'm telling the truth",
       "The reward isn't in any of our chests",
@@ -84,6 +84,7 @@ public final class Puzzles {
       iceKey = "";
       lastPos = null;
       Puzzles2.reset();
+      Quiz.refresh();
    }
 
    private static String room() {
@@ -212,24 +213,20 @@ public final class Puzzles {
             return;
          }
 
-         boolean t0 = false;
-
-         for (String a : WEIRDO_TRUTH) {
-            if (text.contains(a)) {
-               t0 = true;
-            }
-         }
-
-         boolean truth = t0;
+         boolean truth = weirdoTruth(text);
          Minecraft mc = Minecraft.getInstance();
          mc.execute(
             () -> {
                if (mc.level != null && mc.player != null) {
                   BlockPos chest = weirdoChest(mc, name);
-                  if (chest != null) {
-                     Map<String, BlockPos> m = new HashMap<>(weirdoChests);
-                     m.put(name, chest);
-                     weirdoChests = m;
+                  // Die richtigen Sätze sind eindeutig: auch melden, wenn die Truhe noch nicht geladen ist (weirdosTick findet sie später).
+                  if (chest != null || truth) {
+                     if (chest != null) {
+                        Map<String, BlockPos> m = new HashMap<>(weirdoChests);
+                        m.put(name, chest);
+                        weirdoChests = m;
+                     }
+
                      if (truth) {
                         if (name.equals(weirdoAnswer)) {
                            return;
@@ -247,6 +244,19 @@ public final class Puzzles {
             }
          );
       }
+   }
+
+   /** Sagt dieser Satz, dass die eigene Truhe die richtige ist? Hypixel schreibt mal „them's“, mal „them is“. */
+   static boolean weirdoTruth(String text) {
+      String t = text.replace('’', '\'').replace("them's", "them is");
+
+      for (String a : WEIRDO_TRUTH) {
+         if (t.contains(a)) {
+            return true;
+         }
+      }
+
+      return false;
    }
 
    private static BlockPos weirdoChest(Minecraft mc, String name) {

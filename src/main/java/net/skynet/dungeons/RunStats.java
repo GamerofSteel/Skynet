@@ -183,7 +183,8 @@ public final class RunStats {
          Matcher m;
          if ((m = DEATH.matcher(s)).find()) {
             String n = m.group(1);
-            of(n.equals("You") ? self() : n).deaths++;
+            // „☠ Defeated Livid in 04m 46s“ ist die Zusammenfassung, kein Tod
+            if (!n.equals("Defeated")) of(n.equals("You") ? self() : n).deaths++;
          }
 
          if ((m = ESSENCE.matcher(s)).find()) {

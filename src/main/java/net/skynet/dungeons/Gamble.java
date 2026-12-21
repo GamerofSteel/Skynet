@@ -162,10 +162,10 @@ public final class Gamble {
          book("Swarm", "I", 2), fuming(1), book("Bank", "III", 1)
       ),
       List.of(
-         new Loot("Necron's Handle", 5, "NECRON_HANDLE"), new Loot("Storm the Fish", 5, "STORM_THE_FISH"), new Loot("Maxor the Fish", 5, "MAXOR_THE_FISH"),
-         new Loot("Goldor the Fish", 5, "GOLDOR_THE_FISH"), new Loot("Implosion", 4, "IMPLOSION_SCROLL"), new Loot("Shadow Warp", 4, "SHADOW_WARP_SCROLL"),
-         new Loot("Wither Shield", 4, "WITHER_SHIELD_SCROLL"), new Loot("Auto Recombobulator 3000", 3, "AUTO_RECOMBOBULATOR"), book("One For All", "I", 3),
-         new Loot("Wither Chestplate", 3, "WITHER_CHESTPLATE"), book("Soul Eater", "I", 3), recomb(3), new Loot("Wither Leggings", 2, "WITHER_LEGGINGS"),
+         new Loot("Necron's Handle", 5, "NECRON_HANDLE"), new Loot("Storm the Fish", 2, "STORM_THE_FISH"), new Loot("Maxor the Fish", 2, "MAXOR_THE_FISH"),
+         new Loot("Goldor the Fish", 2, "GOLDOR_THE_FISH"), new Loot("Implosion", 5, "IMPLOSION_SCROLL"), new Loot("Shadow Warp", 5, "SHADOW_WARP_SCROLL"),
+         new Loot("Wither Shield", 5, "WITHER_SHIELD_SCROLL"), new Loot("Auto Recombobulator 3000", 4, "AUTO_RECOMBOBULATOR"), book("One For All", "I", 3),
+         new Loot("Wither Chestplate", 4, "WITHER_CHESTPLATE"), book("Soul Eater", "I", 3), recomb(3), new Loot("Wither Leggings", 2, "WITHER_LEGGINGS"),
          new Loot("Wither Helmet", 2, "WITHER_HELMET"), new Loot("Wither Boots", 2, "WITHER_BOOTS"), new Loot("Wither Cloak Sword", 2, "WITHER_CLOAK"),
          book("Ultimate Jerry", "III", 2), new Loot("Wither Catalyst", 1, "WITHER_CATALYST"), new Loot("Wither Blood", 1, "WITHER_BLOOD"),
          new Loot("Precursor Gear", 1, "PRECURSOR_GEAR"), fuming(1)
@@ -188,7 +188,7 @@ public final class Gamble {
       ),
       List.of(
          new Loot("Dark Claymore", 5, "DARK_CLAYMORE"), new Loot("Necron Dye", 5, "DYE_NECRON"), new Loot("Fifth Master Star", 4, "FIFTH_MASTER_STAR"),
-         new Loot("Master Skull - Tier 5", 4, "MASTER_SKULL_TIER_5"), book("Thunderlord", "VII", 4)
+         new Loot("Master Skull - Tier 5", 4, "MASTER_SKULL_TIER_5"), book("Thunderlord", "VII", 3)
       )
    );
    public static final String[] BOSS = new String[]{"Watcher", "Bonzo", "Scarf", "The Professor", "Thorn", "Livid", "Sadan", "Necron"};
@@ -279,10 +279,26 @@ public final class Gamble {
       return Double.NaN;
    }
 
+   /** Enchant eines Buchs aus der ID (ENCHANTMENT_ULTIMATE_ONE_FOR_ALL_1 → „one for all“), sonst null. */
+   static String enchantOf(String id) {
+      return id != null && id.startsWith("ENCHANTMENT_") ? enchantKey(id.substring(12).replaceAll("_\\d+$", "")) : null;
+   }
+
+   /** „Ultimate Jerry“, „ULTIMATE_JERRY“ und „jerry“ → „jerry“. */
+   static String enchantKey(String s) {
+      return s.toLowerCase(Locale.ROOT).replace('_', ' ').replace("'", "").replaceFirst("^ultimate ", "").trim();
+   }
+
    /** Schlüssel zum Abgleich mit Loot.match: Buch → Enchant, Pet → Name (Spirit → Spirit#L/#E), sonst Name ohne „xN“. */
    static String keyOf(ItemStack st) {
       String name = strip(Gui.name(st));
       String id = Gui.skyblockId(st);
+      String ench = enchantOf(id);
+      if (ench != null) {
+         // Buch mit Enchant-Tag: gleicher Schlüssel für Kiste und Inventar
+         return id;
+      }
+
       if ("ENCHANTED_BOOK".equals(id)) {
          String[] bi = bookInfo(name, Gui.lore(st));
          return bi == null ? "" : bi[1];
@@ -313,6 +329,15 @@ public final class Gamble {
       for (Loot l : p) {
          if (!l.match().isEmpty() && l.match().equalsIgnoreCase(key)) {
             return l;
+         }
+      }
+
+      String ench = enchantOf(id);
+      if (ench != null) {
+         for (Loot l : p) {
+            if (l.id().equals("ENCHANTED_BOOK") && !l.match().isEmpty() && enchantKey(l.match()).equals(ench)) {
+               return l;
+            }
          }
       }
 
