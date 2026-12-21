@@ -300,7 +300,10 @@ public final class Museum {
          scannedAt = now;
          scan(s, d);
       }
-      if (!pageActive) {
+      // Hauptmenü „Your Museum“ und die Kategorie-Übersichten: nur das Panel, keine Rahmen
+      String low = Gui.title(s).toLowerCase(Locale.ROOT);
+      boolean menu = !pageActive && (low.contains("your museum") || low.startsWith("museum") && !low.contains("special"));
+      if (!pageActive && !menu) {
          return;
       }
       Minecraft mc = Minecraft.getInstance();
@@ -313,7 +316,7 @@ public final class Museum {
       // Seite: fehlende rot, das billigste fehlende der Seite golden
       Slot cheapest = null;
       double cheapestPrice = Double.MAX_VALUE;
-      for (Map.Entry<Integer, MuseumData.Entry> e : pageEntry.entrySet()) {
+      for (Map.Entry<Integer, MuseumData.Entry> e : menu ? Map.<Integer, MuseumData.Entry>of().entrySet() : pageEntry.entrySet()) {
          Integer v = pageState.get(e.getKey());
          if (v != null && v == 0) {
             Slot sl = s.getMenu().slots.get(e.getKey());

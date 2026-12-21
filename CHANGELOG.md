@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.185
+- Museum helper: donated items are recognized with reforge and stars (e.g. "Heroic Aspect of the Void ✪✪✪"), plus the Vanquisher set
+- Museum helper panel also shows in the main "Your Museum" menu
+
 ## 5.0.184
 - Museum helper panel is now in the overlay editor (`/skynet overlay` or the overlay hotkey): move, resize or hide it like every other overlay
 

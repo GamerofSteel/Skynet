@@ -126,6 +126,29 @@ final class MuseumData {
 
    /** Museum-Eintrag zu einem Slot (Name ohne Farbcodes, SkyBlock-ID falls vorhanden), sonst null. */
    Entry match(String name, String sbId) {
+      Entry e0 = match0(name, sbId);
+      if (e0 != null || name == null) {
+         return e0;
+      }
+      // gespendete Items zeigt Hypixel mit Reforge und Sternen („Heroic Aspect of the Void ✪✪✪“)
+      String clean = name.replaceAll("[✪➊➋➌➍➎➏➐➑➒➓⚚]", " ").trim().replaceAll("\\s+", " ");
+      if (!clean.equals(name.trim())) {
+         e0 = match0(clean, null);
+         if (e0 != null) {
+            return e0;
+         }
+      }
+      String[] w = clean.split(" ");
+      for (int drop = 1; drop <= 2 && drop < w.length; drop++) {
+         Entry e = byName.get(norm(String.join(" ", Arrays.copyOfRange(w, drop, w.length))));
+         if (e != null) {
+            return e;
+         }
+      }
+      return null;
+   }
+
+   private Entry match0(String name, String sbId) {
       String n = norm(name);
       Entry bySet = n.isEmpty() ? null : setByWords(n);
       if (sbId != null && !sbId.isEmpty()) {
@@ -160,11 +183,11 @@ final class MuseumData {
 
    /** Set, dessen ID-Wörter alle im Slot-Namen stehen und sonst nur Füllwörter (Armor, of …); das mit den meisten Wörtern. */
    private Entry setByWords(String n) {
-      List<String> w = words(n);
+      List<String> w = stem(words(n));
       Entry best = null;
       int bestSize = 0;
       for (Map.Entry<Entry, Set<String>> s : setWords.entrySet()) {
-         Set<String> need = s.getValue();
+         Set<String> need = new LinkedHashSet<>(stem(new ArrayList<>(s.getValue())));
          if (need.size() <= bestSize || !w.containsAll(need)) {
             continue;
          }
@@ -190,6 +213,18 @@ final class MuseumData {
          if (!w.isEmpty()) {
             out.add(roman(w));
          }
+      }
+      return out;
+   }
+
+   /** Grobe Wortstämme, damit „Vanquisher Set“ zu VANQUISHED passt. */
+   private static List<String> stem(List<String> in) {
+      List<String> out = new ArrayList<>();
+      for (String w : in) {
+         if (w.length() > 5 && (w.endsWith("er") || w.endsWith("ed"))) {
+            w = w.substring(0, w.length() - 2);
+         }
+         out.add(w);
       }
       return out;
    }
