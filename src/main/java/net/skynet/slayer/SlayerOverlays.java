@@ -61,6 +61,14 @@ public final class SlayerOverlays {
       });
       Overlays.free("slayer_hints", "Boss instructions", G, "sven voidgloom wolf laser hitshield text", null, null,
          (g, f, sw, sh) -> new Overlays.Part(hintRect(sw, sh), null));
+      Overlays.free("slayer_blaze", "Blaze solver", G, "dagger attunement inferno demonlord fire pillar", () -> Config.D.blazeSolver, v -> {
+         Config.D.blazeSolver = v;
+         Config.save();
+      }, (g, f, sw, sh) -> new Overlays.Part(BlazeHud.rect(sw, sh), () -> BlazeHud.preview(g, f)));
+      Overlays.free("slayer_vampire", "Vampire solver", G, "steak holy ice twinclaws mania riftstalker", () -> Config.D.vampireSolver, v -> {
+         Config.D.vampireSolver = v;
+         Config.save();
+      }, (g, f, sw, sh) -> new Overlays.Part(VampireSolver.rect(sw, sh), () -> VampireSolver.paint(g, f, new VampireSolver.Cue("TWINCLAWS", "Get your Holy Ice ready", 0xFFFFC23D, 2.1, 3.0))));
       Overlays.add("slayer_mini", "Mini-Spin", G, "gamble party drop", () -> true, v -> {
       }, Overlays.view(Hud::base, (g, f, vw, vh) -> Hud.draw(g, f, 2, vw, vh, null, true), (x, y) -> {
          Config.D.miniX = x;

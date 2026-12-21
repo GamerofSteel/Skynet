@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.189-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.190-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2 and 26.3: Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
@@ -33,6 +33,8 @@ Hypixel SkyBlock mod for Minecraft 26.2 and 26.3: Slayer, Dungeons, Mining, Farm
 - Party sync: everyone sees the same roll
 - **Sven T5 solver:** beam to the right chief, danger circle, phase hints
 - **Voidgloom solver:** beacon countdown, Nukekubi heads, hitshield and laser phase
+- **Blaze solver:** next action, shield color and hits left, both daggers, demons, Fire Pillar, grade after the fight
+- **Vampire solver:** Steak Stake, Holy Ice, Mania
 - **Special Zealot tracker:** kills since the last special, chance, zealots/h
 
 </details>
@@ -44,6 +46,15 @@ Hypixel SkyBlock mod for Minecraft 26.2 and 26.3: Slayer, Dungeons, Mining, Farm
 - Dungeon gambling with ranks from the loot tables (F1–F7, M1–M7)
 - Floor cinematic with its own drop scene per floor
 - Drop list
+
+</details>
+
+<details>
+<summary><b>Garden, Crimson Isle, Hoppity & Rift</b></summary>
+
+- Garden: visitors with profit and shopping list, Composter, Jacob's Contest
+- Kuudra: phase times with personal bests, chest profit minus key · Dojo points · Ashfang timer · Trophy Fish
+- Hoppity's Hunt eggs, Chocolate Factory, Rift time and Motes
 
 </details>
 

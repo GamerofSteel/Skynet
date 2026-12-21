@@ -18,7 +18,10 @@
     "RecipeBookOverlayMixin",
     "PauseInactiveMixin",
     "TooltipBackgroundMixin",
-    "PopupTitleMixin"
+    "PopupTitleMixin",
+    "TitleMixin",
+    "ChatCopyMixin",
+    "ChatAccess"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -45,7 +45,7 @@ public final class CompactDamage {
    }
 
    static void tick(Minecraft mc) {
-      if (!QolConfig.D.compactDamage || mc.level == null || mc.player == null || !Gui.inSkyBlock()) {
+      if (!QolConfig.D.compactDamage && !QolConfig.D.hideDamage || mc.level == null || mc.player == null || !Gui.inSkyBlock()) {
          return;
       }
       for (Entity e : mc.level.entitiesForRendering()) {
@@ -62,6 +62,10 @@ public final class CompactDamage {
             continue;
          }
          DONE.put(e, Boolean.TRUE);
+         if (QolConfig.D.hideDamage) {
+            as.setCustomNameVisible(false);
+            continue;
+         }
          long v;
          try {
             v = Long.parseLong(m.group(2).replace(",", ""));

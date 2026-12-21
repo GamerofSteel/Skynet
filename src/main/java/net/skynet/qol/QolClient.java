@@ -74,6 +74,8 @@ public class QolClient implements ClientModInitializer {
       HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "pet"),
          (g, dt) -> Safe.run("pet hud", () -> PetHud.hud(g)));
 
+      HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_qol", "pickup"), (g, dt) -> Safe.run("pickup hud", () -> PickupLog.hud(g)));
+
       UseItemCallback.EVENT.register((player, world, hand) -> {
          if (world.isClientSide()) {
             Safe.run("cooldown use", () -> Cooldowns.use(player.getItemInHand(hand)));
@@ -91,6 +93,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("qol search tick", () -> InvSearch.tick(mc));
          Safe.run("puzzler", () -> Dwarven.tick(mc));
          Safe.run("compact damage", () -> CompactDamage.tick(mc));
+         Safe.run("pickup log", () -> PickupLog.tick(mc));
          Safe.run("storage preview", () -> StoragePreview.tick(mc));
          Safe.run("pet menu", () -> PetHud.tick(mc));
          Safe.run("vitality", () -> StatusBars.tick(mc));
@@ -159,6 +162,7 @@ public class QolClient implements ClientModInitializer {
       String raw = msg.getString();
       Safe.run("cooldown bar", () -> Cooldowns.onBar(Gui.strip(raw)));
       Safe.run("hollows actionbar", () -> net.skynet.hollows.Divan.onActionBar(raw));
+      Safe.run("rift bar", () -> net.skynet.hoppity.Rift.onBar(Gui.strip(raw)));
       Component out = Safe.get("status bars", () -> StatusBars.modify(msg), msg);
       barIn = msg;
       barOut = out;
@@ -177,5 +181,8 @@ public class QolClient implements ClientModInitializer {
       Safe.run("quick nav", () -> QuickNav.draw(acs, g, mx, my));
       Safe.run("inv search", () -> InvSearch.draw(acs, g, mx, my));
       Safe.run("chest value", () -> ChestValue.draw(acs, g, mx, my));
+      Safe.run("minion menu", () -> MinionMenu.draw(acs, g));
+      Safe.run("visitor menu", () -> net.skynet.farming.Garden.menu(acs, g));
+      Safe.run("crimson menu", () -> net.skynet.crimson.CrimsonClient.menu(acs, g));
    }
 }

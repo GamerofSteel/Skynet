@@ -15,6 +15,9 @@ public final class QolConfig {
       if (D == null) {
          D = new Data();
       }
+      if (D.minionEmptied == null) {
+         D.minionEmptied = new java.util.HashMap<>();
+      }
    }
 
    public static void save() {
@@ -78,6 +81,18 @@ public final class QolConfig {
       public boolean drillFuel = true;
       /** Schadenszahlen kompakt (12.3M), kritische Treffer im Kristall-Verlauf */
       public boolean compactDamage = true;
+      /** Schadenszahlen ganz ausblenden */
+      public boolean hideDamage = false;
+      /** Tooltip: fehlende und ausbaubare Verzauberungen (Shift = Liste) */
+      public boolean missingEnchants = true;
+      /** Rechtsklick im Chat kopiert die Nachricht (mit Shift nur die Zeile) */
+      public boolean copyChat = true;
+      /** Liste der aufgesammelten Items */
+      public boolean pickupLog = true;
+      /** Minion-Menü: Wert, Hopper und Coins pro Tag */
+      public boolean minionPanel = true;
+      /** Minion-Standort → zuletzt geleert */
+      public java.util.Map<String, Long> minionEmptied = new java.util.HashMap<>();
       /** Tooltip: Dungeon-Qualität und Floor */
       public boolean dungeonQuality = true;
       /** Tooltip: Fortschritt von Expertise, Compact, Cultivating, Champion … */

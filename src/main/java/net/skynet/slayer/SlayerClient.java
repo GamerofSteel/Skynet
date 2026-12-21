@@ -113,6 +113,12 @@ public class SlayerClient implements ClientModInitializer {
                                     }
                                     return 1;
                                  }))
+                                 .then(ClientCommands.literal("blaze").executes(c -> {
+                                    for (String l : BlazeSolver.dump()) {
+                                       msg("§7" + l);
+                                    }
+                                    return 1;
+                                 }))
                                  .then(ClientCommands.literal("sven").executes(c -> {
                                     for (String l : SvenSolver.dump(Minecraft.getInstance())) {
                                        msg("§7" + l);
@@ -197,6 +203,7 @@ public class SlayerClient implements ClientModInitializer {
             .register(
                (AllowGame)(message, overlay) -> overlay
                   || !Safe.get("slayer xp chat", () -> PlayerXp.onChat(Theme.strip(message.getString()).replaceAll("\\s+", " ").trim()), false)
+                     && !Safe.get("blaze chat", () -> BlazeSolver.onChat(Theme.strip(message.getString()).trim()), false)
             );
          SpinChat.init();
          ClientReceiveMessageEvents.GAME.register((Game)(message, overlay) -> {
@@ -236,6 +243,8 @@ public class SlayerClient implements ClientModInitializer {
          );
          HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "sven"), (g, dt) -> SlayerOverlays.hints(g, "sven hud", () -> SvenSolver.hud(g)));
          HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "void"), (g, dt) -> SlayerOverlays.hints(g, "void hud", () -> VoidSolver.hud(g)));
+         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "blaze"), (g, dt) -> Safe.run("blaze hud", () -> BlazeHud.render(g)));
+         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "vampire"), (g, dt) -> Safe.run("vampire hud", () -> VampireSolver.render(g)));
          HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_slayer", "zealot"), (g, dt) -> Safe.run("zealot hud", () -> ZealotTracker.hud(g)));
          net.fabricmc.fabric.api.event.player.AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClientSide()) {
@@ -270,6 +279,8 @@ public class SlayerClient implements ClientModInitializer {
 
             Safe.run("sven solver", () -> SvenSolver.tick(mc));
             Safe.run("void solver", () -> VoidSolver.tick(mc));
+            Safe.run("blaze solver", () -> BlazeSolver.tick(mc));
+            Safe.run("vampire solver", () -> VampireSolver.tick(mc));
             Safe.run("zealot tracker", () -> ZealotTracker.tick(mc));
             ticks++;
             if (ticks % 10 == 0) {

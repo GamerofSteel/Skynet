@@ -1,0 +1,222 @@
+# Typ, Gruppen (nur eine davon möglich), höchste Stufe. Data: NotEnoughUpdates-REPO (MIT), SkyHanni-REPO (max levels)
+T SWORD bane_of_arthropods,cleave,critical,cubism,dragon_hunter,ender_slayer,execute,experience,fire_aspect,first_strike,giant_killer,impaling,knockback,lethality,life_steal,looting,mana_steal,PROSECUTE,scavenger,sharpness,smite,syphon,titan_killer,thunderlord,thunderbolt,triple_strike,vampirism,venomous,vicious,ultimate_one_for_all,ultimate_soul_eater,ultimate_chimera,ultimate_combo,ultimate_swarm,ultimate_wise,smoldering,ultimate_inferno,ultimate_fatal_tempo,tabasco,champion,divine_gift,magmarizer
+T BOW aiming,chance,cubism,dragon_hunter,flame,impaling,infinite_quiver,piercing,overload,power,punch,snipe,ultimate_soul_eater,ultimate_chimera,ultimate_swarm,ultimate_wise,ultimate_rend,ultimate_reiterate,smoldering,ultimate_inferno,ultimate_fatal_tempo,divine_gift,tabasco,ultimate_duplex,vicious,toxophilite
+T AXE efficiency,silk_touch,absorb,karma,petalfall,ultimate_first_impression,ultimate_missile
+T PICKAXE compact,efficiency,experience,fortune,silk_touch,pristine,paleontologist,ultimate_flowstate,lapidary
+T DRILL compact,efficiency,experience,fortune,pristine,silk_touch,paleontologist,ultimate_flowstate,lapidary
+T FISHINGROD angler,blessing,caster,expertise,frail,looting,luck_of_the_sea,lure,magnet,spiked_hook,impaling,charm,corruption,ultimate_inferno,ultimate_fatal_tempo,ultimate_flash,tabasco,piscary,quick_bite,magmarizer
+T FISHINGWEAPON angler,blessing,caster,expertise,frail,looting,luck_of_the_sea,lure,magnet,spiked_hook,bane_of_arthropods,cleave,critical,cubism,dragon_hunter,ender_slayer,execute,experience,fire_aspect,first_strike,giant_killer,impaling,knockback,lethality,life_steal,looting,mana_steal,PROSECUTE,scavenger,sharpness,smite,syphon,titan_killer,thunderlord,thunderbolt,triple_strike,vampirism,venomous,vicious,ultimate_one_for_all,ultimate_soul_eater,ultimate_chimera,ultimate_combo,ultimate_swarm,ultimate_wise,smoldering,ultimate_inferno,ultimate_fatal_tempo,ultimate_flash,tabasco,champion,divine_gift,piscary,magmarizer
+T SHOVEL efficiency,silk_touch
+T FARMING_TOOL replenish,harvesting,turbo_wheat,turbo_cactus,turbo_cane,turbo_warts,turbo_carrot,turbo_potato,turbo_mushrooms,turbo_rose,turbo_moonflower,turbo_sunflower,turbo_coco,turbo_melon,turbo_pumpkin,cultivating,delicate,dedication
+T HELMET big_brain,blast_protection,fire_protection,projectile_protection,protection,growth,rejuvenate,respite,aqua_affinity,thorns,respiration,ultimate_bank,ultimate_last_stand,ultimate_legion,ultimate_no_pain_no_gain,ultimate_wisdom,hardened_mana,strong_mana,mana_vampire,ferocious_mana,hecatomb,ultimate_habanero_tactics,ultimate_bobbin_time,transylvanian,pesterminator,ultimate_refrigerate,ice_cold,small_brain
+T CHESTPLATE protection,blast_protection,fire_protection,projectile_protection,growth,rejuvenate,respite,thorns,counter_strike,true_protection,ultimate_bank,ultimate_last_stand,ultimate_legion,ultimate_no_pain_no_gain,ultimate_wisdom,hardened_mana,strong_mana,mana_vampire,ferocious_mana,ultimate_habanero_tactics,ultimate_bobbin_time,reflection,pesterminator,ultimate_refrigerate,ice_cold
+T LEGGINGS protection,blast_protection,fire_protection,projectile_protection,growth,rejuvenate,respite,smarty_pants,thorns,ultimate_bank,ultimate_last_stand,ultimate_legion,ultimate_no_pain_no_gain,ultimate_wisdom,hardened_mana,strong_mana,mana_vampire,ferocious_mana,ultimate_habanero_tactics,ultimate_bobbin_time,pesterminator,ultimate_refrigerate,ice_cold,tidal
+T BOOTS protection,blast_protection,fire_protection,projectile_protection,growth,sugar_rush,rejuvenate,respite,feather_falling,depth_strider,frost_walker,thorns,ultimate_bank,ultimate_last_stand,ultimate_legion,ultimate_no_pain_no_gain,ultimate_wisdom,hardened_mana,strong_mana,mana_vampire,ferocious_mana,ultimate_habanero_tactics,ultimate_bobbin_time,pesterminator,ultimate_refrigerate,ice_cold
+T LONGSWORD bane_of_arthropods,cleave,critical,cubism,dragon_hunter,ender_slayer,execute,experience,fire_aspect,first_strike,giant_killer,impaling,knockback,lethality,life_steal,looting,mana_steal,PROSECUTE,scavenger,sharpness,smite,syphon,titan_killer,thunderlord,thunderbolt,triple_strike,vampirism,venomous,vicious,ultimate_one_for_all,ultimate_soul_eater,ultimate_chimera,ultimate_combo,ultimate_swarm,ultimate_wise,smoldering,ultimate_inferno,ultimate_fatal_tempo,tabasco,champion,divine_gift,magmarizer
+T GAUNTLET bane_of_arthropods,cleave,critical,cubism,dragon_hunter,ender_slayer,execute,experience,fire_aspect,first_strike,giant_killer,impaling,knockback,lethality,life_steal,looting,mana_steal,PROSECUTE,scavenger,sharpness,smite,syphon,titan_killer,thunderlord,thunderbolt,triple_strike,vampirism,venomous,vicious,ultimate_one_for_all,ultimate_soul_eater,ultimate_chimera,ultimate_combo,ultimate_swarm,ultimate_wise,compact,efficiency,fortune,silk_touch,pristine,smoldering,ultimate_inferno,ultimate_fatal_tempo,tabasco,champion,divine_gift,paleontologist,ultimate_flowstate,lapidary,magmarizer
+T GLOVES cayenne,prosperity
+T BELT cayenne,prosperity,green_thumb
+T NECKLACE cayenne,prosperity,green_thumb,quantum,ultimate_the_one
+T BRACELET cayenne,prosperity,green_thumb
+T CLOAK cayenne,prosperity,green_thumb
+T CARNIVALMASK protection,blast_protection,fire_protection,projectile_protection,growth,rejuvenate,respite,thorns,counter_strike,true_protection,ultimate_bank,ultimate_last_stand,ultimate_legion,ultimate_no_pain_no_gain,ultimate_wisdom,hardened_mana,strong_mana,mana_vampire,ferocious_mana,ultimate_habanero_tactics,ultimate_bobbin_time,reflection,pesterminator,ultimate_refrigerate,ice_cold
+T FARMINGTOOL replenish,harvesting,turbo_wheat,turbo_cactus,turbo_cane,turbo_warts,turbo_carrot,turbo_potato,turbo_mushrooms,turbo_rose,turbo_moonflower,turbo_sunflower,cultivating,delicate,dedication,ultimate_sunset,feast
+P silk_touch,fortune
+P ultimate_chimera,ultimate_combo,ultimate_swarm,ultimate_wise,ultimate_rend,ultimate_bank,ultimate_last_stand,ultimate_legion,ultimate_no_pain_no_gain,ultimate_wisdom,ultimate_one_for_all,ultimate_soul_eater,ultimate_reiterate,ultimate_inferno,ultimate_fatal_tempo,ultimate_flash,ultimate_habanero_tactics,ultimate_bobbin_time,ultimate_refrigerate,ultimate_flowstate,ultimate_missile,ultimate_first_impression,ultimate_sunset
+P protection,blast_protection,fire_protection,projectile_protection
+P rejuvenate,respite
+P thunderlord,thunderbolt
+P syphon,life_steal,mana_steal
+P execute,PROSECUTE
+P depth_strider,frost_walker
+P first_strike,triple_strike
+P giant_killer,titan_killer
+P ultimate_one_for_all,bane_of_arthropods
+P ultimate_one_for_all,cleave
+P ultimate_one_for_all,critical
+P ultimate_one_for_all,cubism
+P ultimate_one_for_all,dragon_hunter
+P ultimate_one_for_all,ender_slayer
+P ultimate_one_for_all,execute
+P ultimate_one_for_all,experience
+P ultimate_one_for_all,fire_aspect
+P ultimate_one_for_all,first_strike
+P ultimate_one_for_all,giant_killer
+P ultimate_one_for_all,impaling
+P ultimate_one_for_all,knockback
+P ultimate_one_for_all,lethality
+P ultimate_one_for_all,life_steal
+P ultimate_one_for_all,looting
+P ultimate_one_for_all,mana_steal
+P ultimate_one_for_all,PROSECUTE
+P ultimate_one_for_all,scavenger
+P ultimate_one_for_all,sharpness
+P ultimate_one_for_all,smite
+P ultimate_one_for_all,syphon
+P ultimate_one_for_all,titan_killer
+P ultimate_one_for_all,thunderlord
+P ultimate_one_for_all,thunderbolt
+P ultimate_one_for_all,triple_strike
+P ultimate_one_for_all,vampirism
+P ultimate_one_for_all,venomous
+P ultimate_one_for_all,vicious
+P turbo_pumpkin,turbo_warts,turbo_cactus,turbo_cane,turbo_carrot,turbo_coco,turbo_melon,turbo_mushrooms,turbo_potato,turbo_wheat,turbo_rose,turbo_moonflower,turbo_sunflower
+P hardened_mana,strong_mana,mana_vampire,ferocious_mana
+P ultimate_one_for_all,smoldering
+P reflection,thorns
+P big_brain,small_brain
+L angler 5 6 Angler
+L aqua_affinity 1 1 Aqua Affinity
+L bane_of_arthropods 5 7 Bane of Arthropods
+L big_brain 2 5 Big Brain
+L blast_protection 5 7 Blast Protection
+L blessing 5 6 Blessing
+L bug_blender 0 5 Bug Blender
+L butcher 5 7 Butcher
+L caster 5 6 Caster
+L cayenne 3 5 Cayenne
+L chance 3 5 Chance
+L cleave 5 6 Cleave
+L counter_strike 2 5 Counter-Strike
+L critical 5 7 Critical
+L cubism 5 6 Cubism
+L charm 0 6 Charm
+L corruption 0 5 Corruption
+L dedication 0 4 Dedication
+L delicate 4 5 Delicate
+L depth_strider 3 3 Depth Strider
+L divine_gift 0 3 Divine Gift
+L aiming 5 5 Dragon Tracer
+L syphon 3 5 Drain
+L efficiency 5 10 Efficiency
+L ender_slayer 5 7 Ender Slayer
+L execute 5 6 Execute
+L experience 3 5 Experience
+L feast 0 5 Feast
+L feather_falling 5 10 Feather Falling
+L fire_aspect 2 3 Fire Aspect
+L fire_protection 5 7 Fire Protection
+L first_strike 4 5 First Strike
+L flame 2 2 Flame
+L fortune 3 4 Fortune
+L frail 5 7 Frail
+L frost_walker 2 2 Frost Walker
+L ferocious_mana 0 10 Vivacious Vitality
+L forest_pledge 2 6 Forest Pledge
+L giant_killer 5 7 Giant Killer
+L dragon_hunter 5 6 Gravity
+L great_spook 0 1 Great Spook
+L green_thumb 0 5 Green Thumb
+L growth 5 7 Growth
+L harvesting 5 6 Harvesting
+L hardened_mana 0 10 Hardened Vitality
+L ice_cold 0 5 Ice Cold
+L impaling 5 5 Impaling
+L infinite_quiver 5 10 Infinite Quiver
+L Karma 0 6 Karma
+L knockback 2 2 Knockback
+L lapidary 0 5 Lapidary
+L lethality 5 6 Lethality
+L life_steal 3 5 Life Steal
+L looting_new 5 7 Looting
+L luck_of_the_sea 5 7 Luck of the Sea
+L lure 5 6 Lure
+L magnet 5 6 Magnet
+L mana_steal 0 3 Mana Steal
+L mana_vampire 0 10 Vampiric Vitality
+L overload 0 5 Overload
+L paleontologist 0 5 Paleontologist
+L pesterminator 0 6 Pesterminator
+L petalfall 0 5 Petalfall
+L piercing 1 1 Piercing
+L piscary 5 7 Piscary
+L power 5 7 Power
+L pristine 0 5 Prismatic
+L projectile_protection 5 7 Projectile Protection
+L PROSECUTE 5 6 Prosecute
+L prosperity 0 5 Prosperity
+L protection 5 7 Protection
+L punch 2 2 Punch
+L magmarizer 5 6 Pyroclasm
+L quantum 2 5 Quantum
+L quick_bite 0 5 Quick Bite
+L rainbow 1 3 Rainbow
+L reflection 0 5 Reflection
+L rejuvenate 0 5 Rejuvenate
+L replenish 0 1 Replenish
+L respiration 3 4 Respiration
+L respite 0 5 Respite
+L scavenger 3 6 Scavenger
+L scuba 0 6 Scuba
+L sharpness 5 7 Sharpness
+L silk_touch 1 1 Silk Touch
+L small_brain 2 5 Small Brain
+L smarty_pants 0 5 Smarty Pants
+L smelting_touch 1 1 Smelting Touch
+L smite 5 7 Smite
+L snipe 3 4 Snipe
+L spiked_hook 5 7 Spiked Hook
+L sugar_rush 0 3 Sugar Rush
+L sunder 0 6 Sunder
+L smoldering 0 5 Smoldering
+L stealth 0 6 Stealth
+L strong_mana 0 10 Strong Vitality
+L tabasco 1 3 Tabasco
+L thorns 3 4 Thorns
+L thunderbolt 5 7 Thunderbolt
+L thunderlord 5 7 Thunderlord
+L tidal 0 3 Tidal
+L titan_killer 5 7 Titan Killer
+L transylvanian 3 5 Transylvanian
+L triple_strike 4 5 Triple-Strike
+L true_protection 0 1 True Protection
+L turbo_cactus 0 7 Turbo-Cacti
+L turbo_cane 0 7 Turbo-Cane
+L turbo_carrot 0 7 Turbo-Carrot
+L turbo_coco 0 7 Turbo-Cocoa
+L turbo_melon 0 7 Turbo-Melon
+L turbo_mushrooms 0 7 Turbo-Mushrooms
+L turbo_potato 0 7 Turbo-Potato
+L turbo_pumpkin 0 7 Turbo-Pumpkin
+L turbo_warts 0 7 Turbo-Warts
+L turbo_wheat 0 7 Turbo-Wheat
+L turbo_rose 0 7 Turbo-Rose
+L turbo_moonflower 0 7 Turbo-Moonflower
+L turbo_sunflower 0 7 Turbo-Sunflower
+L vampirism 5 6 Vampirism
+L venomous 5 7 Venomous
+L vicious 0 5 Vicious
+L arcane 5 6 Woodsplitter
+L ultimate_bank 0 5 Bank
+L ultimate_bobbin_time 0 5 Bobbin' Time
+L ultimate_chimera 0 5 Chimera
+L ultimate_combo 0 5 Combo
+L ultimate_reiterate 0 5 Duplex
+L ultimate_first_impression 0 5 First Impression
+L ultimate_flash 0 5 Flash
+L ultimate_flowstate 0 3 Flowstate
+L ultimate_last_stand 0 5 Last Stand
+L ultimate_fatal_tempo 0 5 Fatal Tempo
+L ultimate_habanero_tactics 4 5 Habanero Tactics
+L ultimate_inferno 0 5 Inferno
+L ultimate_jerry 0 5 Ultimate Jerry
+L ultimate_legion 0 5 Legion
+L ultimate_missile 0 5 Missile
+L ultimate_no_pain_no_gain 0 5 No Pain No Gain
+L ultimate_one_for_all 0 1 One For All
+L ultimate_refrigerate 0 5 Refrigerate
+L ultimate_rend 0 5 Rend
+L ultimate_soul_eater 0 5 Soul Eater
+L ultimate_sunset 0 5 Sunset
+L ultimate_the_one 0 5 The One
+L ultimate_swarm 0 5 Swarm
+L ultimate_wise 0 5 Ultimate Wise
+L ultimate_wisdom 0 5 Wisdom
+L ultimate_crop_fever 0 5 Crop Fever
+L absorb 0 10 Absorb
+L compact 0 10 Compact
+L cultivating 0 10 Cultivating
+L expertise 0 10 Expertise
+L hecatomb 0 10 Hecatomb
+L champion 0 10 Champion
+L toxophilite 0 10 Toxophilite

@@ -96,6 +96,7 @@ public final class Events {
          Fmt.tr("Anfang jeder Jahreszeit", "start of every season"),
          sb(new int[]{0, 3, 6, 9}, new int[]{1}, 50000L, now)
       );
+      add(l, "hoppity", "Hoppity's Hunt", Fmt.tr("ganzer Frühling · 6 Eier in 2 Tagen", "all of Spring · 6 eggs every 2 days"), sb(new int[]{0}, new int[]{1}, 3L * MONTH, now));
       add(l, "zoo", "Traveling Zoo", "Early Summer / Early Winter 1–3", sb(new int[]{3, 9}, new int[]{1}, 3600000L, now));
       add(l, "spooky", "Spooky Festival", "Autumn 29–31", sb(new int[]{7}, new int[]{29}, 3600000L, now));
       add(l, "jerry_workshop", "Jerry's Workshop", Fmt.tr("ganzer Late Winter", "all of Late Winter"), sb(new int[]{11}, new int[]{1}, 37200000L, now));

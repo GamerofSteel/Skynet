@@ -24,6 +24,8 @@ public final class Modules {
       {"fishing", "SkyNet Fishing", "Sea Creatures, Since-Zähler, Slot-Animation", "Sea creatures, catches since, slot animation", "/skynetfi"},
       {"foraging", "SkyNet Foraging", "Sweep-Vorschau, bester Block, Baumsolver", "Sweep preview, best block, tree solver", "/skynetfo"},
       {"experiments", "SkyNet Experiments", "Solver: Chronomatron, Ultrasequencer, Superpairs", "Solvers: Chronomatron, Ultrasequencer, Superpairs", "/skynetex"},
+      {"crimson", "SkyNet Crimson Isle", "Kuudra-Zeiten, Truhen-Gewinn, Dojo, Trophy Fish", "Kuudra splits, chest profit, dojo, trophy fish", "/skynetci"},
+      {"hoppity", "SkyNet Hoppity & Rift", "Schoko-Eier, Chocolate Factory, Rift-Zeit", "Chocolate eggs, factory, rift time", ""},
       {"bazaar", "SkyNet Bazaar", "Eigene Orders, Unterbieten-Alarm, Top-Flips", "Your orders, undercut alert, top flips", "/skynetbz"},
       {"music", "SkyNet Music", "Spotify & SoundCloud im Spiel", "Spotify & SoundCloud in game", "/skynetm · U"}
    };

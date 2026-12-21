@@ -277,6 +277,12 @@ public final class Mining {
             c.row(HudCard.Glyph.POWDER, e.getKey() + " Powder", col, "", ItemSession.num(s.perHour(e.getValue())) + "/h", 0xFFF2F5FA);
          }
       }
+      if (MiningConfig.D.mineshaftPity) {
+         long[] pity = pity(net.skynet.common.World.tab());
+         if (pity != null) {
+            c.progress("Mineshaft pity", ItemSession.num(pity[0]) + "/" + ItemSession.num(pity[1]), pity[0] / (double)pity[1], 0xFF6FD8FF);
+         }
+      }
       List<Map.Entry<String, Long>> top = s.top(Math.max(0, Math.min(10, MiningConfig.D.topItems)));
       if (!top.isEmpty()) {
          c.section("Session " + ItemSession.coinsFmt(coins));
@@ -295,5 +301,19 @@ public final class Mining {
          }
       }
       return c;
+   }
+
+   private static final java.util.regex.Pattern PITY = java.util.regex.Pattern.compile("^Glacite Mineshafts?: ([\\d,]+)/([\\d,]+)");
+
+   /** Tab-Liste „Glacite Mineshafts: 124/2,000“ → {124, 2000}, sonst null. */
+   static long[] pity(List<String> tab) {
+      for (String l : tab) {
+         java.util.regex.Matcher m = PITY.matcher(l.trim());
+         if (m.find()) {
+            long max = Long.parseLong(m.group(2).replace(",", ""));
+            return max > 0L ? new long[]{Long.parseLong(m.group(1).replace(",", "")), max} : null;
+         }
+      }
+      return null;
    }
 }

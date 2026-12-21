@@ -48,6 +48,8 @@ public final class MiningConfig {
       public boolean corpseTracker = true;
       /** Chat-Zusammenfassung nach jedem Corpse */
       public boolean corpseChat = true;
+      /** Glacite Mineshaft: Fortschritt bis zum garantierten Schacht */
+      public boolean mineshaftPity = true;
       /** Schlüssel-Kosten vom Corpse-Profit abziehen */
       public boolean corpseKeyCost = true;
       /** Inventar zusätzlich zu den Sacks zählen */

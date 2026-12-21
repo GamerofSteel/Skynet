@@ -304,7 +304,7 @@ public final class HudCard {
 
    // ---- Zeichnen ----
 
-   private static void icon(GuiGraphicsExtractor g, Object o, int x, int y, int size, int col) {
+   public static void icon(GuiGraphicsExtractor g, Object o, int x, int y, int size, int col) {
       if (o instanceof Glyph gl) {
          gl.draw(g, x + (size - 7) / 2, y + (size - 7) / 2, 1, col);
       } else if (o instanceof ItemStack st && !st.isEmpty()) {

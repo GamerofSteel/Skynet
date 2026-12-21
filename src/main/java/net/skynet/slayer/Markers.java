@@ -85,7 +85,7 @@ public final class Markers {
             }
             switch (t.kind) {
                case OWN_BOSS:
-                  if (Config.D.markOwnBoss) {
+                  if (Config.D.markOwnBoss && !BlazeSolver.marks()) {
                      target(g, mc.font, t, pt, true);
                   }
                   break;

@@ -33,6 +33,7 @@ public final class OverlayList {
             (g, f, sw, sh) -> StatusBars.preview(p[0], g, f, sw, sh));
       }
       Overlays.free("pet", "Active pet", "General", "level", () -> QolConfig.D.petDisplay, v -> QolConfig.D.petDisplay = v, PetHud::preview);
+      Overlays.free("pickup", "Item pickup log", "General", "items inventory added", () -> QolConfig.D.pickupLog, v -> QolConfig.D.pickupLog = v, net.skynet.qol.PickupLog::preview);
       module("dungeons", net.skynet.dungeons.DungeonsOverlays::popup); // zuerst = liegt im Editor unter den kleineren Popups
       Overlays.free(Popups.TITLES, "Popup titles", "Popups", "big text miniboss fragment pest sea creature undercut quiver warning hypixel", null, null,
          Popups::preview);
@@ -44,6 +45,10 @@ public final class OverlayList {
       box("commissions", "Mining", () -> net.skynet.hollows.Config.D.commissions, v -> net.skynet.hollows.Config.D.commissions = v);
       module("hollows", net.skynet.hollows.HollowsOverlays::register);
       box("farming", "Skills", () -> FarmingConfig.D.hud, v -> FarmingConfig.D.hud = v);
+      box("garden", "Skills", () -> FarmingConfig.D.gardenHud, v -> FarmingConfig.D.gardenHud = v);
+      box("crimson", "Skills", () -> net.skynet.crimson.CrimsonConfig.D.hud, v -> net.skynet.crimson.CrimsonConfig.D.hud = v);
+      box("hoppity", "Skills", () -> net.skynet.hoppity.HoppityConfig.D.hud, v -> net.skynet.hoppity.HoppityConfig.D.hud = v);
+      box("rift", "Skills", () -> net.skynet.hoppity.HoppityConfig.D.riftHud, v -> net.skynet.hoppity.HoppityConfig.D.riftHud = v);
       box("fishing", "Skills", () -> FishingConfig.D.hud, v -> FishingConfig.D.hud = v);
       box("foraging", "Skills", () -> ForagingConfig.D.hud, v -> ForagingConfig.D.hud = v);
       module("diana", net.skynet.diana.DianaOverlays::register);

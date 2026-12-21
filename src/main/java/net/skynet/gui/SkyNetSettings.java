@@ -45,6 +45,8 @@ public class SkyNetSettings extends Screen {
       new Cat("farming", "Farming", "net.skynet.farming.FarmingConfig", "farming"),
       new Cat("fishing", "Fishing", "net.skynet.fishing.FishingConfig", "fishing"),
       new Cat("foraging", "Foraging", "net.skynet.foraging.ForagingConfig", "foraging"),
+      new Cat("crimson", "Crimson Isle", "net.skynet.crimson.CrimsonConfig", "crimson"),
+      new Cat("hoppity", "Hoppity & Rift", "net.skynet.hoppity.HoppityConfig", "hoppity"),
       new Cat("experiments", "Experiments", "net.skynet.experiments.ExpConfig", "experiments"),
       new Cat("diana", "Diana", "net.skynet.diana.Config", "diana"),
       new Cat("money", "Money", "net.skynet.money.MoneyConfig", "money"),
@@ -486,7 +488,7 @@ public class SkyNetSettings extends Screen {
          if (open != null && run) {
             bx += this.button(g, bx, y, "Open " + c.name + " menu", true, open) + 6;
          }
-         if (List.of("mining", "farming", "fishing", "foraging", "hollows", "bazaar").contains(c.key) && run) {
+         if (List.of("mining", "farming", "fishing", "foraging", "hollows", "bazaar", "crimson", "hoppity").contains(c.key) && run) {
             String id = c.key.equals("hollows") ? "commissions" : c.key;
             this.button(g, bx, y, "Move window", false, () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, id)));
          }

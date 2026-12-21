@@ -16,6 +16,9 @@ public final class FarmingConfig {
       if (D.drops == null) {
          D.drops = new java.util.LinkedHashMap<>();
       }
+      if (D.gardenPos == null) {
+         D.gardenPos = new HudBox.Pos();
+      }
       if (D.hudPos == null) {
          D.hudPos = new HudBox.Pos();
       }
@@ -58,6 +61,17 @@ public final class FarmingConfig {
       public boolean hideIdle = false;
       public boolean keyDefaulted = false;
       public HudBox.Pos hudPos = new HudBox.Pos();
+      /** Garden-Fenster: Visitors, Composter, Jacob */
+      public boolean gardenHud = true;
+      /** Kosten, Gewinn und Coins pro Copper neben dem Visitor-Menü */
+      public boolean visitorProfit = true;
+      /** Titel + Ton: neuer Visitor, Warteschlange voll */
+      public boolean visitorAlert = true;
+      /** Titel + Ton, wenn der Composter steht */
+      public boolean composterAlert = true;
+      /** Benötigte Items aller Visitors im Garden-Fenster */
+      public boolean shoppingList = true;
+      public HudBox.Pos gardenPos = new HudBox.Pos();
       public long pestsSeen = 0L;
       /** Drop-Übersicht (Pest-Drops usw. im Garden) */
       public java.util.Map<String, net.skynet.common.DropLog.Entry> drops = new java.util.LinkedHashMap<>();

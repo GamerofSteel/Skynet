@@ -19,6 +19,9 @@
     "PauseInactiveMixin",
     "TooltipBackgroundMixin",
     "PopupTitleMixin",
+    "TitleMixin",
+    "ChatCopyMixin",
+    "ChatAccess",
     "SoftScreenMixin"
   ],
   "injectors": {

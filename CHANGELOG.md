@@ -1,5 +1,44 @@
 # Changelog
 
+## 5.0.190
+**Big feature update: a brand-new Blaze slayer solver, a Garden window, Kuudra, Hoppity, the Rift and many helpers.**
+
+### Slayer
+- **Blaze solver:** one panel under the crosshair tells you the one thing to do next: HIT, RIGHT CLICK, PRESS 2 or PRESS 2 + CLICK. A crystal in the middle shows the shield color and the hits left, both daggers show their key and active side
+- Quazii and Typhoeus are read separately, the panel follows the one you look at. Boss and demons are outlined in their shield color
+- Fire Pillar: beam, arrow, countdown and hits left. Warning before the Fire Pits (T3 and T4)
+- Brackets around the crosshair show right (green), switch first (yellow) or wrong hit (red), the needed hotbar slot is framed, each shield color has its own sound
+- After the fight: grade, wrong hits and dagger swaps. The "Strike using the ..." messages are hidden
+- **Vampire solver:** Steak Stake moment, Holy Ice countdown for Twinclaws, and where to stand during Mania
+
+### Garden
+- Window with visitors, next visitor, Copper, Jacob's Contest crops and Composter
+- Visitor menu: cost, profit and coins per Copper next to the offer, plus a shopping list for all visitors
+- Alerts: new visitor, full queue, Composter stopped
+
+### Crimson Isle (new part)
+- Kuudra: time per phase with personal bests, supplies and ballista progress, summary after the run
+- Kuudra chests: loot value minus the price of the key
+- Dojo menu: total points, belt and the test with the most to gain
+- Ashfang: countdown until the blazes return
+- Trophy Fish: session counter and missing tiers, reads Odger's menu
+
+### Hoppity & Rift (new part)
+- Hoppity's Hunt: which of the six eggs you still have to find and when the next one appears. Also in the event calendar with alarm
+- Chocolate Factory: estimated chocolate, chocolate per second and Time Tower charges
+- Rift: time left with warnings at 60 and 20 seconds, Motes and Motes gained
+
+### Items & menus
+- Tooltip: missing and upgradable enchantments (hold Shift for the list)
+- Minion menu: value, hopper coins and coins per day since the last collect
+- Item pickup log, right click a chat message to copy it (Shift: only that line), option to hide damage numbers
+
+### Skills
+- Fishing Hotspots: beam with bonus and distance, alert when it fades
+- Mining window: progress to the guaranteed Glacite Mineshaft
+
+Everything can be turned off in SkyNet Settings and moved with `/skynet overlay`. Solvers only show, they never click for you.
+
 ## 5.0.189
 - Museum helper: items Hypixel credits through a higher tier (e.g. Wand of Healing after donating Wand of Restoration) count as donated and leave the missing list
 - "Open Profile" button is drawn below item tooltips instead of covering them

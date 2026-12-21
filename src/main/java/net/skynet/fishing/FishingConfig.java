@@ -53,6 +53,8 @@ public final class FishingConfig {
       public boolean jackpotValue = false;
       /** Großer Titel bei seltenen Fängen */
       public boolean rareAlert = true;
+      /** Hotspots: Strahl, Bonus und Entfernung (mit Angel in der Hand) */
+      public boolean hotspots = true;
       public int alertMinRarity = 4;
       /** Strahl + Linie zu seltenen Sea Creatures in der Nähe */
       public boolean rareBeam = true;

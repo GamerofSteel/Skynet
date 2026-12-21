@@ -261,6 +261,16 @@ public final class Config {
       public boolean minibossAlert = true;
       public boolean svenSolver = true;
    public boolean voidSolver = true;
+      /** Blaze: Schild-Farbe, Dolche, Fire Pillar */
+      public boolean blazeSolver = true;
+      /** Blaze: Boss, Dämonen und Fire Pillar in der Welt markieren */
+      public boolean blazeWorld = true;
+      /** Blaze: eigener Ton je Schild-Farbe */
+      public boolean blazeSounds = true;
+      /** Blaze: „Strike using the …“ ausblenden */
+      public boolean hideDaggerWarnings = true;
+      /** Vampire: Steak, Holy Ice, Mania */
+      public boolean vampireSolver = true;
    /** Special-Zealot-Tracker (End): Anzeige + Position/Größe + Lebenszeit-Zähler */
    public boolean zealotHud = true;
    public float zealotX = -1.0F;

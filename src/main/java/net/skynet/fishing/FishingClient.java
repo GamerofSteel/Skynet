@@ -77,10 +77,12 @@ public class FishingClient implements ClientModInitializer {
       ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
          if (!overlay) {
             Safe.run("fishing chat", () -> Fishing.onChat(message));
+            Safe.run("hotspot chat", () -> Hotspots.onChat(net.skynet.common.Theme.strip(message.getString()).trim()));
          }
       });
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_fishing", "hud"), (g, dt) -> Safe.run("fishing hud", () -> {
          Fishing.drawWorld(g);
+         Hotspots.draw(g);
          box.render(g);
          FishGamble.render(g);
       }));
@@ -97,6 +99,7 @@ public class FishingClient implements ClientModInitializer {
             mc.gui.setScreen(p == 2 ? new HudMoveScreen(null, "fishing") : net.skynet.common.SkillScreen.open("fishing", null));
          }
          Fishing.tick(mc);
+         Hotspots.tick(mc);
          if (++ticks % 100 == 0) {
             FishingConfig.flush();
          }

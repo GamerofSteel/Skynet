@@ -39,6 +39,7 @@ public class FarmingClient implements ClientModInitializer {
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_farming.open", InputConstants.UNKNOWN.getValue(), cat));
       HudBox box = HudBox.registerCard("farming", "Farming", 0xFF55FF55, 0.005F, 0.55F, () -> FarmingConfig.D.hudPos, FarmingConfig::save,
          () -> FarmingConfig.D.hud && Farming.active() && !(FarmingConfig.D.hideIdle && Farming.SESSION.idle()), Farming::card);
+      HudBox garden = HudBox.registerCard("garden", "Garden", 0xFF55FF7A, 0.005F, 0.2F, () -> FarmingConfig.D.gardenPos, FarmingConfig::save, Garden::visible, Garden::card);
       box.reset = () -> {
          Farming.reset();
          Fx.msg("§a[SkyNet Farming]", "§7Session reset.");
@@ -65,11 +66,13 @@ public class FarmingClient implements ClientModInitializer {
       ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
          if (!overlay) {
             Safe.run("farming chat", () -> Farming.onChat(message));
+            Safe.run("garden chat", () -> Garden.onChat(net.skynet.common.Theme.strip(message.getString()).trim()));
          }
       });
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_farming", "hud"), (g, dt) -> Safe.run("farming hud", () -> {
          Farming.drawWorld(g);
          box.render(g);
+         garden.render(g);
       }));
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> FarmingConfig.flush());
       ClientTickEvents.END_CLIENT_TICK.register(mc -> Safe.run("farming tick", () -> {
@@ -84,6 +87,7 @@ public class FarmingClient implements ClientModInitializer {
             mc.gui.setScreen(p == 2 ? new HudMoveScreen(null, "farming") : net.skynet.common.SkillScreen.open("farming", null));
          }
          Farming.tick(mc);
+         Safe.run("garden tick", () -> Garden.tick(mc));
          if (++ticks % 100 == 0) {
             FarmingConfig.flush();
          }

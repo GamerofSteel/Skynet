@@ -111,6 +111,9 @@ public final class Tooltips {
             }
          }
       }
+      if (QolConfig.D.missingEnchants) {
+         Enchants.add(t, Gui.lore(st), lines);
+      }
       if (QolConfig.D.compactorPreview) {
          compactor(t, lines);
       }

@@ -35,7 +35,8 @@ public final class ChestProfit {
    }
 
    public static void draw(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Font f) {
-      if (Config.D.chestProfit) {
+      String title = Gui.title(s).trim();
+      if (Config.D.chestProfit && !title.equals("Paid Chest") && !title.equals("Free Chest")) { // Kuudra-Truhen: crimson/Kuudra
          boolean titleOk = isRewardChest(Gui.title(s));
          List<ChestProfit.Line> lines = new ArrayList<>();
          double cost = 0.0;
