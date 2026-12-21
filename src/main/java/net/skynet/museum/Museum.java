@@ -35,6 +35,7 @@ import net.skynet.Data;
 import net.skynet.Fmt;
 import net.skynet.Safe;
 import net.skynet.common.Fx;
+import net.skynet.common.Overlays;
 import net.skynet.common.SbItems;
 import net.skynet.common.Slots;
 import net.skynet.qol.Gui;
@@ -47,6 +48,7 @@ public final class Museum {
    private static final String API = "https://api.hypixel.net/v2/resources/skyblock/items";
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    private static final int PANEL_W = 178;
+   private static final String OVERLAY_ID = "museum";
    private static final int SHOW = 8;
 
    private static volatile MuseumData data;
@@ -78,6 +80,15 @@ public final class Museum {
    }
 
    public static void register() {
+      // im Overlay-Editor: Standardlage = rechts neben einer 6-reihigen Kiste in der Bildschirmmitte
+      Overlays.free(OVERLAY_ID, "Museum helper", "General", "museum missing donate cheapest items xp", null, null, (g, f, sw, sh) -> {
+         int left = (sw - 176) / 2;
+         int x = left + 176 + 6;
+         if (x + PANEL_W > sw - 2) {
+            x = Math.max(2, left - PANEL_W - 6);
+         }
+         return new Overlays.Part(new int[]{x, Math.max(0, (sh - 222) / 2), PANEL_W, 196}, null);
+      });
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> acs) {
             // afterForeground: nach Slots/Beschriftung, aber VOR dem Tooltip (afterExtract läge über dem Tooltip)
@@ -397,6 +408,19 @@ public final class Museum {
       int shown = Math.min(SHOW, priced.size());
       int rowsY = y + 6 + lines.size() * 10;
       int h = 6 + lines.size() * 10 + shown * 18 + (noPrice > 0 ? 12 : 0) + (seen < d.entries.size() && seen > 0 ? 12 : 0) + 4;
+      // Overlay-Editor: verschoben/skaliert/ausgeblendet über /skynet overlay
+      if (!Overlays.begin(g, OVERLAY_ID, 1.0F, x, y, PANEL_W, h, s.width, s.height)) {
+         return;
+      }
+      try {
+         body(g, f, x, y, h, lines, priced, shown, rowsY, noPrice, seen < d.entries.size() && seen > 0, best);
+      } finally {
+         Overlays.end(g);
+      }
+   }
+
+   private static void body(GuiGraphicsExtractor g, Font f, int x, int y, int h, List<String> lines, List<Row> priced, int shown, int rowsY,
+      long noPrice, boolean more, String best) {
       g.fill(x, y, x + PANEL_W, y + h, 0xD0101018);
       g.fill(x, y, x + PANEL_W, y + 1, 0xFFFFC83D);
       int ly = y + 6;
@@ -425,7 +449,7 @@ public final class Museum {
          g.text(f, "§8+ " + noPrice + " ohne Preis (nicht kaufbar)", x + 5, ly + 2, -1, true);
          ly += 12;
       }
-      if (seen < d.entries.size() && seen > 0) {
+      if (more) {
          g.text(f, cut(f, "§8Weitere Seiten öffnen für mehr", PANEL_W - 10), x + 5, ly + 2, -1, true);
       }
    }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.184
+- Museum helper panel is now in the overlay editor (`/skynet overlay` or the overlay hotkey): move, resize or hide it like every other overlay
+
 ## 5.0.183
 - New hotkey "Open SkyNet overlay editor" (unbound by default, set it under Options > Controls > SkyNet): opens the editor to move, resize and hide all overlays, same as `/skynet overlay`
 
