@@ -15,6 +15,12 @@ public final class QolConfig {
       if (D == null) {
          D = new Data();
       }
+      if (D.minionGen == null) {
+         D.minionGen = new java.util.HashMap<>();
+      }
+      if (D.minionYield == null) {
+         D.minionYield = new java.util.HashMap<>();
+      }
       if (D.minionEmptied == null) {
          D.minionEmptied = new java.util.HashMap<>();
       }
@@ -93,6 +99,10 @@ public final class QolConfig {
       public boolean minionPanel = true;
       /** Minion-Standort → zuletzt geleert */
       public java.util.Map<String, Long> minionEmptied = new java.util.HashMap<>();
+      /** Minion-Standort → {Resources Generated, Zeitpunkt} beim ersten Öffnen (Messbasis) */
+      public java.util.Map<String, double[]> minionGen = new java.util.HashMap<>();
+      /** Minion-Art → gemessene Ressourcen je Ernte (2 Aktionen), für die Schätzung beim ersten Öffnen */
+      public java.util.Map<String, Double> minionYield = new java.util.HashMap<>();
       /** Tooltip: Dungeon-Qualität und Floor */
       public boolean dungeonQuality = true;
       /** Tooltip: Fortschritt von Expertise, Compact, Cultivating, Champion … */

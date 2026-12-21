@@ -20,12 +20,16 @@ public final class PickupLog {
    private static final int W = 150;
    private static final int MAX = 6;
    private static final long LIFE = 4000L;
+   /** Neue Einträge erst nach dieser Zeit zeigen: kommt in der Zeit eine Gambling-Animation, fliegen sie raus (kein Spoiler). */
+   private static final long DELAY = 1200L;
 
    private static final class Entry {
       String name;
       ItemStack icon;
       int n;
       long at;
+      int add;
+      long addAt;
    }
 
    private static final List<Entry> LOG = new ArrayList<>();
@@ -42,6 +46,12 @@ public final class PickupLog {
       a.forEach((k, v) -> d.merge(k, -v, Integer::sum));
       d.values().removeIf(v -> v == 0);
       return d;
+   }
+
+   /** Slayer-, Dungeon-, Hollows- und Fishing-Gambling: Drop wird gerade animiert oder steht an. */
+   static boolean gambling(Minecraft mc) {
+      return mc.gui.screen() instanceof net.skynet.common.Cinematic || net.skynet.slayer.Drops.spinPending() || net.skynet.slayer.Hud.mini != null
+         || net.skynet.slayer.Hud.miniReveal != null || net.skynet.fishing.FishGamble.running() || net.skynet.hollows.Gamble.busy();
    }
 
    static void tick(Minecraft mc) {
@@ -70,6 +80,14 @@ public final class PickupLog {
          now.merge(n, st.getCount(), Integer::sum);
          icons.putIfAbsent(n, st);
       }
+      long now0 = System.currentTimeMillis();
+      if (gambling(mc)) {
+         // alles, was noch nicht sichtbar war, könnte der Drop sein
+         LOG.forEach(e -> e.add = 0);
+         LOG.removeIf(e -> e.n == 0);
+         before = now;
+         return;
+      }
       if (before != null) {
          long t = System.currentTimeMillis();
          Map<String, Integer> d = diff(before, now);
@@ -84,8 +102,11 @@ public final class PickupLog {
 
    private static void add(String name, ItemStack icon, int n, long t) {
       for (Entry e : LOG) {
-         if (e.name.equals(name) && Integer.signum(e.n) == Integer.signum(n) && t - e.at < LIFE) {
-            e.n += n;
+         if (e.name.equals(name) && Integer.signum(e.n + e.add) == Integer.signum(n) && t - e.at < LIFE) {
+            if (e.add == 0) {
+               e.addAt = t;
+            }
+            e.add += n;
             e.at = t;
             return;
          }
@@ -93,7 +114,8 @@ public final class PickupLog {
       Entry e = new Entry();
       e.name = name;
       e.icon = icon == null ? ItemStack.EMPTY : icon.copy();
-      e.n = n;
+      e.add = n;
+      e.addAt = t;
       e.at = t;
       LOG.add(0, e);
       while (LOG.size() > MAX) {
@@ -111,12 +133,23 @@ public final class PickupLog {
       }
       long t = System.currentTimeMillis();
       LOG.removeIf(e -> t - e.at > LIFE);
+      for (Entry e : LOG) {
+         if (e.add != 0 && t - e.addAt >= DELAY) {
+            e.n += e.add;
+            e.add = 0;
+            e.at = t;
+         }
+      }
+      List<Entry> show = LOG.stream().filter(e -> e.n != 0).toList();
+      if (show.isEmpty()) {
+         return;
+      }
       Minecraft mc = Minecraft.getInstance();
       int sw = mc.getWindow().getGuiScaledWidth();
       int sh = mc.getWindow().getGuiScaledHeight();
       int[] r = rect(sw, sh);
       if (Overlays.begin(g, "pickup", 1.0F, r[0], r[1], r[2], r[3], sw, sh)) {
-         paint(g, mc.font, LOG, r, t);
+         paint(g, mc.font, show, r, t);
          Overlays.end(g);
       }
    }

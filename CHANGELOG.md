@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.191
+**New: `/skynet search`** (also `/skynet help`): one search for everything in SkyNet: every feature, setting, command, overlay, key, menu and SkyBlock item
+- Finds things even with typos or half words ("searlots", "chocolat factroy") and by related words: "summoning eye" finds the Zealot tracker
+- Settings can be switched on and off right in the results, items show their price and open the wiki
+- SkyNet Settings search also understands typos
+
+- Item pickup log no longer spoils gambling drops: new items show up after a short moment, and anything that arrives just before or during a Slayer, Dungeon, Crystal Hollows or Fishing drop animation is left out
+- Minion menu: only the real storage slots count toward the value, fuel (e.g. Lava Bucket), upgrades, skins and locked slots never do. Items without an ID are recognized by name
+- Minion menu: items and coins per day. Measured from the minion's "Resources Generated" counter once you open it again after 10 minutes, estimated from its action time until then
+
 ## 5.0.190
 **Big feature update: a brand-new Blaze slayer solver, a Garden window, Kuudra, Hoppity, the Rift and many helpers.**
 

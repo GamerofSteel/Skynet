@@ -72,6 +72,10 @@ public final class Overlays {
          this.view = view;
       }
 
+      public String words() {
+         return this.words;
+      }
+
       boolean matches(String q) {
          for (String w : q.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
             if (!this.words.contains(w)) {

@@ -163,6 +163,11 @@ public final class ItemData {
       return out.size() > max ? new java.util.ArrayList<>(out.subList(0, max)) : out;
    }
 
+   /** Alle bekannten Items: ID → Name (leer, solange die Liste lädt). */
+   public static Map<String, String> names() {
+      return java.util.Collections.unmodifiableMap(ID_TO_NAME);
+   }
+
    public static String name(String id) {
       return id == null ? null : ID_TO_NAME.get(id);
    }

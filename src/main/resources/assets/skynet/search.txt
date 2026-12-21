@@ -1,0 +1,82 @@
+# Universelle Suche (/skynet search): Funktionen mit Stichwörtern, damit man sie auch ohne den genauen Namen findet.
+# Typ|Titel|Kurzinfo|Stichwörter (auch Item- und Mob-Namen, deutsch)|Aktion
+# Aktionen: set:<kategorie> = Einstellungen, menu:<kategorie> = Modul-Menü, tab:<reiter> = Hauptmenü, cmd:<befehl> = ausführen, chat:<befehl> = in den Chat schreiben, overlay = Overlay-Editor, keys = Tastenbelegung
+Menu|SkyNet main menu|Prices, skins, portfolio, events, profile, finder|home start hauptmenue overview o key|tab:skins
+Menu|SkyNet Settings|Every key, module and option in one place|settings einstellungen options config optionen right shift sns|set:keys
+Menu|Overlay editor|Move, resize and hide every HUD window|hud move position verschieben groesse scale overlays gui windows fenster|overlay
+Menu|Modules|Turn whole parts of SkyNet on or off|module enable disable abschalten ausschalten parts|set:modules
+Menu|Keybinds|Change every SkyNet key|tasten keys hotkey bind belegung tastenbelegung|keys
+Menu|Help / search|This window: find anything in SkyNet|help hilfe suche search find what where how commands befehle|cmd:skynet search
+Feature|Slayer menu|Drops, RNG meter, profit, spin settings|slayer n revenant tarantula sven voidgloom inferno blaze riftstalker vampire quest boss|menu:slayer
+Feature|Slayer quest box|Income per drop, quest cost, profit|slayer profit coins quest cost kosten einnahmen income|set:slayer
+Feature|Slayer session chart|Coins/h, bosses/h, XP/h|session chart graph coins per hour bosses hour xp|set:slayer
+Feature|Slayer boss highlight|Boss box, boss HP bar, minibosses with beam|boss highlight hp bar miniboss beam markierung outline|set:slayer
+Feature|RNG drop spin|Cards, wheel or plinko before the drop is shown|rng drop spin gamble gambling animation wheel plinko cards reveal rngesus golden drop crazy rare|set:slayer
+Feature|RNG meter|RNG meter per slayer|rng meter xp stored progress slayer meter|menu:slayer
+Feature|Special Zealot tracker|Kills since the last Special Zealot, chance, zealots/h|zealot zealots special zealot summoning eye enderman end dragons nest bruiser eye|set:slayer
+Feature|Sven T5 solver|Beam to the right chief, danger circle|sven packmaster wolf chief pups solver t5|set:slayer
+Feature|Voidgloom solver|Beacon countdown, Nukekubi heads, hitshield, lasers|voidgloom seraph enderman beacon nukekubi heads hitshield laser judgement core|set:slayer
+Feature|Blaze solver|Next action, shield color, daggers, Fire Pillar, grade|blaze inferno demonlord attunement auric spirit ashen crystal dagger firedust twilight daggers fire pillar quazii typhoeus demons|set:slayer
+Feature|Vampire solver|Steak Stake, Holy Ice, Mania|vampire riftstalker bloodfiend steak stake holy ice twinclaws mania rift slayer|set:slayer
+Feature|Party roll sync|Everyone in the party sees the same roll|party sync roll same share|set:slayer
+Feature|Dungeon menu|Solvers, map, score, drop list|dungeon dungeons catacombs floor master mode j map karte score solver|menu:dungeons
+Feature|Dungeon solvers|Three Weirdos, Quiz, Blaze, Water board, Livid|solver puzzle weirdos quiz trivia blessing of time water board livid creeper beams teleport maze ice fill tic tac toe boulder|set:dungeons
+Feature|Dungeon gambling|Chest drop animation with ranks for F1–F7 and M1–M7|dungeon gamble gambling chest croesus reward necron handle hyperion implosion shadow warp wither shield scroll drop animation|set:dungeons
+Feature|Dungeon drop list|Every floor's drops with rank|drops drop list loot table floor j|menu:dungeons
+Feature|Dungeon chest profit|Value of every reward chest minus its price|chest profit kiste croesus reward chest value|set:dungeons
+Feature|Crystal Hollows|Map, waypoints, Nucleus runs|crystal hollows ch nucleus map waypoints karte k gemstones jungle temple king yog|menu:hollows
+Feature|Commissions window|Commission progress, HotM XP/h, average time|commissions comms hotm heart of the mountain dwarven mines mithril|set:hollows
+Feature|Mining window|Coins/h, gems/h, powder/h, corpse loot|mining coins hour gemstone powder glacite corpse mineshaft pity|set:mining
+Feature|Glacite Mineshaft pity|Progress to the guaranteed Mineshaft|mineshaft pity glacite tunnels guaranteed corpse|set:mining
+Feature|Farming window|Crops/h, coins/h, pests|farming crops garden pests pest plot vinyl|set:farming
+Feature|Garden window|Visitors, Copper, Jacob's Contest, Composter|garden visitors copper jacob contest composter compost matter fuel|set:farming
+Feature|Visitor helper|Cost, profit and coins per Copper per visitor, shopping list|visitor visitors offer accept copper shopping list einkaufsliste garden|set:farming
+Feature|Pest finder|Beam, line and title to pests, pest map of all plots|pest pests plot map beam mouse rat|set:farming
+Feature|Fishing window|Sea creatures, catches since, Double Hook|fishing angeln sea creature double hook catches since bobber|set:fishing
+Feature|Sea creature drop animations|3D animation for rare sea creatures|thunder jawbus lord jawbus wiki tiki titanoboa grim reaper great white shark sea emperor yeti ragnarok alligator plhlegblast fiery scuttler phantom fisher octopus hydra reindrake animation slot|cmd:skynetfi
+Feature|Fishing Hotspots|Beam to the hotspot with its bonus|hotspot hotspots fishing bonus treasure|set:fishing
+Feature|Trophy Fish|Session counter and missing tiers|trophy fish odger lava fishing crimson diamond gold silver bronze|set:crimson
+Feature|Foraging|Sweep preview, best block, tree solver|foraging sweep axe tree log fig mangrove helix galatea solver baum|set:foraging
+Feature|Kuudra|Phase times with bests, supplies, ballista, chest profit|kuudra crimson isle infernal fiery burning hot basic key supplies ballista paid chest free chest teeth mandraa|set:crimson
+Feature|Dojo|Points, belt and the test with the most to gain|dojo belt test swiftness control mastery discipline force stamina tenacity|set:crimson
+Feature|Ashfang|Countdown until the blazes return|ashfang blazes crimson isle|set:crimson
+Feature|Hoppity's Hunt|Eggs you still need and when the next appears|hoppity hunt egg eggs chocolate rabbit breakfast lunch dinner brunch dejeuner supper easter|set:hoppity
+Feature|Chocolate Factory|Chocolate, chocolate per second, Time Tower|chocolate factory cps time tower rabbit|set:hoppity
+Feature|Rift window|Time left and Motes|rift motes time timer|set:hoppity
+Feature|Money methods|Coins/h of your own methods and presets|money geld methods coins per hour profit red sand gemstones mithril glacite m mm|menu:money
+Feature|Bazaar orders and flips|Open orders, undercut alert, top flips|bazaar bz orders flips undercut outbid buy order sell offer|menu:bazaar
+Feature|Experiments|Chronomatron, Ultrasequencer, Superpairs solvers|experiments experimentation table chronomatron ultrasequencer superpairs enchanting|set:experiments
+Feature|Diana|Burrows, mythological mobs, drops|diana mythological ritual burrow griffin inquisitor minos chimera spade|menu:diana
+Feature|Music player|Spotify and SoundCloud in game|music musik spotify soundcloud player song u|menu:music
+Feature|SkyNet Window|Dock a browser window over the game|window browser youtube twitch dock fenster video|chat:skynet window
+Feature|Museum helper|Missing museum items, cheapest first|museum donate donation missing items armor sets|cmd:skynetmuseum
+Feature|Item pickup log|Items that just came into your inventory|pickup log items added inventory aufgesammelt|set:inventory
+Feature|Minion menu helper|Storage value, hopper coins, items and coins per day|minion minions storage hopper coins per day budget hopper enchanted hopper|set:inventory
+Feature|Missing enchants|Tooltip shows missing and upgradable enchantments|enchants enchantments missing upgradable tooltip books verzauberung|set:inventory
+Feature|Chat copy|Right click a chat message to copy it|chat copy kopieren clipboard message|set:inventory
+Feature|Quick navigation|Tabs above and below every menu|quick nav navigation tabs menus warps skills collections pets wardrobe sacks accessories storage|set:inventory
+Feature|Inventory search|Search items in any menu|inventory search ctrl f find item suchen|set:inventory
+Feature|Container value|Value of chests, backpacks and the Ender Chest|chest value backpack ender chest wert kiste vault|set:inventory
+Feature|Storage preview|Hover a backpack or Ender Chest page to see it|storage preview backpack ender chest hover|set:inventory
+Feature|Slot lock|Lock a slot so the item cannot be dropped or moved|slot lock l sperren drop protect|set:inventory
+Feature|Pet display|Active pet next to the hotbar|pet pets active autopet level|set:inventory
+Feature|Status bars|Health, mana, defense bars|health mana defense bars leben status overflow|set:inventory
+Feature|Ability cooldowns|Cooldown on items|cooldown ability abilities wither impact|set:inventory
+Feature|Wiki lookup|Open the Fandom wiki page of the hovered item|wiki f4 fandom lookup|keys
+Feature|Compact damage numbers|Short damage numbers or hide them|damage numbers compact hide schaden|set:inventory
+Feature|Event calendar|SkyBlock events with alarms|events calendar kalender alarm jerry spooky mayor election dark auction traveling zoo|tab:events
+Feature|Price check|Bazaar, lowest BIN and NPC price of any item|price preis lbin bin bazaar npc value worth|tab:preis
+Feature|Skin market|Pet skins and armor skins|skins skin market pet skin dye|tab:skins
+Feature|Portfolio|Track the value of items you keep|portfolio investment invest flip hold|tab:portfolio
+Feature|NPC flips|Buy from NPCs, sell on the Bazaar|npc flip flips|tab:npc
+Feature|Craft profit|Profit of crafting items|craft crafting profit forge recipe rezept|tab:craft
+Feature|Calculator|Coins, essence and upgrade costs|calculator rechner calc|tab:rechner
+Feature|Profile viewer|Look at any player's profile|profile viewer player stats networth view pv|tab:profil
+Feature|Compare players|Two profiles side by side|compare vergleich players|tab:vergleich
+Feature|Item finder|Find items across your storage|finder find item where|tab:finder
+Feature|Progress|Your goals and progress|progress fortschritt goals ziele|tab:fortschritt
+Feature|AH flips|Auction house flips|ah auction house flips bin snipe|tab:ah
+Feature|Alerts|Price alerts and timers|alerts alarm price alert timer|tab:alerts
+Feature|Stats|Your SkyNet statistics|stats statistics statistik|tab:stats
+Feature|Join animation|The SkyBlock island as a 3D scene when you join|join animation island intro|set:general
+Feature|Mod updater|Checks for new SkyNet versions|update updater version new release download|set:general

@@ -135,6 +135,14 @@ public class SkyNetSettings extends Screen {
       }
    }
 
+   private static String preset;
+
+   /** Einstellungen mit vorausgefüllter Suche (aus der universellen Suche). */
+   public static Screen find(String query) {
+      preset = query;
+      return new SkyNetSettings(null, null);
+   }
+
    /** Zum Öffnen aus anderen Modulen. */
    public static Screen create(String category) {
       return new SkyNetSettings(Minecraft.getInstance().gui.screen(), category);
@@ -146,6 +154,10 @@ public class SkyNetSettings extends Screen {
 
    protected void init() {
       String old = this.search == null ? "" : this.search.getValue();
+      if (preset != null) {
+         old = preset;
+         preset = null;
+      }
       this.search = new EditBox(this.font, 150, 14, Math.min(220, this.width - 170), 14, Component.literal("Search"));
       this.search.setHint(Component.literal("Search all settings…").withStyle(ChatFormatting.DARK_GRAY));
       this.search.setValue(old);
@@ -508,7 +520,8 @@ public class SkyNetSettings extends Screen {
    }
 
    private boolean matches(Opt o, String q) {
-      return o.label.toLowerCase(Locale.ROOT).contains(q) || o.f.getName().toLowerCase(Locale.ROOT).contains(q) || o.cat.name.toLowerCase(Locale.ROOT).contains(q);
+      return o.label.toLowerCase(Locale.ROOT).contains(q) || o.f.getName().toLowerCase(Locale.ROOT).contains(q) || o.cat.name.toLowerCase(Locale.ROOT).contains(q)
+         || Fuzzy.score(Fuzzy.norm(q), Fuzzy.norm(o.label), Fuzzy.norm(o.f.getName() + " " + o.cat.name)) >= 0.55;
    }
 
    private int optRow(GuiGraphicsExtractor g, Opt o, Object h, int x, int y, int w) {

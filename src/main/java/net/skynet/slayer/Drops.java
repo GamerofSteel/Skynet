@@ -108,7 +108,7 @@ public final class Drops {
       return Minecraft.getInstance().gui.screen() instanceof Cinematic;
    }
 
-   static boolean spinPending() {
+   public static boolean spinPending() {
       synchronized (QUEUE) {
          if (!QUEUE.isEmpty()) {
             return true;

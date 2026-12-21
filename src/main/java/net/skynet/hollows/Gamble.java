@@ -24,6 +24,11 @@ public final class Gamble {
    private static final List<Component> HELD = new ArrayList<>();
    private static long holdUntil = 0L;
    private static boolean spinning = false;
+
+   /** Walze läuft oder Loot-Zeilen werden noch zurückgehalten. */
+   public static boolean busy() {
+      return spinning || System.currentTimeMillis() < holdUntil;
+   }
    private static boolean replaying = false;
    private static long spinAt = 0L;
 
