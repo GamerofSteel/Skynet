@@ -209,29 +209,31 @@ public final class Museum {
       pageEntry.clear();
       pageState.clear();
       List<String> dumpLines = new ArrayList<>();
-      if (museumTitle) {
-         dumpLines.add("Titel: " + title);
-      }
+      int classified = 0;
       for (Slot sl : slots) {
          ItemStack st = sl.getItem();
          String name = Gui.name(st);
          String id = Gui.sbId(st);
          List<String> lore = Gui.lore(st);
-         if (museumTitle) {
-            dumpLines.add("#" + sl.index + " " + BuiltInRegistries.ITEM.getKey(st.getItem()) + " | " + name + " | id=" + id
-               + " | " + String.join(" / ", lore));
-         }
          MuseumData.Entry e = d.match(name, id);
+         int v = -1;
          if (e != null) {
+            v = classify(st, lore);
             pageEntry.put(sl.index, e);
-            pageState.put(sl.index, classify(st, lore));
+            pageState.put(sl.index, v);
+            classified += v >= 0 ? 1 : 0;
          }
+         dumpLines.add("#" + sl.index + " " + BuiltInRegistries.ITEM.getKey(st.getItem()) + " | " + name + " | id=" + id
+            + " | match=" + (e == null ? "-" : e.key()) + " | state=" + v + " | " + String.join(" / ", lore));
       }
-      if (museumTitle) {
+      // Museum erkannt: Titel passt oder sehr viele Einträge, UND mindestens 3 Slots mit klarem Zustand
+      // (Garderobe, Truhen, AH haben kein „Donated“/grauen Farbstoff und fallen so raus)
+      pageActive = (museumTitle && pageEntry.size() >= 3 || pageEntry.size() >= 10) && classified >= 3;
+      if (museumTitle || pageEntry.size() >= 3) {
+         dumpLines.add(0, "Titel: " + title + " | Treffer: " + pageEntry.size() + " | mit Zustand: " + classified + " | aktiv: " + pageActive
+            + " | Profil: " + profile);
          lastDump = dumpLines;
       }
-      // Museum erkannt: Titel passt und einige Einträge, oder sehr viele Einträge
-      pageActive = museumTitle && pageEntry.size() >= 3 || pageEntry.size() >= 10;
       if (pageActive) {
          Map<String, Integer> st = states();
          boolean changed = false;

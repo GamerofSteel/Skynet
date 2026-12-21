@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.180
+- Museum helper: the panel now only shows in the real Museum menu, not in the wardrobe, storage or the Auction House
+- `/skynetmuseum dump` now also saves Museum pages whose title does not say Museum, with a line that tells why a page was or was not recognized
+
 ## 5.0.179
 - **New: Museum helper.** Open the Museum and a panel next to it lists the items you still miss, cheapest first, with price, Museum XP and coins per XP. Armor sets count as the sum of all their pieces
 - Missing items on the page get a red frame, the cheapest one a gold frame. SkyNet remembers every page you open, separately for each profile
