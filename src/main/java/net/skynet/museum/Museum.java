@@ -221,6 +221,10 @@ public final class Museum {
    /** 1 gespendet, 0 fehlt, -1 unklar. Wortlaut im Spiel nicht geprüft: /skynetmuseum dump zeigt ihn. */
    static int classify(ItemStack st, List<String> lore) {
       String l = String.join("\n", lore).toLowerCase(Locale.ROOT);
+      // „You have not donated this, but you have been credited … due to your X donation“ = erledigt
+      if (l.contains("been credited") || l.contains("credited with the progress")) {
+         return 1;
+      }
       if (l.contains("not donated") || l.contains("haven't donated") || l.contains("has not been donated") || l.contains("missing")
          || l.contains("click to donate")) {
          return 0;
@@ -394,7 +398,7 @@ public final class Museum {
    private static List<Row> missing(MuseumData d) {
       List<Row> out = new ArrayList<>();
       for (Map.Entry<String, Integer> e : states().entrySet()) {
-         if (e.getValue() == 0) {
+         if (e.getValue() == 0 && !d.credited(e.getKey(), states())) {
             MuseumData.Entry en = d.entries.get(e.getKey());
             if (en != null) {
                out.add(new Row(en, MuseumData.price(en, Museum::unit)));
@@ -417,7 +421,7 @@ public final class Museum {
       for (Map.Entry<String, Integer> e : states().entrySet()) {
          if (d.entries.containsKey(e.getKey())) {
             seen++;
-            donated += e.getValue() == 1 ? 1 : 0;
+            donated += e.getValue() == 1 || d.credited(e.getKey(), states()) ? 1 : 0;
          }
       }
       long noPrice = missing.stream().filter(r -> r.price <= 0).count();

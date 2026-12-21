@@ -53,7 +53,19 @@ public final class ViewButton {
             b.visible = false;
             b.setAlpha(0.0F); // nur die eigene Pille ist sichtbar, der Vanilla-Knopf bleibt klickbar, aber unsichtbar
             Screens.getWidgets(screen).add(b);
-            ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> net.skynet.Safe.run("view button", () -> place(acs, b, g, mx, my)));
+            // afterForeground: vor dem Item-Tooltip zeichnen, damit der Knopf ihn nicht verdeckt (Pose dort = Menü-Ursprung)
+            ScreenEvents.afterForeground(screen).register((sc, g, mx, my, pt) -> net.skynet.Safe.run("view button", () -> {
+               org.joml.Matrix3x2fStack pose = g.pose();
+               float tx = pose.m20();
+               float ty = pose.m21();
+               pose.pushMatrix();
+               pose.translate(-tx, -ty);
+               try {
+                  place(acs, b, g, mx, my);
+               } finally {
+                  pose.popMatrix();
+               }
+            }));
          }
       });
    }

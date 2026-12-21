@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.189
+- Museum helper: items Hypixel credits through a higher tier (e.g. Wand of Healing after donating Wand of Restoration) count as donated and leave the missing list
+- "Open Profile" button is drawn below item tooltips instead of covering them
+
 ## 5.0.188
 **The dungeon gambling animations are rebuilt in 3D**, on the same stage as Slayer and Fishing.
 - Every floor has its own detailed boss room: Bonzo's circus, Scarf's crypt, the Professor's lab, Thorn's forest, Livid's arena, Sadan's terracotta tomb and Necron's throne hall

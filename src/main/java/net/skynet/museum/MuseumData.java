@@ -47,7 +47,7 @@ final class MuseumData {
       Map<String, String> setCat = new HashMap<>();
       // Einzel-Items: id → {name, kategorie, xp}; parent: Stufe → nächsthöhere Stufe
       Map<String, String[]> singles = new LinkedHashMap<>();
-      Map<String, String> parentOf = new HashMap<>();
+      Map<String, String> parentOf = d.up;
       for (JsonElement el : api.getAsJsonArray("items")) {
          if (!el.isJsonObject()) {
             continue;
@@ -117,6 +117,22 @@ final class MuseumData {
       d.setPrefixes.removeIf(p -> prefixCount.get(p.getKey()) > 1);
       d.setPrefixes.sort((a, b) -> b.getKey().length() - a.getKey().length());
       return d;
+   }
+
+   /** Stufe → nächsthöhere Stufe (z. B. Wand of Healing → Mending → Restoration → Atonement). */
+   final Map<String, String> up = new HashMap<>();
+
+   /** true, wenn eine höhere Stufe der Kette gespendet ist: Hypixel schreibt die niedrigeren dann gut. */
+   boolean credited(String key, Map<String, Integer> st) {
+      String k = up.get(key);
+      for (int i = 0; k != null && i < 20; i++) {
+         Integer v = st.get(k);
+         if (v != null && v == 1) {
+            return true;
+         }
+         k = up.get(k);
+      }
+      return false;
    }
 
    private void put(Entry e) {
