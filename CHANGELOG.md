@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.186
+- Museum helper: a donation is picked up from chat right away, so the panel updates without reopening the page
+- Museum helper has its own "Museum" group in the overlay editor
+
 ## 5.0.185
 - Museum helper: donated items are recognized with reforge and stars (e.g. "Heroic Aspect of the Void ✪✪✪"), plus the Vanquisher set
 - Museum helper panel also shows in the main "Your Museum" menu

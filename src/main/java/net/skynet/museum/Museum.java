@@ -81,7 +81,7 @@ public final class Museum {
 
    public static void register() {
       // im Overlay-Editor: Standardlage = rechts neben einer 6-reihigen Kiste in der Bildschirmmitte
-      Overlays.free(OVERLAY_ID, "Museum helper", "General", "museum missing donate cheapest items xp", null, null, (g, f, sw, sh) -> {
+      Overlays.free(OVERLAY_ID, "Museum helper", "Museum", "museum missing donate cheapest items xp", null, null, (g, f, sw, sh) -> {
          int left = (sw - 176) / 2;
          int x = left + 176 + 6;
          if (x + PANEL_W > sw - 2) {
@@ -132,7 +132,32 @@ public final class Museum {
 
    // ---------- Profil ----------
 
+   /** Letzte Chat-Zeilen zum Museum (für den Dump, Wortlaut ist nicht sicher bekannt). */
+   private static final List<String> CHAT = new ArrayList<>();
+
    static void onChat(String s) {
+      String low = s.toLowerCase(Locale.ROOT);
+      if (low.contains("museum") || low.contains("donat")) {
+         synchronized (CHAT) {
+            CHAT.add(s);
+            if (CHAT.size() > 30) {
+               CHAT.remove(0);
+            }
+         }
+         // Spende im Chat: „… donated … to your Museum“ o. ä. → Eintrag sofort als gespendet merken
+         MuseumData d = data;
+         if (d != null && low.contains("donat") && !low.contains("not donated") && !low.contains("removed")) {
+            MuseumData.Entry e = d.find(s);
+            if (e != null) {
+               Map<String, Integer> st = states();
+               if (!Integer.valueOf(1).equals(st.put(e.key(), 1))) {
+                  save();
+               }
+               missingCache = null;
+               lastSig = "";
+            }
+         }
+      }
       String p = null;
       if (s.startsWith("You are playing on profile: ")) {
          p = s.substring("You are playing on profile: ".length());
@@ -512,6 +537,12 @@ public final class Museum {
          for (List<String> page : DUMPS.values()) {
             all.addAll(page);
             all.add("");
+         }
+         synchronized (CHAT) {
+            all.add("Museum-Chat (letzte " + CHAT.size() + "):");
+            for (String c : CHAT) {
+               all.add("  " + c);
+            }
          }
          MuseumData d = data;
          if (d != null) {

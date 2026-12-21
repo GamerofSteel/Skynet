@@ -30,6 +30,8 @@ final class MuseumData {
    final Map<String, Entry> entries = new LinkedHashMap<>();
    private final Map<String, Entry> byName = new HashMap<>();
    private final Map<String, Entry> byId = new HashMap<>();
+   /** Name eines Set-Teils (klein) → Set, nur für Chat-Spenden. */
+   private final Map<String, Entry> byPiece = new HashMap<>();
    /** Teil-ID → alle Sets, in denen es steckt (z. B. Monster Hunter und Monster Raider teilen Teile). */
    private final Map<String, List<Entry>> setsById = new HashMap<>();
    /** Set → Wörter der Set-ID (klein, Ziffern), für Namen wie „Armor of Divan“ oder „Perfect Armor - Tier XII“. */
@@ -98,6 +100,9 @@ final class MuseumData {
          for (String id : ids) {
             d.setsById.computeIfAbsent(id, k -> new ArrayList<>()).add(e);
          }
+         for (String pn : names) {
+            d.byPiece.putIfAbsent(norm(pn), e);
+         }
          d.setWords.put(e, new LinkedHashSet<>(words(s.getKey().replace('_', ' '))));
          if (!prefix.isEmpty()) {
             d.setPrefixes.add(Map.entry(norm(prefix), e));
@@ -117,6 +122,23 @@ final class MuseumData {
    private void put(Entry e) {
       entries.put(e.key(), e);
       byName.putIfAbsent(norm(e.name()), e);
+   }
+
+   /** Längster Eintrag, dessen Name (oder bei Sets ein Teil-Name) als ganze Wörter in einem Chat-Text steht, sonst null. */
+   Entry find(String text) {
+      String t = " " + String.join(" ", words(text)) + " ";
+      Entry best = null;
+      int bestLen = 0;
+      List<Map.Entry<String, Entry>> all = new ArrayList<>(byName.entrySet());
+      all.addAll(byPiece.entrySet());
+      for (Map.Entry<String, Entry> n : all) {
+         String k = String.join(" ", words(n.getKey()));
+         if (k.length() > bestLen && k.length() >= 4 && t.contains(" " + k + " ")) {
+            best = n.getValue();
+            bestLen = k.length();
+         }
+      }
+      return best;
    }
 
    /** Eintrag zu einer Item-ID (auch einzelne Stufe einer Kette), sonst null. */
