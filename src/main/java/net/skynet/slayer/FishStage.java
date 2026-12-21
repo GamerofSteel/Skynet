@@ -347,8 +347,12 @@ final class FishStage {
 
    /** Vanilla-Modell aus assets/skynet/mcmodels (y zeigt dort nach unten, deshalb gespiegelt). */
    private Stage.Model mc(String file, String tex, int w, float inf) {
+      return mc(this.a, file, tex, w, inf);
+   }
+
+   static Stage.Model mc(Stage.Atlas a, String file, String tex, int w, float inf) {
       Stage.Model m = new Stage.Model();
-      int[] t = this.a.tex(tex, w, 0xFF707070);
+      int[] t = a.tex(tex, w, 0xFF707070);
       String[] stack = new String[16];
       try (InputStream in = FishStage.class.getResourceAsStream("/assets/skynet/mcmodels/" + file + ".txt"); BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
          String l;

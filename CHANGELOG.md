@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.188
+**The dungeon gambling animations are rebuilt in 3D**, on the same stage as Slayer and Fishing.
+- Every floor has its own detailed boss room: Bonzo's circus, Scarf's crypt, the Professor's lab, Thorn's forest, Livid's arena, Sadan's terracotta tomb and Necron's throne hall
+- The bosses stand in the scene and look like they do in SkyBlock: Bonzo, Scarf, The Professor, Livid, Sadan and the Terracottas with their original skins, Thorn as a Ghast, Necron as a Wither, each with a name tag
+- The drop is a real 3D model that flies out of the boss attack, the old card is gone
+- The story of each animation is unchanged
+
 ## 5.0.187
 **Bugfix update, mostly for dungeons.** Checked against chat logs of real dungeon runs.
 - Quiz (Blessing of Time): the number of minions and Fairy Souls is now looked up live, so new minions or souls no longer break the solver. Current values: 69 minions, 295 Fairy Souls

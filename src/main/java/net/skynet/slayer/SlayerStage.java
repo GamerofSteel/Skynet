@@ -149,40 +149,40 @@ final class SlayerStage {
 
    // ---------------------------------------------------------------- Helfer
 
-   private static float rnd(int i) {
+   static float rnd(int i) {
       return Stage.rnd(i);
    }
 
-   private static float sin(double v) {
+   static float sin(double v) {
       return (float)Math.sin(v);
    }
 
-   private static float cos(double v) {
+   static float cos(double v) {
       return (float)Math.cos(v);
    }
 
-   private static float c01(float v) {
+   static float c01(float v) {
       return v < 0.0F ? 0.0F : Math.min(1.0F, v);
    }
 
-   private static float out(float v) {
+   static float out(float v) {
       v = 1.0F - c01(v);
       return 1.0F - v * v * v;
    }
 
    /** Überschwingendes Einfedern. */
-   private static float back(float v) {
+   static float back(float v) {
       v = c01(v) - 1.0F;
       return 1.0F + 2.7F * v * v * v + 1.7F * v * v;
    }
 
-   private static float smooth(float v) {
+   static float smooth(float v) {
       v = c01(v);
       return v * v * (3.0F - 2.0F * v);
    }
 
    /** Blickrichtung von (x, z) zum Ziel. */
-   private static float face(float x, float z, float tx, float tz) {
+   static float face(float x, float z, float tx, float tz) {
       return (float)Math.atan2(x - tx, z - tz);
    }
 

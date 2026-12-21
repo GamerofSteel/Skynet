@@ -16,6 +16,8 @@ final class StageGui {
    private static final Map<Integer, StageGui> CACHE = new HashMap<>();
    /** Slayer-Szene; null bei Fishing. */
    final SlayerStage scene;
+   /** Dungeon-Bossraum; sonst null. */
+   DungeonStage room;
    private final Stage stage;
    private final Stage.Atlas atlas;
    private final String name;
@@ -46,6 +48,24 @@ final class StageGui {
             CACHE.put(k, s);
          } catch (Throwable e) {
             System.err.println("[SkyNet] reveal stage " + kind + ": " + e);
+         }
+      }
+      return s;
+   }
+
+   /** Bossraum für F1–F7; null, wenn etwas schiefgeht. */
+   static StageGui ofFloor(int floor, boolean golden) {
+      int k = 100 + floor * 2 + (golden ? 1 : 0);
+      StageGui s = CACHE.get(k);
+      if (s == null) {
+         try {
+            DungeonStage[] d = new DungeonStage[1];
+            s = new StageGui("floor" + floor + (golden ? "g" : ""), at -> (d[0] = new DungeonStage(floor, golden, at)).s);
+            s.room = d[0];
+            CACHE.put(k, s);
+         } catch (Throwable e) {
+            System.err.println("[SkyNet] reveal floor " + floor + ": " + e);
+            return null;
          }
       }
       return s;

@@ -132,6 +132,7 @@ public final class RevealScreen extends Screen implements Cinematic {
    private final Voxel.Light vl = new Voxel.Light();
    private final Voxel.Cam vcam = this::toCam;
    private final float[] eyeBuf = new float[30];
+   private static final String[] BOSS_NAMES = {"", "Bonzo", "Scarf", "The Professor", "Thorn", "Livid", "Sadan", "Necron"};
    private int eyeN = 0;
    /** Neue 3D-Bühne der sechs Slayer; null = alte Szene (Dungeons oder Fehler). */
    private StageGui stage;
@@ -330,11 +331,12 @@ public final class RevealScreen extends Screen implements Cinematic {
 
       this.tOpen = floor > 0 ? this.tAct + ACT_MS : this.tAct;
 
-      this.tName = this.tOpen + 1000L;
+      this.tName = this.tOpen + 800L;
       long nameDur = Math.min(2700L, 450L + this.clean.length() * 105L);
-      this.tFlip = this.tName + nameDur + 350L;
-      this.tRev = this.tFlip + 430L;
-      this.tCol = this.tRev + (this.golden ? 3700 : 3000);
+      // Der Drop fliegt als 3D-Item aus der Boss-Aktion, gleich wie bei Slayer
+      this.tRev = this.tOpen + 150L;
+      this.tFlip = this.tRev - 430L;
+      this.tCol = this.tName + nameDur + (this.golden ? 3200L : 2500L);
       this.tLand = this.tCol + 1300L;
       this.tOut = this.tLand + 1200L;
       this.tEnd = this.tOut + 650L;
@@ -385,7 +387,7 @@ public final class RevealScreen extends Screen implements Cinematic {
          }
       }
 
-      this.stage = this.neo ? StageGui.of(this.kind, this.golden) : null;
+      this.stage = this.neo ? StageGui.of(this.kind, this.golden) : StageGui.ofFloor(floor, this.golden);
       if (this.stage != null) {
          for (int i = 0; i < 64; i++) {
             // Platz für das, was um den Altar lebt
@@ -880,6 +882,8 @@ public final class RevealScreen extends Screen implements Cinematic {
                zoom *= 1.0F + 0.09F * (1.0F - (float)(t - this.tRev) / 450.0F);
             }
 
+            // beim Wackeln nie am Bildrand vorbeischauen
+            zoom = Math.max(zoom, 1.0F + 2.0F * shake / h);
             g.pose().translate(w / 2.0F + ox, h / 2.0F + oy);
             g.pose().scale(zoom, zoom);
             g.pose().translate(-w / 2.0F, -h / 2.0F);
@@ -935,22 +939,24 @@ public final class RevealScreen extends Screen implements Cinematic {
             if (t >= this.tRev && t < this.tCol + 420L) {
                this.revealFx(g, w, h, t);
                this.fireworks(g, w, h, t);
-               if (this.floor == 0) {
-                  long rv = t - this.tRev;
-                  if (this.stage != null && rv < 2000L) {
+               long rv = t - this.tRev;
+               if (this.stage != null && rv < 2000L) {
+                  if (this.stage.room != null) {
+                     this.stage.room.burstBuild(rv / 1000.0F, this.cardX, this.cardY, h);
+                  } else {
                      this.stage.scene.burstBuild(rv / 1000.0F, this.cardX, this.cardY, h);
-                     this.stage.draw(g, true, -2.0F);
                   }
+                  this.stage.draw(g, true, -2.0F);
+               }
+               if (this.floor == 0) {
                   SlayerFx.reveal(g, this.stage != null, this.kind, this.golden, w, h, t, this.cardX, this.cardY, t - this.tRev);
                }
             }
 
             g.pose().pushMatrix();
             g.pose().translate(ox * 0.5F, oy * 0.5F);
-            if (this.neo && t >= this.tOpen && t < this.tCol + 420L) {
+            if (t >= this.tOpen && t < this.tCol + 420L) {
                this.hero(g, w, h, t);
-            } else if (!this.neo && t >= this.tOpen + 150L && t < this.tCol + 420L) {
-               this.card(g, w, h, t);
             }
 
             if (t >= this.tOpen + 450L && t < this.tCol + 420L) {
@@ -1083,8 +1089,8 @@ public final class RevealScreen extends Screen implements Cinematic {
       }
 
       if (this.crossed(t, this.tOpen)) {
-         snd(this.neo ? "entity.wither.death" : "block.chest.open", this.neo ? 1.6F : 0.6F, this.neo ? 0.5F : 1.0F);
-         snd(this.neo ? "item.totem.use" : "block.ender_chest.open", this.neo ? 1.3F : 0.8F, this.neo ? 0.7F : 1.0F);
+         snd("entity.wither.death", 1.6F, 0.5F);
+         snd("item.totem.use", 1.3F, 0.7F);
          snd("block.beacon.activate", 1.6F, 1.0F);
          snd("entity.generic.explode", 1.4F, 0.4F);
          if (this.golden) {
@@ -1282,11 +1288,15 @@ public final class RevealScreen extends Screen implements Cinematic {
          g.fillGradient(0, hor, w, h, this.lk.far, this.lk.near);
       }
 
-      this.sky(g, w, h, t);
+      if (this.stage == null || this.stage.room == null) {
+         this.sky(g, w, h, t);
+      }
       if (this.stage == null) {
          this.bossFace(g, w, h, t, sp);
       }
-      this.horizon(g, w, h, t);
+      if (this.stage == null || this.stage.room == null) {
+         this.horizon(g, w, h, t);
+      }
       if (this.stage == null) {
          this.ground(g, w, h, t);
       }
@@ -1294,9 +1304,15 @@ public final class RevealScreen extends Screen implements Cinematic {
       g.fillGradient(0, hor, w, hor + 46, a(this.lk.fog, 46), a(this.lk.fog, 0));
 boolean altar = false;
 if (this.stage != null) {
-   this.stageSet(t, sp);
-   this.stage.scene.build();
-   float split = this.stage.scene.s.depth(0.0F, 24.0F);
+   boolean room = this.stage.room != null;
+   if (room) {
+      this.roomSet(t, sp);
+      this.stage.room.build();
+   } else {
+      this.stageSet(t, sp);
+      this.stage.scene.build();
+   }
+   float split = (room ? this.stage.room.s : this.stage.scene.s).depth(0.0F, 24.0F);
    this.stage.draw(g, true, split);
    this.altar(g, t, sp);
    altar = true;
@@ -1318,8 +1334,12 @@ for (int i = this.stage != null ? -1 : 63; i >= 0; i--) {
 
       this.particles(g, w, h, t);
       if (this.floor > 0) {
-         this.floorFx(g, w, h, t);
-         this.floorAct(g, w, h, t);
+         if (this.stage != null) {
+            this.roomFx(g, w, h, t);
+         } else {
+            this.floorFx(g, w, h, t);
+            this.floorAct(g, w, h, t);
+         }
       }
 
       if (t >= this.tOpen && t < this.tOpen + 1500L) {
@@ -1339,6 +1359,93 @@ for (int i = this.stage != null ? -1 : 63; i >= 0; i--) {
       }
 
       this.vignette(g, w, h);
+   }
+
+   /** 3D-Bossraum (F1–F7): Zeiten und Kamera übergeben. */
+   private void roomSet(long t, float sp) {
+      DungeonStage d = this.stage.room;
+      d.T = t / 1000.0F;
+      d.S = (t - this.fx0()) / 1000.0F;
+      d.sp = sp;
+      d.kn = t >= this.tAct ? 0.0F : this.knock(t);
+      d.u = t < this.tAct ? -1.0F : this.actU(t);
+      d.post = t >= this.tOpen ? (t - this.tOpen) / 1000.0F : -1.0F;
+      d.master = this.master;
+      if (this.floor == 5) {
+         d.real = this.lividReal(t);
+         d.lts = this.lividTs(t);
+         for (int i = 0; i < 8; i++) {
+            float at = lividGone(i, d.real);
+            d.hit[i] = d.u >= at ? (d.u - at) * ACT_MS / 1000.0F : -1.0F;
+         }
+      }
+      Stage s = d.s;
+      s.camX = this.camX;
+      s.camY = this.camY;
+      s.camZ = this.camZ;
+      s.cosY = this.cosY;
+      s.sinY = this.sinY;
+      s.cxS = this.cxS;
+      s.horS = this.horS;
+      s.fS = this.fS;
+   }
+
+   /** Was über dem Bossraum flach bleibt: Namensschild, POP!, Krits, Blitz am Drop, Master-Färbung. */
+   private void roomFx(GuiGraphicsExtractor g, int w, int h, long t) {
+      DungeonStage d = this.stage.room;
+      this.eyeN = 0;
+      for (int i = 0; i < d.eyes; i++) {
+         if (this.proj(d.eye[i * 3], d.eye[i * 3 + 1], d.eye[i * 3 + 2])) {
+            this.eyeBuf[this.eyeN * 3] = this.PX;
+            this.eyeBuf[this.eyeN * 3 + 1] = this.PY;
+            this.eyeBuf[this.eyeN * 3 + 2] = this.PS * 0.16F;
+            this.eyeN++;
+         }
+      }
+
+      float in = clamp((d.S - 0.9F) / 0.5F) * (1.0F - clamp((float)(t - this.tAct) / 300.0F));
+      if (in > 0.0F && this.proj(0.0F, d.headY + 0.45F, 29.0F)) {
+         String n = (this.master ? "﴾ Master " : "﴾ ") + BOSS_NAMES[this.floor] + " ﴿";
+         float sc = Math.max(1.0F, h / 270.0F);
+         // Decke des Bildes und Kinobalken nicht überschneiden
+         float y = Math.max(h * 0.1F, this.PY - 9.0F * sc);
+         float hw = this.font.width(n) * sc / 2.0F + 4.0F;
+         g.fill((int)(this.PX - hw), (int)(y - 3.0F), (int)(this.PX + hw), (int)(y + 9.0F * sc + 2.0F), a(-16777216, 0.45F * in));
+         this.text(g, n, this.PX, y, sc, a(-43691, in));
+      }
+
+      float u = d.u;
+      if (this.floor == 5 && u >= 0.0F) {
+         for (int hi = 0; hi < 4; hi++) {
+            float dt = (u - LIVID_HIT[hi]) * ACT_MS / 1000.0F;
+            for (int i = 0; i < 8 && dt >= 0.0F && dt < 0.8F; i++) {
+               float[] p = this.lividPos(i, t);
+               if (lividGone(i, d.real) == LIVID_HIT[hi] && this.proj(p[0], 1.3F, p[2])) {
+                  float q = dt / 0.8F;
+                  int dmg = 100000 + (int)(rnd(hi * 31 + i) * (hi == 3 ? 9000000 : 900000));
+                  String txt = "✧" + String.format(Locale.ROOT, "%,d", dmg) + "✧";
+                  this.text(g, txt, this.PX, this.PY - this.PS * (3.0F + 1.5F * q), Math.max(0.9F, this.PS / 14.0F) * (hi == 3 ? 1.5F : 1.0F), a(CRIT_C[(int)(dt * 10.0F) % 4], 1.0F - q * q));
+               }
+            }
+         }
+      }
+
+      if (d.post >= 0.0F && d.post < 0.7F) {
+         float[] s = this.dropSrc();
+         if (this.proj(s[0], s[1], s[2])) {
+            float q = d.post / 0.7F;
+            int c = this.floorCol();
+            glow(g, this.PX, this.PY, this.PS * (1.0F + 5.0F * easeOut(q)), c, (int)(230.0F * (1.0F - q)));
+            glow(g, this.PX, this.PY, this.PS * (0.6F + 2.0F * easeOut(q)), -1, (int)(220.0F * (1.0F - q)));
+            if (this.floor == 1) {
+               this.text(g, "POP!", this.PX, this.PY - this.PS * (1.5F + d.post * 2.0F), Math.max(1.5F, this.PS / 9.0F) * (1.0F + d.post), a(-10496, 1.0F - q));
+            }
+         }
+      }
+
+      if (this.master) {
+         g.fillGradient(0, 0, w, h, a(-5636096, 0.12F), a(-5636096, 0.03F));
+      }
    }
 
 private void stageSet(long t, float sp) {
@@ -3493,7 +3600,7 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
    /** Hero-Shot: Explosion, Lichtstrahlen, Sockel, Spiegelung und das 3D-Item, das sich einschwingt. */
    private void hero(GuiGraphicsExtractor g, int w, int h, long t) {
       long ra = t - this.tOpen;
-      int c = this.golden ? GOLD : this.stageCol(this.stageNow(t));
+      int c = this.golden ? GOLD : this.floor > 0 ? this.col : this.stageCol(this.stageNow(t));
       float S = this.cardH * 0.62F;
       float cx = this.cardX;
       float cy = this.cardY - this.cardH * 0.2F;
@@ -3502,7 +3609,7 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
       float fxA = easeOut(clamp(ra / 500.0F)) * (1.0F - out);
       if (ra < 500L) {
          float k = 1.0F - ra / 500.0F;
-         g.fill(0, 0, w, h, a(-1, 0.85F * k * k));
+         g.fill(0, 0, w, h, a(-1, (this.floor > 0 ? 0.4F : 0.85F) * k * k));
          glow(g, cx, cy, w * (0.25F + 0.5F * (1.0F - k)), -1, (int)(255.0F * k));
       }
 
@@ -3539,7 +3646,9 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
          star(g, cx + (float)Math.cos(an) * S * 0.8F, pedY + (float)Math.sin(an) * S * 0.17F, 1.5F, a(i % 2 == 0 ? -1 : c, fxA));
       }
 
-      SlayerFx.hero(g, this.kind, this.golden, w, h, t, cx, cy, S, ra, 1.0F - out);
+      if (this.floor == 0) {
+         SlayerFx.hero(g, this.kind, this.golden, w, h, t, cx, cy, S, ra, 1.0F - out);
+      }
       float U = h / 240.0F;
       float fl = 1.0F - clamp(ra / 1100.0F);
       if (fl > 0.0F) {
@@ -3578,6 +3687,16 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
       float roll = 0.09F * (float)Math.sin(t / 1300.0) * (1.0F - settle);
       float size = S * app * (1.0F - 0.26F * easeInOut(settle));
       float bob = (float)Math.sin(t / 520.0) * S * 0.03F * (1.0F - settle);
+      if (this.floor > 0 && ra < 900L) {
+         // aus Ballon, Kreis, Loch … in die Mitte
+         float[] src = this.dropSrc();
+         if (this.proj(src[0], src[1], src[2])) {
+            float fly = easeInOut(clamp(ra / 900.0F));
+            cx = this.PX + (cx - this.PX) * fly;
+            cy = this.PY + (cy - this.PY) * fly;
+            size *= 0.35F + 0.65F * fly;
+         }
+      }
       float rimK = 0.55F + 0.3F * (float)Math.sin(t / 400.0);
       this.orbit(g, cx, cy + bob, size, t, c, false);
       if (this.item3d != null && this.item3d.ready()) {
@@ -4360,8 +4479,10 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
       if (k > 0) {
          float fade = t > this.tOpen ? 1.0F - clamp((float)(t - this.tOpen) / 450.0F) : 1.0F;
          if (this.proj(0.0F, 2.7F, 24.0F)) {
-            float x = this.PX;
-            float y = Math.max(h * 0.12F, this.PY);
+            boolean low = this.stage != null && this.stage.room != null;
+            // im Bossraum unter dem Altar, damit der Boss frei steht
+            float x = low ? w / 2.0F : this.PX;
+            float y = low ? h * 0.76F : Math.max(h * 0.12F, this.PY);
             long since = t - this.tierAt[k - 1];
             boolean flick = t >= this.tFlickA && t < this.tFlickB;
             boolean on = this.flickOn(t);
