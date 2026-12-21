@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.178-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.179-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2 and 26.3: Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
@@ -149,6 +149,16 @@ Hypixel SkyBlock mod for Minecraft 26.2 and 26.3: Slayer, Dungeons, Mining, Farm
 
 </details>
 
+<details>
+<summary><b>Museum</b></summary>
+
+- Panel next to the Museum menu: items you still miss, cheapest first, with price, XP and coins per XP
+- Armor sets are priced as the sum of all pieces; items without a price are listed apart
+- Missing items on the open page get a red frame, the cheapest one a gold frame
+- Remembers every page you open, per profile; `/skynetmuseum` shows the top 5 in chat
+
+</details>
+
 Changes: [CHANGELOG.md](CHANGELOG.md)
 
 ## Commands & keys
@@ -167,6 +177,7 @@ Changes: [CHANGELOG.md](CHANGELOG.md)
 | `Ctrl+F` (in a menu) | Search items |
 | `M`, `/mm` | Money methods |
 | `/skynetbz` | Bazaar orders and flips |
+| `/skynetmuseum` | Museum: cheapest missing items (`dump` saves the open page for bug reports, `reset` clears it) |
 | `/skynetmi`, `/skynetfa`, `/skynetfi`, `/skynetex` | Mining, Farming, Fishing, Experiments |
 | `/skynetfo` | Foraging (`solver` = tree solver on/off) |
 | `/skynetfi slot <mob>` | Test a fishing drop animation |

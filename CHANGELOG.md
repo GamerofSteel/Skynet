@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.179
+- **New: Museum helper.** Open the Museum and a panel next to it lists the items you still miss, cheapest first, with price, Museum XP and coins per XP. Armor sets count as the sum of all their pieces
+- Missing items on the page get a red frame, the cheapest one a gold frame. SkyNet remembers every page you open, separately for each profile
+- `/skynetmuseum` shows the five cheapest missing items in chat, `/skynetmuseum dump` saves the open page to `config/skynet-museum-dump.txt`
+- Item heads from the NEU repo now also load without Skyblocker (needed for the coming 26.4 version)
+
 ## 5.0.178
 - **Available for Minecraft 26.2 and 26.3.** Download the file that ends with your version: `SkyNet-5.0.178+26.2.jar` or `SkyNet-5.0.178+26.3.jar`
 - All fishing drop animations are rebuilt in real 3D with the same engine as the new slayer reveals: waving water and lava, weather, light, followers and reacting surroundings. The idea behind every animation stayed the same, it just looks far better
