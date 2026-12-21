@@ -46,6 +46,7 @@ public class SkyNetClient implements ClientModInitializer {
    private static KeyMapping settingsKey;
    private static volatile boolean pendingSettings = false;
    private static volatile boolean pendingOverlay = false;
+   private static KeyMapping overlayKey;
 
    public void onInitializeClient() {
       Store.load();
@@ -53,6 +54,8 @@ public class SkyNetClient implements ClientModInitializer {
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet", "main"));
       openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.open", InputConstants.KEY_O, cat));
       settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.settings", InputConstants.KEY_RSHIFT, cat));
+      // Overlay-Editor (alle Overlays verschieben), ohne Vorbelegung
+      overlayKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet.overlay", InputConstants.UNKNOWN.getValue(), cat));
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
          for (String root : new String[]{"sns", "skynetsettings"}) {
             d.register(ClientCommands.literal(root).executes(c -> {
@@ -120,6 +123,12 @@ public class SkyNetClient implements ClientModInitializer {
          while (settingsKey.consumeClick()) {
             if (mc.gui.screen() == null) {
                pendingSettings = true;
+            }
+         }
+
+         while (overlayKey.consumeClick()) {
+            if (mc.gui.screen() == null) {
+               pendingOverlay = true;
             }
          }
 

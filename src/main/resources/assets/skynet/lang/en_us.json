@@ -1,5 +1,6 @@
 {
   "key.skynet.open": "Open SkyNet",
   "key.skynet.settings": "Open SkyNet Settings (all settings & keys)",
+  "key.skynet.overlay": "Open SkyNet overlay editor (move all overlays)",
   "key.category.skynet.main": "SkyNet"
 }

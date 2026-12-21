@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.183
+- New hotkey "Open SkyNet overlay editor" (unbound by default, set it under Options > Controls > SkyNet): opens the editor to move, resize and hide all overlays, same as `/skynet overlay`
+
 ## 5.0.182
 - Museum helper: recognizes armor sets shown under other names (Armor of Divan, Perfect Armor - Tier XII, Monster Hunter/Raider, Challenger, Diver, Fig, Gemstone, Growth, Lava Sea Creature, Sponge, Thunder, Vanquished)
 - `/skynetmuseum dump` now saves every museum page of the session plus all entries never recognized
