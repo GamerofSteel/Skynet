@@ -137,9 +137,20 @@ public class DungeonsClient implements ClientModInitializer {
          });
          ScreenEvents.AFTER_INIT.register((AfterInit)(client, screen, w, h) -> {
             if (screen instanceof AbstractContainerScreen<?> acs) {
-               ScreenEvents.afterExtract(screen).register((AfterExtract)(sc, g) -> { int mx = g.mouseX(); int my = g.mouseY(); float pt = g.partialTicks(); 
+               ScreenEvents.afterForeground(screen).register((sc, g) -> {
+                  // afterForeground: VOR dem Item-Tooltip, sonst verdeckt das Panel ihn
+                  org.joml.Matrix3x2fStack pose = g.pose();
+                  pose.pushMatrix();
+                  pose.translate(-pose.m20(), -pose.m21());
                   try {
                      ChestProfit.draw(acs, g, client.font);
+                  } catch (Exception ignored) {
+                  } finally {
+                     pose.popMatrix();
+                  }
+               });
+               ScreenEvents.afterExtract(screen).register((AfterExtract)(sc, g) -> {
+                  try {
                      Terminals.draw(acs, g, client.font);
                   } catch (Exception var8) {
                   }

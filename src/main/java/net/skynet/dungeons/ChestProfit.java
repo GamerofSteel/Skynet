@@ -57,6 +57,15 @@ public final class ChestProfit {
                ItemStack st = slot.getItem();
                if (!st.isEmpty()) {
                   String name = Gui.name(st);
+                  if (name.equals("Enchanted Book")) {
+                     // Verzauberung steht in der ersten Lore-Zeile (z. B. "Ultimate Wise I")
+                     for (String bl : Gui.lore(st)) {
+                        if (!bl.isBlank()) {
+                           name = bl.trim();
+                           break;
+                        }
+                     }
+                  }
                   if (name.equals("Open Reward Chest")) {
                      for (String l : Gui.lore(st)) {
                         Matcher m = COINS.matcher(l);

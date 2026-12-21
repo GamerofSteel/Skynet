@@ -94,6 +94,18 @@ public class SkyNetClient implements ClientModInitializer {
             })));
          }
       });
+      // universelle Suche: /skynet search [text], /skynet help
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
+         for (String k : new String[]{"search", "help", "find"}) {
+            d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
+               net.skynet.gui.UniSearch.request("");
+               return 1;
+            }).then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(c -> {
+               net.skynet.gui.UniSearch.request(StringArgumentType.getString(c, "text"));
+               return 1;
+            }))));
+         }
+      });
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
          for (String k : new String[]{"overlay", "Overlay"}) {
             d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
@@ -131,6 +143,7 @@ public class SkyNetClient implements ClientModInitializer {
             }
          }
 
+         net.skynet.gui.UniSearch.tick(mc);
          if (pendingOverlay) {
             pendingOverlay = false;
             mc.gui.setScreen(new net.skynet.common.OverlayScreen(null));

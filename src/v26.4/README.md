@@ -1,7 +1,7 @@
 # SkyNet für Minecraft 26.4.1 (Test)
 
 Overlay über `src/main/java`, wie `v26.2`/`v26.3`: Dateien hier ersetzen die gleichnamigen aus main.
-Stand: Port von 5.0.190 (Quellen + aus der alten Dekompilierung rekonstruierte Klassen,
+Stand: Port von 5.0.192 (Quellen + aus der alten Dekompilierung rekonstruierte Klassen,
 z. B. `DianaClient`, `Pet`, `gui/Icons`, `CaseScreen`, `RevealArt`, `FindNav`, `gui/CraftPanel`).
 
 ## Bauen
@@ -25,7 +25,7 @@ z. B. `DianaClient`, `Pet`, `gui/Icons`, `CaseScreen`, `RevealArt`, `FindNav`, `
 
 ## Getestet (Einzelspieler, automatischer Rundgang, 21.12.2026)
 Start ohne Fehler, Titelbildschirm, alle 18 SkyNet-Menüs, Einstellungen, Overlay-Editor, Inventar,
-Kiste, Slayer-/Hollows-/Dungeon-/Diana-Spin, Fishing-3D (Titanoboa). Keine Exceptions im Log.
+Kiste, Obsidian-Truhe mit Chest Profit, `/skynet search`, Slayer-/Hollows-/Dungeon-/Diana-Spin, Fishing-3D (Titanoboa). Keine Exceptions im Log.
 
 ## Offen (nur auf Hypixel prüfbar)
 Slot-Kristalle/Lock auf SkyBlock-Items, Storage-Vorschau, Museum/Bazaar-Overlays, Chat-Erkennung, Sounds.

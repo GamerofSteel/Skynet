@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.192
+**Now also for Minecraft 26.4.1** (test build): `SkyNet-5.0.192+26.4.jar` has all features up to this version, including `/skynet search`. Needs Fabric API 0.170.0+26.4.1 and runs without Skyblocker (not available for 26.4 yet). Menus, chests and animations are tested in singleplayer, SkyBlock-only features are not confirmed on Hypixel yet.
+
+- Dungeon chest profit: the panel no longer covers the item tooltip
+- Dungeon chest profit: books show their enchantment (e.g. "Ultimate Wise I") instead of "Enchanted Book"
+
 ## 5.0.191
 **New: `/skynet search`** (also `/skynet help`): one search for everything in SkyNet: every feature, setting, command, overlay, key, menu and SkyBlock item
 - Finds things even with typos or half words ("searlots", "chocolat factroy") and by related words: "summoning eye" finds the Zealot tracker
