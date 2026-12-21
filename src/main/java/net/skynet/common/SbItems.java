@@ -12,7 +12,8 @@ import net.minecraft.world.item.Items;
 
 /**
  * Echte SkyBlock-Items mit Original-Texturen: 1) Modelle aus Hypixels offiziellem SkyBlock-Ressourcenpaket
- * (Namespace hypixel_skyblock, Items/Modelle/Texturen fest im Jar, also immer da), 2) Skyblockers NEU-Item-Repo (Köpfe).
+ * (Namespace hypixel_skyblock, Items/Modelle/Texturen fest im Jar, also immer da), 2) NEU-Item-Repo (Köpfe):
+ * über Skyblocker, wenn es geladen ist (26.2/26.3), sonst über SkyNets eigenen Abruf {@link NeuRepo} (26.4).
  * null, wenn nichts passt.
  */
 public final class SbItems {
@@ -159,7 +160,8 @@ public final class SbItems {
          String up = k.toUpperCase(Locale.ROOT);
          for (String id : new String[]{up, up + ";4", up + ";5", up + ";3", up + ";2"}) {
             st = repo(id);
-            if (st != null) {
+            // eigener Abruf läuft noch: nicht gleich alle Varianten anfragen, sondern auf die Antwort warten
+            if (st != null || NeuRepo.pending(id)) {
                break;
             }
          }
@@ -188,16 +190,20 @@ public final class SbItems {
       }
    }
 
-   /** Skyblocker-NEU-Repo per Reflection (kein harter Abhängigkeitsbruch, falls Skyblocker fehlt). */
+   /** NEU-Repo: über Skyblocker (per Reflection, falls geladen), sonst über SkyNets eigenen Abruf. */
    private static ItemStack repo(String neuId) {
-      try {
-         if (!repoTried) {
-            repoTried = true;
+      if (!repoTried) {
+         repoTried = true;
+         try {
             repoGet = Class.forName("de.hysky.skyblocker.skyblock.itemlist.ItemRepository").getMethod("getItemStack", String.class);
+         } catch (Throwable e) {
+            repoGet = null;
          }
-         if (repoGet == null) {
-            return null;
-         }
+      }
+      if (repoGet == null) {
+         return ownRepo(neuId);
+      }
+      try {
          Object f = repoGet.invoke(null, neuId);
          if (f == null) {
             return null;
@@ -207,5 +213,28 @@ public final class SbItems {
       } catch (Throwable e) {
          return null;
       }
+   }
+
+   /** Ohne Skyblocker (26.4): Kopf aus dem NEU-Repo; beim ersten Mal null, nach dem Abruf gibt der nächste Aufruf den Kopf. */
+   private static ItemStack ownRepo(String neuId) {
+      if (neuId == null || neuId.isEmpty()) {
+         return null;
+      }
+      String skin = NeuRepo.skin(neuId, SbItems::fetched);
+      if (skin == null || skin.isEmpty()) {
+         return null;
+      }
+      try {
+         ItemStack st = net.skynet.qol.Gui.head(skin);
+         return st.isEmpty() ? null : st;
+      } catch (Throwable e) {
+         return null;
+      }
+   }
+
+   /** Client-Thread: Abruf fertig, Sperre aufheben, damit der nächste Aufruf (nächster Frame) das Ergebnis nutzt. */
+   private static void fetched(String neuId) {
+      MISS.remove("#" + neuId);
+      MISS.remove(neuId.replaceAll(";\\d+$", "").toLowerCase(Locale.ROOT));
    }
 }
