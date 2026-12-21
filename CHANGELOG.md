@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.0.193
+**New: Warp map.** All SkyBlock islands as little floating block worlds. Open it with `/skynet warp`, with a key of your choice, or just with `/warp`: it replaces Hypixel's Fast Travel menu (can be switched off in SkyNet Settings)
+- Left-click an island to warp, right-click it to pick from all its spots (50 in total, e.g. Dragontail, Critter Safari, Glowing Mushroom Cave)
+- Search by typing, also with short names and typos; Enter warps
+- Star your favorites and use the keys 1-9
+- Shows the island you are on, "Hypixel menu" still opens the original
+
+**Fixed (beta reports)**
+- SkyNet overlays and shortcut buttons no longer draw over menus of other mods (e.g. Modern Warp Menu)
+- Enchanted books with several enchantments show the sum of their bazaar prices; items nobody sells right now say "no offers" instead of showing nothing
+- Menu texts no longer run over the edge, and descriptions that are too long scroll so you can read all of them
+- 26.3: some default keys in the Dungeon module were wrong in 5.0.192
+
+26.4.1 is still a test build: SkyBlock-only features are not confirmed on Hypixel yet.
+
 ## 5.0.192
 **Now also for Minecraft 26.4.1** (test build): `SkyNet-5.0.192+26.4.jar` has all features up to this version, including `/skynet search`. Needs Fabric API 0.170.0+26.4.1 and runs without Skyblocker (not available for 26.4 yet). Menus, chests and animations are tested in singleplayer, SkyBlock-only features are not confirmed on Hypixel yet.
 

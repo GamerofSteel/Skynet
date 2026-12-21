@@ -21,6 +21,9 @@ public final class QolConfig {
       if (D.minionYield == null) {
          D.minionYield = new java.util.HashMap<>();
       }
+      if (D.warpFavorites == null) {
+         D.warpFavorites = new java.util.ArrayList<>();
+      }
       if (D.minionEmptied == null) {
          D.minionEmptied = new java.util.HashMap<>();
       }
@@ -35,6 +38,10 @@ public final class QolConfig {
    }
 
    public static final class Data {
+      /** Warp-Karte statt Hypixels Fast-Travel-Menü (/skynet warp und Taste gehen immer) */
+      public boolean warpMenu = true;
+      /** Favoriten der Warp-Karte (Ziel hinter /warp) */
+      public java.util.List<String> warpFavorites = new java.util.ArrayList<>(java.util.List.of("is", "hub", "garden", "dungeon_hub"));
       /** Kristall-Leiste über und unter jedem SkyBlock-Menü (Skills, Collections, Pets, Wardrobe, Sacks, Accessories, Storage, Bazaar, AH, Crafting …) */
       public boolean quickNav = true;
       /** Untere Leiste (Auction House, Bazaar, Crafting, Island, Hub, Garden, Dungeon Hub) */

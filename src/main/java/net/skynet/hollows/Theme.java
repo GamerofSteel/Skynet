@@ -56,11 +56,7 @@ public final class Theme {
          return s;
       }
 
-      while (!s.isEmpty() && f.width(s + "…") > w) {
-         s = s.substring(0, s.length() - 1);
-      }
-
-      return s + "…";
+      return net.skynet.common.FitText.cut(f, s, w);
    }
 
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int bg, int border) {

@@ -42,6 +42,20 @@ public final class ItemId {
       return e != null && e.startsWith("ENCHANTMENT_") ? e : id;
    }
 
+   /** Buch mit mehreren Verzauberungen: Summe der Einzelbücher; {Kauf, Verkauf, bepreiste Verzauberungen}. */
+   public static double[] books(Map<String, Integer> enchants) {
+      double[] r = new double[3];
+      enchants.forEach((k, lvl) -> {
+         Data.Bz b = Data.bazaar.get("ENCHANTMENT_" + k.toUpperCase(java.util.Locale.ROOT) + "_" + lvl);
+         if (b != null && b.buy() > 0.0) {
+            r[0] += b.buy();
+            r[1] += b.sell();
+            r[2]++;
+         }
+      });
+      return r;
+   }
+
    private static synchronized Ids ids(Map<String, Data.Bz> bz) {
       if (ids == null || from != bz || named != Data.items.size()) {
          Map<String, String> items = new HashMap<>();

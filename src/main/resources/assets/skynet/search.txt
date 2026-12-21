@@ -5,6 +5,7 @@ Menu|SkyNet main menu|Prices, skins, portfolio, events, profile, finder|home sta
 Menu|SkyNet Settings|Every key, module and option in one place|settings einstellungen options config optionen right shift sns|set:keys
 Menu|Overlay editor|Move, resize and hide every HUD window|hud move position verschieben groesse scale overlays gui windows fenster|overlay
 Menu|Modules|Turn whole parts of SkyNet on or off|module enable disable abschalten ausschalten parts|set:modules
+Menu|Warp map|All SkyBlock warps on an island map, with search and favorites|warp travel fast travel teleport insel karte map island hub garden is dungeon hub|cmd:skynet warp
 Menu|Keybinds|Change every SkyNet key|tasten keys hotkey bind belegung tastenbelegung|keys
 Menu|Help / search|This window: find anything in SkyNet|help hilfe suche search find what where how commands befehle|cmd:skynet search
 Feature|Slayer menu|Drops, RNG meter, profit, spin settings|slayer n revenant tarantula sven voidgloom inferno blaze riftstalker vampire quest boss|menu:slayer

@@ -190,7 +190,10 @@ public class SlayerScreen extends Screen {
    }
 
    private int segRow(GuiGraphicsExtractor g, int x, int y, int w, String label, String desc, String[] opts, int sel, boolean enabled, IntConsumer on) {
-      int sw = this.segWidth(opts);
+      int sum = this.segWidth(opts) - 4 - opts.length * 12;
+      // schmale Spalte: Abstände verkleinern statt über den Rand zu laufen
+      int pad = Math.max(2, Math.min(12, (w - 6 - sum) / opts.length));
+      int sw = 4 + sum + pad * opts.length;
       boolean below = sw + Math.max(this.font.width(label), 60) + 16 > w;
       int h = this.rowBase(g, x, y, w, label, desc, enabled, false, below ? 0 : sw);
       int bx = below ? x + 2 : x + w - sw;
@@ -199,12 +202,12 @@ public class SlayerScreen extends Screen {
       int cx = bx + 2;
 
       for (int i = 0; i < opts.length; i++) {
-         int ow = this.font.width(opts[i]) + 12;
+         int ow = this.font.width(opts[i]) + pad;
          if (i == sel) {
             Theme.round(g, cx, by + 2, ow, 14, enabled ? -18905 : -13945515);
          }
 
-         g.text(this.font, opts[i], cx + 6, by + 5, i == sel ? -16316145 : (enabled ? -7892824 : -10656384), false);
+         g.text(this.font, opts[i], cx + pad / 2, by + 5, i == sel ? -16316145 : (enabled ? -7892824 : -10656384), false);
          int idx = i;
          if (enabled) {
             this.hits.add(new SlayerScreen.Hit(cx, by + 2, ow, 14, () -> {
@@ -251,8 +254,9 @@ public class SlayerScreen extends Screen {
    }
 
    private void row(GuiGraphicsExtractor g, int x, int y, int w, String k, String v) {
-      g.text(this.font, k, x, y, -7892824, false);
-      g.text(this.font, v, x + w - this.font.width(v), y, -1446409, false);
+      String val = Theme.fit(this.font, v, w * 2 / 3);
+      g.text(this.font, Theme.fit(this.font, k, w - this.font.width(val) - 6), x, y, -7892824, false);
+      g.text(this.font, val, x + w - this.font.width(val), y, -1446409, false);
    }
 
    public void extractRenderState(GuiGraphicsExtractor g, int rmx, int rmy, float pt) {
@@ -755,7 +759,7 @@ public class SlayerScreen extends Screen {
                   sw,
                   Theme.tr("Ab Seltenheit", "From rarity"),
                   Theme.tr("Nur so seltene oder seltenere Drops drehen", "Only drops this rare or rarer spin"),
-                  new String[]{"RARE", "VERY RARE", "CRAZY RARE", "RNGESUS"},
+                  new String[]{"RARE", "VERY", "CRAZY", "RNGESUS"},
                   Config.D.minRank - 1,
                   true,
                   ix -> Config.D.minRank = ix + 1

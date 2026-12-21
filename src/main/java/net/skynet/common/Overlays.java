@@ -278,7 +278,7 @@ public final class Overlays {
 
    /** Der Editor zeigt seine eigene Vorschau, das echte HUD pausiert solange. */
    public static boolean editing() {
-      return Minecraft.getInstance().gui.screen() instanceof OverlayScreen;
+      return Minecraft.getInstance().gui.screen() instanceof OverlayScreen || net.skynet.qol.Gui.foreign(Minecraft.getInstance().gui.screen());
    }
 
    /** Linke obere Ecke auf dem Schirm; unverschoben bleibt die Standardstelle exakt erhalten. */

@@ -68,7 +68,7 @@ public final class QuickNav {
    }
 
    static boolean shown(AbstractContainerScreen<?> s) {
-      return QolConfig.D.quickNav && !(s instanceof CreativeModeInventoryScreen) && Gui.inSkyBlock();
+      return QolConfig.D.quickNav && !Gui.foreign(s) && !(s instanceof CreativeModeInventoryScreen) && Gui.inSkyBlock();
    }
 
    static List<Hit> layout(AbstractContainerScreen<?> s) {

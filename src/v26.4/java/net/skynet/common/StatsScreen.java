@@ -156,9 +156,10 @@ public class StatsScreen extends Screen {
          if (sub) {
             g.fill(x + 13, ry + 3, x + 16, ry + 4, Theme.alpha(ac, 160));
          }
-         int vw = this.font.width(r.value());
+         String val = Theme.fit(this.font, r.value(), (w - 24) * 2 / 3);
+         int vw = this.font.width(val);
          g.text(this.font, Theme.fit(this.font, label, x + w - 12 - vw - 8 - lx), lx, ry, sub ? -7892824 : -1446409, false);
-         g.text(this.font, r.value(), x + w - 12 - vw, ry, r.color(), false);
+         g.text(this.font, val, x + w - 12 - vw, ry, r.color(), false);
          ry += 12;
       }
    }

@@ -88,11 +88,15 @@ public class DungeonsScreen extends Screen {
    }
 
    private int segRow(GuiGraphicsExtractor g, int x, int y, int w, String label, String desc, String[] opts, int sel, IntConsumer on) {
-      int sw = 4;
+      int sum = 0;
 
       for (String o : opts) {
-         sw += this.font.width(o) + 12;
+         sum += this.font.width(o);
       }
+
+      // schmale Spalte: Abstände verkleinern statt über den Rand zu laufen
+      int pad = Math.max(2, Math.min(12, (w - 6 - sum) / opts.length));
+      int sw = 4 + sum + pad * opts.length;
 
       boolean below = sw + Math.max(this.font.width(label), 60) + 16 > w;
       int h = this.rowBase(g, x, y, w, label, desc, true, false, below ? 0 : sw);
@@ -102,12 +106,12 @@ public class DungeonsScreen extends Screen {
       int cx = bx + 2;
 
       for (int i = 0; i < opts.length; i++) {
-         int ow = this.font.width(opts[i]) + 12;
+         int ow = this.font.width(opts[i]) + pad;
          if (i == sel) {
             Theme.round(g, cx, by + 2, ow, 14, -18905);
          }
 
-         g.text(this.font, opts[i], cx + 6, by + 5, i == sel ? -16316145 : -7892824, false);
+         g.text(this.font, opts[i], cx + pad / 2, by + 5, i == sel ? -16316145 : -7892824, false);
          int idx = i;
          this.hits.add(new DungeonsScreen.Hit(cx, by + 2, ow, 14, () -> {
             on.accept(idx);

@@ -115,6 +115,15 @@ public final class Gui {
       return on;
    }
 
+   /** Eigenes Menü einer anderen Mod (z. B. Modern Warp Menu): dort gehören unsere Leisten und Fenster nicht hin. */
+   public static boolean foreign(Object screen) {
+      if (!(screen instanceof AbstractContainerScreen<?>)) {
+         return false;
+      }
+      String n = screen.getClass().getName();
+      return !n.startsWith("net.minecraft.") && !n.startsWith("net.skynet.") && !n.startsWith("de.hysky.skyblocker.");
+   }
+
    public static String strip(String s) {
       return s == null ? "" : s.replaceAll("§.", "").trim();
    }

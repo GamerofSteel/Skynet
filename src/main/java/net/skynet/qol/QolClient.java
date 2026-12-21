@@ -37,8 +37,19 @@ public class QolClient implements ClientModInitializer {
       WikiLookup.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.wiki", InputConstants.KEY_F4, cat));
       SlotLock.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.lock", InputConstants.KEY_L, cat));
 
+      WarpMenu.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.warp", InputConstants.UNKNOWN.getValue(), cat));
+      WarpMenu.register();
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
+         for (String k : new String[]{"warp", "warps"}) {
+            d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
+               WarpMenu.request();
+               return 1;
+            })));
+         }
+      });
+
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-         if (!(screen instanceof AbstractContainerScreen<?> acs)) {
+         if (!(screen instanceof AbstractContainerScreen<?> acs) || Gui.foreign(screen)) {
             return;
          }
          ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> overlays(acs, g, mx, my, false));
@@ -90,6 +101,7 @@ public class QolClient implements ClientModInitializer {
       });
 
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Safe.run("warp menu", () -> WarpMenu.tick(mc));
          Safe.run("qol search tick", () -> InvSearch.tick(mc));
          Safe.run("puzzler", () -> Dwarven.tick(mc));
          Safe.run("compact damage", () -> CompactDamage.tick(mc));
@@ -173,6 +185,9 @@ public class QolClient implements ClientModInitializer {
 
    /** Called from the mixin (before the tooltip) or, if that hook is missing, from afterExtract. */
    public static void overlays(AbstractContainerScreen<?> acs, GuiGraphicsExtractor g, int mx, int my, boolean early) {
+      if (Gui.foreign(acs)) {
+         return;
+      }
       if (!early && drawnBy == acs) {
          drawnBy = null;
          return;

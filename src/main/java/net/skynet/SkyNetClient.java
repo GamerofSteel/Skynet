@@ -288,9 +288,32 @@ public class SkyNetClient implements ClientModInitializer {
       return net.skynet.bazaar.ItemId.resolve(id, stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK), texts);
    }
 
+   private static void multiBook(ItemStack stack, List<Component> lines) {
+      CustomData cd = stack.get(DataComponents.CUSTOM_DATA);
+      if (cd == null) {
+         return;
+      }
+      CompoundTag en = cd.copyTag().getCompoundOrEmpty("enchantments");
+      java.util.Map<String, Integer> m = new java.util.HashMap<>();
+      for (String k : en.keySet()) {
+         m.put(k, en.getIntOr(k, 1));
+      }
+      if (m.size() < 2) {
+         return;
+      }
+      double[] v = net.skynet.bazaar.ItemId.books(m);
+      if (v[2] > 0.0) {
+         lines.add(Component.literal("§6SkyNet §7Books: §f" + Fmt.coins(v[0]) + Fmt.tr(" Kauf", " buy") + " §8· §f" + Fmt.coins(v[1]) + Fmt.tr(" Verkauf", " sell")
+            + " §8(" + (int)v[2] + "/" + m.size() + Fmt.tr(" Verzauberungen)", " enchants)")));
+      }
+   }
+
    private static void tooltip(ItemStack stack, TooltipContext ctx, TooltipFlag flag, List<Component> lines) {
       if (Store.S.tooltips) {
          String id = priceId(stack, lines);
+         if (id == null && stack.is(net.minecraft.world.item.Items.ENCHANTED_BOOK)) {
+            multiBook(stack, lines);
+         }
          if (id != null) {
             int n = Math.max(1, stack.getCount());
             boolean shift = Minecraft.getInstance().hasShiftDown();
@@ -310,6 +333,15 @@ public class SkyNetClient implements ClientModInitializer {
                         + Fmt.coins(bz.sell() * mul)
                         + Fmt.tr(" Verkauf", " sell")
                         + suffix
+                  )
+               );
+               any = true;
+            } else if (bz != null) {
+               // im Bazaar gelistet, aber gerade verkauft es niemand (viele Bücher)
+               lines.add(
+                  Component.literal(
+                     "§6SkyNet §7Bazaar: §8" + Fmt.tr("kein Angebot", "no offers")
+                        + (bz.sell() > 0.0 ? " · §f" + Fmt.coins(bz.sell() * mul) + Fmt.tr(" Verkauf", " sell") + suffix : "")
                   )
                );
                any = true;
