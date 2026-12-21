@@ -1,0 +1,4 @@
+classTweaker	v1	official
+
+# 26.4.1: Feld ist dort protected, alte 26.3-Klassen (PortfolioPage, ProfilePage) greifen direkt zu
+accessible	field	net/minecraft/client/gui/components/AbstractWidget	visible	Z
