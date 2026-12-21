@@ -78,7 +78,20 @@ public final class Museum {
    public static void register() {
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> acs) {
-            ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> Safe.run("museum", () -> frame(acs, g)));
+            // afterForeground: nach Slots/Beschriftung, aber VOR dem Tooltip (afterExtract läge über dem Tooltip)
+            ScreenEvents.afterForeground(screen).register((sc, g, mx, my, pt) -> Safe.run("museum", () -> {
+               org.joml.Matrix3x2fStack pose = g.pose();
+               float tx = pose.m20();
+               float ty = pose.m21();
+               pose.pushMatrix();
+               // falls Minecraft hier noch auf die Kiste verschoben ist: zurück auf Bildschirm-Koordinaten
+               pose.translate(-tx, -ty);
+               try {
+                  frame(acs, g);
+               } finally {
+                  pose.popMatrix();
+               }
+            }));
          }
       });
       ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {

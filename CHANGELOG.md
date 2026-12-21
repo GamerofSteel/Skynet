@@ -1,5 +1,8 @@
 # Changelog
 
+## 5.0.181
+- Museum helper: the panel and the slot frames are now drawn below item tooltips instead of covering them
+
 ## 5.0.180
 - Museum helper: the panel now only shows in the real Museum menu, not in the wardrobe, storage or the Auction House
 - `/skynetmuseum dump` now also saves Museum pages whose title does not say Museum, with a line that tells why a page was or was not recognized
