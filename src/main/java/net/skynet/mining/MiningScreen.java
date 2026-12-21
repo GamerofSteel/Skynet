@@ -160,7 +160,7 @@ public class MiningScreen extends SkillScreen {
          Fmt.tr("§8• Corpse: Loot-Wert minus Schlüssel = Profit", "§8• Corpse: loot value minus key = profit"),
          Fmt.tr("§8• Powder/h aus der Tab-Liste (nur in den Minen)", "§8• Powder/h from the tab list (mines only)")
       }) {
-         g.text(this.font, Theme.fit(this.font, l, w), x, y, -1, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, l, w), x, y, -1, false);
          y += 11;
       }
       return y - y0 + 6;

@@ -164,7 +164,7 @@ public class FishingScreen extends SkillScreen {
             }));
          }
          g.item(FishGamble.icon(c), x, y - 3);
-         g.text(this.font, Theme.fit(this.font, c.colored(), w - 110), x + 20, y + 2, -1, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, c.colored(), w - 110), x + 20, y + 2, -1, false);
          String ns = n == 0 ? "§8—" : "§f" + ItemSession.num(n);
          g.text(this.font, ns, x + w - 78, y + 2, -1, false);
          String ss = c.rarity() >= 3 ? (since > 0 ? "§7" + since : "§8—") : "";
@@ -214,7 +214,7 @@ public class FishingScreen extends SkillScreen {
       }
       int tx = x + bw + 6, tw = w - bw - 6;
       g.text(this.font, Fmt.tr("§7BESTIARIUM", "§7BESTIARY"), tx, y + 6, -7892824, false);
-      g.text(this.font, Theme.fit(this.font, c.colored(), tw), tx, y + 18, -1, false);
+      g.text(this.font, net.skynet.common.Theme.fit(this.font, c.colored(), tw), tx, y + 18, -1, false);
       g.text(this.font, SeaCreature.COLOR[c.rarity()] + SeaCreature.RARITY[c.rarity()] + " §8· §7" + c.group(), tx, y + 30, -1, false);
       long n = FishingConfig.D.caught.getOrDefault(c.name(), 0L);
       long since = FishingConfig.D.since.getOrDefault(c.name(), 0L);

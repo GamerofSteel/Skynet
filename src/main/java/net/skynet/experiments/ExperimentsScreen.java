@@ -167,7 +167,7 @@ public class ExperimentsScreen extends Screen {
    }
 
    private void row(GuiGraphicsExtractor g, int x, int y, int w, String k, String v, int vc) {
-      g.text(this.font, Theme.fit(this.font, k, w - this.font.width(v) - 8), x, y, -7892824, false);
+      g.text(this.font, net.skynet.common.Theme.fit(this.font, k, w - this.font.width(v) - 8), x, y, -7892824, false);
       g.text(this.font, v, x + w - this.font.width(v), y, vc, false);
    }
 
@@ -202,7 +202,7 @@ public class ExperimentsScreen extends Screen {
             continue;
          }
          g.item(icon(last.ids == null ? null : last.ids.get(n)), ix, ry - 4);
-         g.text(this.font, Theme.fit(this.font, n, iw - 20), ix + 20, ry, -1446409, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, n, iw - 20), ix + 20, ry, -1446409, false);
          ry += 18;
       }
       if (last.won.stream().allMatch(Experiments::powerUp)) {
@@ -242,11 +242,11 @@ public class ExperimentsScreen extends Screen {
          g.item(icon(ids.get(name)), x + 12, ry + 3);
          String pct = String.format(java.util.Locale.ROOT, "%.1f%%", pw * 100.0);
          int pctW = this.font.width(pct);
-         g.text(this.font, Theme.fit(this.font, name, w - 70 - pctW), x + 32, ry + 3, -1446409, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, name, w - 70 - pctW), x + 32, ry + 3, -1446409, false);
          g.text(this.font, pct, x + w - 18 - pctW, ry + 3, won > 0 ? -11741571 : -10656384, false);
          String sub = Fmt.tr(won + "× gefunden · gesehen in " + Math.round(ps * 100) + "% der Runs",
             won + "× found · seen in " + Math.round(ps * 100) + "% of runs");
-         g.text(this.font, Theme.fit(this.font, sub, w - 120), x + 32, ry + 13, -10656384, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, sub, w - 120), x + 32, ry + 13, -10656384, false);
          // Balken: gefunden (Akzent) über gesehen (grau)
          int bx = x + w - 90, bw = 70, by = ry + 15;
          Theme.round(g, bx, by, bw, 3, Theme.alpha(-13945515, 200));
@@ -274,7 +274,7 @@ public class ExperimentsScreen extends Screen {
          boolean hov = mx >= ix - 4 && mx < ix + iw + 4 && my >= ry - 3 && my < ry + 25;
          Chrome.rowBox(g, ix - 4, ry - 3, iw + 8, 28, on, hov, AC);
          g.text(this.font, (String)r[0], ix + 2, ry + 1, -1446409, false);
-         g.text(this.font, Theme.fit(this.font, (String)r[1], iw - 34), ix + 2, ry + 12, -10656384, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, (String)r[1], iw - 34), ix + 2, ry + 12, -10656384, false);
          Chrome.switchAt(g, ix + iw - 22, ry + 6, on, true, AC);
          Runnable act = (Runnable)r[3];
          this.hits.add(new Hit(ix - 4, ry - 3, iw + 8, 28, () -> {
@@ -287,7 +287,7 @@ public class ExperimentsScreen extends Screen {
       boolean hov = mx >= ix - 4 && mx < ix + iw + 4 && my >= ry - 3 && my < ry + 25;
       Chrome.rowBox(g, ix - 4, ry - 3, iw + 8, 28, true, hov, AC);
       g.text(this.font, Fmt.tr("Vorschau", "Lookahead"), ix + 2, ry + 1, -1446409, false);
-      g.text(this.font, Fmt.tr("Markierte kommende Klicks (Klick = ändern)", "Upcoming clicks marked (click to change)"), ix + 2, ry + 12, -10656384, false);
+      g.text(this.font, net.skynet.common.Theme.fit(this.font, Fmt.tr("Markierte kommende Klicks (Klick = ändern)", "Upcoming clicks marked (click to change)"), iw - 34), ix + 2, ry + 12, -10656384, false);
       String lv = String.valueOf(Math.max(1, Math.min(3, d.lookahead)));
       g.text(this.font, lv, ix + iw - 6 - this.font.width(lv), ry + 6, -10390, false);
       this.hits.add(new Hit(ix - 4, ry - 3, iw + 8, 28, () -> {

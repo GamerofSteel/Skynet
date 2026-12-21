@@ -137,7 +137,7 @@ public class BazaarScreen extends Screen {
          String tag = o.sell ? "SELL" : "BUY";
          g.text(this.font, tag, bx + 30, ry + 5, o.sell ? AC : Theme.UP, false);
          int nx = bx + 34 + this.font.width(tag);
-         g.text(this.font, Theme.fit(this.font, o.name + (o.own() ? "" : " (" + o.owner + ")"), rx - pw - 8 - nx), nx, ry + 5, -1446409, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, o.name + (o.own() ? "" : " (" + o.owner + ")"), rx - pw - 8 - nx), nx, ry + 5, -1446409, false);
          this.right(g, pct, rx, ry + 5, o.done ? -10390 : -1446409);
          String cnt = Overlay.count(o) + (o.price > 0.0 ? " · " + (o.err > Orders.EXACT ? "~" + Fmt.coins(o.price) : BazaarClient.price(o.price)) + " each" : "");
          String st = Overlay.label(o) + (o.status() == Status.BEHIND ? " · " + Fmt.num(o.verdict.ahead()) + " ahead" : "");
@@ -145,7 +145,7 @@ public class BazaarScreen extends Screen {
          if (o.price > 0.0 && this.font.width(cnt) > rx - sw - 8 - (bx + 30)) {
             cnt = Overlay.count(o) + " · " + Fmt.coins(o.price);
          }
-         g.text(this.font, Theme.fit(this.font, cnt, rx - sw - 8 - (bx + 30)), bx + 30, ry + 16, -7892824, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, cnt, rx - sw - 8 - (bx + 30)), bx + 30, ry + 16, -7892824, false);
          this.right(g, st, rx, ry + 16, col);
          int pbw = rx - (bx + 30);
          Theme.round(g, bx + 30, ry + 28, pbw, 4, -13945515);
@@ -200,10 +200,10 @@ public class BazaarScreen extends Screen {
          Theme.box(g, bx, ry, bw, rh - 3, hov ? -14735552 : -15393746, hov || i < 3 ? Theme.alpha(AC, i < 3 ? 190 : 120) : -14735552);
          this.icon(g, v.id(), v.name(), bx + 5, ry + 7);
          String ph = "+" + Fmt.coins(v.perHour()) + "/h";
-         g.text(this.font, Theme.fit(this.font, v.name(), rx - this.font.width(ph) - 6 - (bx + 26)), bx + 26, ry + 5, -1446409, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, v.name(), rx - this.font.width(ph) - 6 - (bx + 26)), bx + 26, ry + 5, -1446409, false);
          this.right(g, ph, rx, ry + 5, Theme.UP);
          String pc = Fmt.pct(v.pct());
-         g.text(this.font, Theme.fit(this.font, Fmt.coins(v.buyAt()) + " → " + Fmt.coins(v.sellAt()) + " · " + Fmt.coins(v.hourly()) + "/h", rx - this.font.width(pc) - 6 - (bx + 26)),
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, Fmt.coins(v.buyAt()) + " → " + Fmt.coins(v.sellAt()) + " · " + Fmt.coins(v.hourly()) + "/h", rx - this.font.width(pc) - 6 - (bx + 26)),
             bx + 26, ry + 17, -7892824, false);
          this.right(g, pc, rx, ry + 17, AC);
          int hy = Math.max(top, ry), hh = Math.min(top + viewH, ry + rh - 3) - hy;
@@ -213,7 +213,7 @@ public class BazaarScreen extends Screen {
       }
       g.disableScissor();
       Chrome.scrollbar(g, x + w - 6, top, viewH, this.scrollF, used, AC);
-      g.text(this.font, Theme.fit(this.font, "Estimate: 10% of the trades, after tax", w - 24), x + 12, y + h - 15, -10656384, false);
+      g.text(this.font, net.skynet.common.Theme.fit(this.font, "Estimate: 10% of the trades, after tax", w - 24), x + 12, y + h - 15, -10656384, false);
    }
 
    private void options(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
@@ -239,7 +239,7 @@ public class BazaarScreen extends Screen {
          Chrome.rowBox(g, ix - 4, ry - 3, iw + 8, step - 3, on, hov, AC);
          g.text(this.font, (String)r[0], ix + 2, sub ? ry + 1 : ry - 3 + (step - 3 - 8) / 2, -1446409, false);
          if (sub) {
-            g.text(this.font, Theme.fit(this.font, (String)r[1], iw - 34), ix + 2, ry + 12, -10656384, false);
+            g.text(this.font, net.skynet.common.Theme.fit(this.font, (String)r[1], iw - 34), ix + 2, ry + 12, -10656384, false);
          }
          Chrome.switchAt(g, ix + iw - 22, ry - 3 + (step - 3 - 10) / 2, on, true, AC);
          Runnable act = (Runnable)r[3];

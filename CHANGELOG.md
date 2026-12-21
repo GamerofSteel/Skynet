@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.194
+- Long texts now also scroll in the Bazaar, Mining, Farming, Fishing, Foraging and Experiments menus
+- Diana menu: selections no longer run over the edge
+- Warp map: corrected the right-click hint on islands with a single spot
+
 ## 5.0.193
 **New: Warp map.** All SkyBlock islands as little floating block worlds. Open it with `/skynet warp`, with a key of your choice, or just with `/warp`: it replaces Hypixel's Fast Travel menu (can be switched off in SkyNet Settings)
 - Left-click an island to warp, right-click it to pick from all its spots (50 in total, e.g. Dragontail, Critter Safari, Glowing Mushroom Cave)

@@ -96,23 +96,23 @@ public class DianaScreen extends Screen {
       return 28;
    }
 
-   private int seg(GuiGraphicsExtractor g, int x, int y, String[] opts, int sel, IntConsumer on) {
+   private int seg(GuiGraphicsExtractor g, int x, int y, int pad, String[] opts, int sel, IntConsumer on) {
       int total = 4;
 
       for (String o : opts) {
-         total += this.font.width(o) + 16;
+         total += this.font.width(o) + pad;
       }
 
       Theme.box(g, x, y, total, 18, -15789022, -14735552);
       int cx = x + 2;
 
       for (int i = 0; i < opts.length; i++) {
-         int ow = this.font.width(opts[i]) + 16;
+         int ow = this.font.width(opts[i]) + pad;
          if (i == sel) {
             Theme.round(g, cx, y + 2, ow, 14, -12724596);
          }
 
-         g.text(this.font, opts[i], cx + 8, y + 5, i == sel ? -16316145 : -7892824, false);
+         g.text(this.font, opts[i], cx + pad / 2, y + 5, i == sel ? -16316145 : -7892824, false);
          int idx = i;
          this.hits.add(new DianaScreen.Hit(cx, y + 2, ow, 14, () -> {
             on.accept(idx);
@@ -135,12 +135,14 @@ public class DianaScreen extends Screen {
          // schmale Spalte: Auswahl unter den Text
          g.text(this.font, Theme.fit(this.font, name, w), x, y + 2, -1446409, false);
          g.text(this.font, Theme.fit(this.font, desc, w), x, y + 13, -10656384, false);
-         this.seg(g, x, y + 25, opts, sel, on);
+         // Abstände verkleinern statt über den Rand zu laufen
+         int pad = Math.max(2, Math.min(16, (w - 4 - (total - 4 - 16 * opts.length)) / opts.length));
+         this.seg(g, x, y + 25, pad, opts, sel, on);
          return 48;
       }
       g.text(this.font, name, x, y + 2, -1446409, false);
       g.text(this.font, Theme.fit(this.font, desc, w - total - 10), x, y + 13, -10656384, false);
-      this.seg(g, x + w - total, y + 2, opts, sel, on);
+      this.seg(g, x + w - total, y + 2, 16, opts, sel, on);
       return 28;
    }
 

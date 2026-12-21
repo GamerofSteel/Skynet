@@ -405,7 +405,7 @@ public final class WarpScreen extends Screen {
       List<Warp> fav = WarpMenu.favorites();
       Isle at = this.pop != null ? this.pop : this.hover;
       String hint = this.pop != null ? "Click a spot to warp · ★ = favorite (keys 1-9) · Esc closes the list"
-         : at != null ? "Click: warp to " + at.warps()[0].name() + " · Right-click: " + (at.warps().length > 1 ? "choose from " + at.warps().length + " spots" : "add to favorites")
+         : at != null ? "Click: warp to " + at.warps()[0].name() + " · Right-click: " + (at.warps().length > 1 ? "choose from " + at.warps().length + " spots" : "open list, ★ = favorite")
          : "Click an island to warp · right-click for all its spots · keys 1-9 = favorites";
       g.text(this.font, Theme.fit(this.font, hint, this.W - 32), (this.W - Math.min(this.W - 32, this.font.width(hint))) / 2, this.H - 12, 0xFF8E86B8, false);
       if (fav.isEmpty()) {

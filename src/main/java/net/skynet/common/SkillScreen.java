@@ -142,7 +142,7 @@ public abstract class SkillScreen extends Screen {
    /** Zeile: links Text, rechts Wert. */
    protected void row(GuiGraphicsExtractor g, int x, int y, int w, String l, String r, int rc) {
       int rw = this.font.width(r);
-      g.text(this.font, Theme.fit(this.font, l, w - rw - 8), x, y, -1446409, false);
+      g.text(this.font, net.skynet.common.Theme.fit(this.font, l, w - rw - 8), x, y, -1446409, false);
       g.text(this.font, r, x + w - rw, y, rc, false);
    }
 
@@ -181,7 +181,7 @@ public abstract class SkillScreen extends Screen {
          int sx = this.x + this.w - 26;
          Theme.rrect(this.g, sx, this.y + 5, 20, 8, 4, on ? Theme.alpha(accent(), 220) : -13945515);
          Theme.rrect(this.g, on ? sx + 12 : sx, this.y + 4, 10, 10, 5, on ? -1 : -7892824);
-         this.g.text(SkillScreen.this.font, Theme.fit(SkillScreen.this.font, label, this.w - 36), this.x + 7, this.y + 5, on ? -1446409 : -7892824, false);
+         this.g.text(SkillScreen.this.font, net.skynet.common.Theme.fit(SkillScreen.this.font, label, this.w - 36), this.x + 7, this.y + 5, on ? -1446409 : -7892824, false);
          if (inSettings()) {
             SkillScreen.this.hits.add(new Hit(this.x, this.y, this.w, 18, () -> {
                flip.run();
@@ -198,7 +198,7 @@ public abstract class SkillScreen extends Screen {
       public void stepper(String label, String desc, Supplier<String> val, Runnable minus, Runnable plus, Runnable save) {
          boolean hov = over(this.x, this.y, this.w, 18) && inSettings();
          Theme.box(this.g, this.x, this.y, this.w, 18, hov ? -15393746 : -15789022, -14735552);
-         this.g.text(SkillScreen.this.font, Theme.fit(SkillScreen.this.font, label, this.w - 90), this.x + 7, this.y + 5, -1446409, false);
+         this.g.text(SkillScreen.this.font, net.skynet.common.Theme.fit(SkillScreen.this.font, label, this.w - 90), this.x + 7, this.y + 5, -1446409, false);
          String v = val.get();
          int bx = this.x + this.w - 16;
          btn(bx, "+", () -> {
@@ -279,7 +279,7 @@ public abstract class SkillScreen extends Screen {
       }
 
       public void note(String s) {
-         this.g.text(SkillScreen.this.font, Theme.fit(SkillScreen.this.font, s, this.w), this.x, this.y + 2, -10656384, false);
+         this.g.text(SkillScreen.this.font, net.skynet.common.Theme.fit(SkillScreen.this.font, s, this.w), this.x, this.y + 2, -10656384, false);
          this.y += 13;
       }
    }
@@ -426,7 +426,7 @@ public abstract class SkillScreen extends Screen {
             );
          }
          long s = ses.getOrDefault(e.name, 0L);
-         g.text(this.font, Theme.fit(this.font, DropLog.color(e.tier) + e.name, w - 120), x, y, -1, false);
+         g.text(this.font, net.skynet.common.Theme.fit(this.font, DropLog.color(e.tier) + e.name, w - 120), x, y, -1, false);
          g.text(this.font, "§f" + ItemSession.num(e.count) + (s > 0 ? " §a+" + s : ""), x + w - 112, y, -1, false);
          double p = ItemSession.price(e.name);
          String v = Double.isNaN(p) ? "§8–" : "§6" + ItemSession.coinsFmt(p * e.count);
