@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.0.197
+**Diana burrow guesses rebuilt from scratch**
+- The arrow is now measured from all of its points, also when it arrives before the chat message or some points are missing. Wrong guesses from a half-read arrow are gone: if it can't be read safely, there is no guess
+- Arrow and echo are combined continuously, using grass spots in the Hub it has already seen
+- Right-clicking again no longer throws away the echo, and a guess only disappears when its own burrow was found
+- Not tested on Hypixel yet, because Diana isn't mayor right now
+
+**Crystal Hollows waypoints**
+- Entering an area (Mines of Divan, Jungle Temple, Fairy Grotto, ...) sets its waypoint right away
+- New Wishing Compass solver: use it twice at least 8 blocks apart and the target gets a waypoint, with the possible error in blocks. More uses make it more precise. Not tested on Hypixel yet
+- Waypoints are shared with other SkyNet players in the same lobby. Only place, coordinates and the lobby's start time are sent through ntfy.sh, never your name. Turn it off in the Crystal Hollows menu
+
+**Minecraft 26.4.1:** the 26.4 jar is up to date again and now comes with every release, including the new 3D warp map
+
 ## 5.0.196
 **Warp map: all islands rebuilt in detailed 3D.** All 19 islands are new models after their current in-game look, e.g. the new Hub, Galatea, Torrhus Canyon or Backwater Bayou
 - Real sunlight and shadows, glowing lava, lamps and crystals

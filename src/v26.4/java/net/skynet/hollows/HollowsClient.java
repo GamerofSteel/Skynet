@@ -54,6 +54,7 @@ public class HollowsClient implements ClientModInitializer {
          Config.load();
          SkyItems.load();
          CommsHud.register();
+         Compass.register();
          Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_hollows", "main"));
          openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.open", InputConstants.KEY_K, cat));
          wpKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_hollows.waypoint", InputConstants.UNKNOWN.getValue(), cat));

@@ -7,9 +7,9 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3%20%7C%2026.4-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.196-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.197-5865F2">
 
-Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version (26.4: latest is 5.0.195).
+Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
 [![Download](https://img.shields.io/github/v/release/GamerofSteel/Skynet?style=for-the-badge&label=Download&color=5865F2&logo=github&cacheSeconds=300)](https://github.com/GamerofSteel/Skynet/releases/latest) [![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/wuz99tdWyT)
 
@@ -151,7 +151,7 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 <details>
 <summary><b>More</b></summary>
 
-- Crystal Hollows: map, waypoints, and your commissions with progress, HotM XP/h and average time
+- Crystal Hollows: map, waypoints (shared with SkyNet players in your lobby, can be turned off), and your commissions with progress, HotM XP/h and average time
 - Diana burrows, music player
 - SkyNet Window: your own browser window docked over the game, also in fullscreen (`/skynet window`)
 - SkyNet Settings: every key, module and option in one place, with search

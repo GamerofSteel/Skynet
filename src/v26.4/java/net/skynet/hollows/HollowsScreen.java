@@ -483,6 +483,14 @@ public class HollowsScreen extends Screen {
          Config.D.chatWaypoints = !Config.D.chatWaypoints;
          save.run();
       });
+      sy = this.vt(g, sx, sy, sw, Theme.tr("Mit SkyNet-Spielern der Lobby teilen", "Share with SkyNet players in the lobby"), Config.D.lobbyShare, mx, my, () -> {
+         Config.D.lobbyShare = !Config.D.lobbyShare;
+         save.run();
+      });
+      sy = this.vt(g, sx, sy, sw, Theme.tr("Wishing-Compass-Rechner", "Wishing Compass solver"), Config.D.compass, mx, my, () -> {
+         Config.D.compass = !Config.D.compass;
+         save.run();
+      });
       g.disableScissor();
       // Klickflächen außerhalb des sichtbaren Bereichs verwerfen
       for (int ix = this.hits.size() - 1; ix >= hs; ix--) {

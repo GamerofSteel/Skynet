@@ -25,7 +25,8 @@ Feature|Dungeon solvers|Three Weirdos, Quiz, Blaze, Water board, Livid|solver pu
 Feature|Dungeon gambling|Chest drop animation with ranks for F1–F7 and M1–M7|dungeon gamble gambling chest croesus reward necron handle hyperion implosion shadow warp wither shield scroll drop animation|set:dungeons
 Feature|Dungeon drop list|Every floor's drops with rank|drops drop list loot table floor j|menu:dungeons
 Feature|Dungeon chest profit|Value of every reward chest minus its price|chest profit kiste croesus reward chest value|set:dungeons
-Feature|Crystal Hollows|Map, waypoints, Nucleus runs|crystal hollows ch nucleus map waypoints karte k gemstones jungle temple king yog|menu:hollows
+Feature|Crystal Hollows|Map, waypoints, Nucleus runs|crystal hollows ch nucleus map waypoints share teilen lobby karte k gemstones jungle temple king yog|menu:hollows
+Feature|Wishing Compass solver|Use it twice, get the exact spot|wishing compass kompass crystal hollows waypoint solver jungle temple odawa king yolkar divan|menu:hollows
 Feature|Commissions window|Commission progress, HotM XP/h, average time|commissions comms hotm heart of the mountain dwarven mines mithril|set:hollows
 Feature|Mining window|Coins/h, gems/h, powder/h, corpse loot|mining coins hour gemstone powder glacite corpse mineshaft pity|set:mining
 Feature|Glacite Mineshaft pity|Progress to the guaranteed Mineshaft|mineshaft pity glacite tunnels guaranteed corpse|set:mining

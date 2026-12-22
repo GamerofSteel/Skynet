@@ -50,6 +50,8 @@ public final class Hollows {
       new Hollows.Spot("Fairy Grotto", "Fairy Grotto", "FAIRY", -37930),
       new Hollows.Spot("Dragon's Lair", "Golden Dragon · Dragon's Lair", "DRAGON", -10390)
    );
+   /** Herkunft "selbst gefunden, aber ungefaehr" */
+   static final String AUTO = "Auto";
    public static final int NX = 513;
    public static final int NY = 106;
    public static final int NZ = 513;
@@ -257,8 +259,8 @@ public final class Hollows {
          }
 
          SkyblockerBridge.tick();
-         if (inHollows) {
-         }
+         LobbyShare.tick(mc);
+         Compass.tick();
       } else {
          inHollows = false;
       }
@@ -614,6 +616,41 @@ public final class Hollows {
       }
    }
 
+   /** Ergebnis des Wishing Compass eintragen. false = passt nicht zum Gebiet. */
+   static boolean compass(String kind, int x, int y, int z, int err) {
+      if (!allowed(kind, x, y, z)) {
+         return false;
+      }
+      String name = kind;
+      int color = -1;
+      for (Hollows.Spot s : SPOTS) {
+         if (s.kind().equals(kind)) {
+            name = s.name();
+            color = s.color();
+         }
+      }
+      for (Hollows.Npc p : NPCS) {
+         if (p.kind().equals(kind)) {
+            name = p.name();
+            color = p.color();
+         }
+      }
+      Config.WP have = find(kind);
+      if (have != null && have.prec > 4) {
+         HollowsClient.msg(Theme.tr("§7Schon genauer bekannt: §f", "§7Already known more precisely: §f") + have.name);
+         return true;
+      }
+      if (have != null) {
+         Config.D.waypoints.remove(have);
+      }
+      Config.WP w = new Config.WP(name, kind, lobby, x, y, z, color, true);
+      w.prec = 4;
+      Config.D.waypoints.add(w);
+      Config.save();
+      HollowsClient.msg("§a✔ Wishing Compass: §f" + name + " §8(" + x + " " + y + " " + z + ", ±" + err + ")");
+      return true;
+   }
+
    static boolean allowed(String kind, int x, int y, int z) {
       boolean east = x >= 513;
       boolean south = z >= 513;
@@ -687,6 +724,9 @@ public final class Hollows {
             if (!lobby.isEmpty() || inHollows) {
                add(kind, name, color, x, y, z, reason);
                find(kind).prec = prec;
+               if (prec < 4) {
+                  find(kind).from = AUTO;
+               }
             }
          } else if (have.prec <= prec) {
             int moved = Math.abs(have.x - x) + Math.abs(have.y - y) + Math.abs(have.z - z);
@@ -700,7 +740,9 @@ public final class Hollows {
                   have.name = name;
                }
 
-               if (have.from != null && !have.from.isEmpty()) {
+               if (prec < 4) {
+                  have.from = AUTO;
+               } else if (have.from != null && !have.from.isEmpty()) {
                   have.from = "";
                   have.name = name;
                }
@@ -744,9 +786,21 @@ public final class Hollows {
       }
    }
 
+   /** Beim Betreten eines Gebiets sofort einen Wegpunkt setzen; genauere Funde (NPC, Crystal) ersetzen ihn. */
    private static void onZone(Minecraft mc, String z) {
+      if (z.isEmpty() || lobby.isEmpty()) {
+         return;
+      }
       for (Hollows.Spot sp : SPOTS) {
          if (z.startsWith(sp.zone())) {
+            int x = mc.player.getBlockX();
+            int y = mc.player.getBlockY();
+            int zz = mc.player.getBlockZ();
+            if (find(sp.kind()) == null && allowed(sp.kind(), x, y, zz)) {
+               add(sp.kind(), sp.name(), sp.color(), x, y, zz, Theme.tr("betreten", "entered"));
+               find(sp.kind()).from = AUTO;
+               Config.save();
+            }
             return;
          }
       }
@@ -755,6 +809,7 @@ public final class Hollows {
    public static void onChat(String raw) {
       String plain = clean(raw);
       Divan.onChat(plain);
+      Compass.onChat(plain);
 
       for (String[] l : LINKED) {
          if (plain.startsWith(l[0])) {

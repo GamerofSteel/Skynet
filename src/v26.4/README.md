@@ -5,6 +5,7 @@ Stand: Port von 5.0.192 (Quellen + aus der alten Dekompilierung rekonstruierte K
 z. B. `DianaClient`, `Pet`, `gui/Icons`, `CaseScreen`, `RevealArt`, `FindNav`, `gui/CraftPanel`).
 
 ## Bauen
+- `repo-dev/tools/all.sh` baut 26.2, 26.3 und 26.4 zusammen (Basis: letzte 26.4-Jar).
 - Minecraft 26.4.1, Fabric Loader ≥ 0.20.1, Fabric API 0.170.0+26.4.1, Java 25.
 - `fabric.mod.json` für die Jar `+26.4`: `"minecraft": "~26.4.1"`, `"fabric-api": ">=0.170.0"`,
   `"accessWidener": "skynet.classtweaker"` (Datei: `resources/skynet.classtweaker`),

@@ -101,6 +101,10 @@ public final class Config {
       public boolean spin = true;
       public boolean mapAlways = false;
       public boolean chatWaypoints = true;
+      /** Wegpunkte anonym mit SkyNet-Spielern derselben Lobby teilen */
+      public boolean lobbyShare = true;
+      /** Wishing-Compass-Rechner */
+      public boolean compass = true;
       public boolean skyblockerBridge = true;
       public boolean hideSkyblockerDup = true;
       public int mapSize = 1;

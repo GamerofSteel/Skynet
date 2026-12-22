@@ -16,6 +16,10 @@ public abstract class ClientPacketListenerMixin {
       if (Minecraft.getInstance().isSameThread()) {
          try {
             Burrows.onParticle(packet);
+         } catch (Exception ignored) {
+         }
+         try {
+            net.skynet.hollows.Compass.onParticle(packet);
          } catch (Exception var4) {
          }
       }

@@ -85,6 +85,7 @@ public final class SkyblockerOff {
       {"dungeons.dungeonScore.enableScoreHUD", "false"},
       {"dungeons.terminalHud.enableTerminalHud", "false"},
       {"mining.crystalsHud.enabled", "false"},
+      {"mining.crystalsWaypoints.wishingCompassSolver", "false"},
       {"mining.glacite.coldOverlay", "false"},
       {"slayers.enableHud", "false"},
       {"slayers.displayBossbar", "false"},
