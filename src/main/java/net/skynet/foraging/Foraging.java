@@ -52,7 +52,7 @@ public final class Foraging {
       NONE, HUB, PARK, GALATEA, TORRHUS, ISLAND
    }
 
-   public static final ItemSession SESSION = new ItemSession(Foraging::counts, 60_000L);
+   public static final ItemSession SESSION = new ItemSession("foraging", Foraging::counts, 60_000L);
    static int trees = 0;
 
    private static final Pattern TAB_SWEEP = Pattern.compile("Sweep:\\s*[^\\d\\s]{0,3}\\s*([\\d,]+(?:\\.\\d+)?)");
@@ -636,7 +636,9 @@ public final class Foraging {
          return;
       }
       if (TIMBER.matcher(s).find()) {
-         trees++;
+         if (!net.skynet.common.Sessions.paused("foraging")) {
+            trees++;
+         }
          ForagingConfig.D.treesFelled++;
          ForagingConfig.save();
          SESSION.touch();

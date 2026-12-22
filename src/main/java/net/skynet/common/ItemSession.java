@@ -19,6 +19,8 @@ public final class ItemSession {
    private static final Map<String, Double> PRICE = new HashMap<>();
    private static final Map<String, Long> PRICE_AT = new HashMap<>();
    private final Predicate<String> filter;
+   /** Name in {@link Sessions}, "" = nicht pausierbar */
+   private final String id;
    private final long idleMs;
    public final Map<String, Long> counts = new LinkedHashMap<>();
    private final Map<String, long[]> deposit = new HashMap<>();
@@ -39,11 +41,21 @@ public final class ItemSession {
    public boolean inventory = true;
 
    public ItemSession(Predicate<String> filter, long idleMs) {
+      this("", filter, idleMs);
+   }
+
+   public ItemSession(String id, Predicate<String> filter, long idleMs) {
+      this.id = id;
       this.filter = filter;
       this.idleMs = idleMs;
    }
 
+   private boolean held() {
+      return Sessions.paused(this.id);
+   }
+
    public void reset() {
+      Sessions.clear(this.id);
       this.counts.clear();
       this.deposit.clear();
       this.ledger.clear();
@@ -81,6 +93,9 @@ public final class ItemSession {
 
    /** Zuwachs (n > 0) oder Umwandlung (n < 0). Gibt die tatsächliche Änderung zurück. */
    public long gain(String item, long n) {
+      if (this.held()) {
+         return 0L;
+      }
       return this.gain(item, n, true);
    }
 
@@ -111,6 +126,10 @@ public final class ItemSession {
 
    /** Aktivität ohne Item (z. B. Powder, Corpse) – hält die Uhr am Laufen. */
    public void markActive(long now) {
+      if (this.held()) {
+         this.lastTouch = now;
+         return;
+      }
       long gap = now - this.lastGain;
       if (this.lastGain > 0L && gap >= 500L && gap < this.idleMs) {
          this.gapEma = this.gapEma <= 0.0 ? gap : this.gapEma * 0.7 + gap * 0.3;
@@ -216,7 +235,12 @@ public final class ItemSession {
       if (m.mostlyBefore(this.resetAt)) {
          return;
       }
-      boolean live = m.from() >= World.levelAt();
+      // Gesammelt in der Pause: zählt nicht. Eine Meldung über die Zeit davor zählt noch.
+      if (Sessions.skipped(this.id, (m.from() + m.at()) / 2L)) {
+         this.touch();
+         return;
+      }
+      boolean live = m.from() >= World.levelAt() && !this.held();
       Map<String, Long> spent = this.ledger.spent(m);
       for (Map.Entry<String, Long> a : m.added().entrySet()) {
          String item = a.getKey();
@@ -235,21 +259,21 @@ public final class ItemSession {
          }
       }
       for (Map.Entry<String, Long> e : spent.entrySet()) {
-         this.gain(e.getKey(), -e.getValue());
+         this.gain(e.getKey(), -e.getValue(), false);
       }
    }
 
    /** Jeden Client-Tick aufrufen. counting = Bereich aktiv (z. B. in den Minen). */
    public void tick(Minecraft mc, boolean counting) {
       long now = System.currentTimeMillis();
-      if (this.lastTick > 0L && !this.idle()) {
+      if (this.lastTick > 0L && !this.idle() && !this.held()) {
          this.activeMs += Math.min(1000L, now - this.lastTick);
       }
       this.lastTick = now;
       if (mc.player == null || !this.inventory || ++this.ticks % 10 != 0) {
          return;
       }
-      if (!counting) {
+      if (!counting || this.held()) {
          this.inv = null;
          return;
       }

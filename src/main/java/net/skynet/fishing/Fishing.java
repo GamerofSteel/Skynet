@@ -14,6 +14,7 @@ import net.skynet.common.Chat;
 import net.skynet.common.Fx;
 import net.skynet.common.HudCard;
 import net.skynet.common.ItemSession;
+import net.skynet.common.Sessions;
 import net.skynet.common.Theme;
 import net.skynet.slayer.Markers;
 
@@ -45,6 +46,7 @@ public final class Fishing {
    }
 
    public static void reset() {
+      Sessions.clear("fishing");
       SESSION.clear();
       sessionTotal = 0L;
       activeMs = 0L;
@@ -110,8 +112,10 @@ public final class Fishing {
             RECENT.removeFirst();
          }
       }
-      SESSION.merge(c.name(), (long)n, Long::sum);
-      sessionTotal += n;
+      if (!Sessions.paused("fishing")) {
+         SESSION.merge(c.name(), (long)n, Long::sum);
+         sessionTotal += n;
+      }
       FishingConfig.Data d = FishingConfig.D;
       d.total += n;
       d.caught.merge(c.name(), (long)n, Long::sum);
@@ -142,7 +146,7 @@ public final class Fishing {
 
    public static void tick(Minecraft mc) {
       long now = System.currentTimeMillis();
-      if (lastTick > 0L && lastCatch > 0L && now - lastCatch < 180_000L) {
+      if (lastTick > 0L && lastCatch > 0L && now - lastCatch < 180_000L && !Sessions.paused("fishing")) {
          activeMs += Math.min(1000L, now - lastTick);
       }
       lastTick = now;

@@ -70,12 +70,16 @@ public final class ZealotTracker {
       if (s.startsWith("A special Zealot has spawned nearby")) {
          lastSpecialAt = System.currentTimeMillis();
          Config.D.zealotSpecials++;
-         sessSpecials++;
+         if (!net.skynet.common.Sessions.paused("zealot")) {
+            sessSpecials++;
+         }
          Config.D.zealotSince = 0L;
          Config.save();
       } else if (s.contains("DROP!") && s.contains("Summoning Eye") && !s.contains(":")) {
          Config.D.zealotEyes++;
-         sessEyes++;
+         if (!net.skynet.common.Sessions.paused("zealot")) {
+            sessEyes++;
+         }
          Config.save();
       }
    }
@@ -86,7 +90,7 @@ public final class ZealotTracker {
 
    public static void tick(Minecraft mc) {
       long now = System.currentTimeMillis();
-      if (lastTick > 0L && lastKill > 0L && now - lastKill < 90_000L) {
+      if (lastTick > 0L && lastKill > 0L && now - lastKill < 90_000L && !net.skynet.common.Sessions.paused("zealot")) {
          activeMs += Math.min(1000L, now - lastTick);
       }
       lastTick = now;
@@ -259,7 +263,9 @@ public final class ZealotTracker {
          lastKill = now;
       }
       lastKill = now;
-      sessKills++;
+      if (!net.skynet.common.Sessions.paused("zealot")) {
+         sessKills++;
+      }
       Config.D.zealotKills++;
       Config.D.zealotSince++;
       Config.D.zealotBest = Math.max(Config.D.zealotBest, Config.D.zealotSince);
@@ -269,6 +275,7 @@ public final class ZealotTracker {
    }
 
    public static void resetSession() {
+      net.skynet.common.Sessions.clear("zealot");
       sessKills = 0L;
       sessSpecials = 0L;
       sessEyes = 0L;
@@ -280,7 +287,7 @@ public final class ZealotTracker {
    static boolean visible(Minecraft mc) {
       long now = System.currentTimeMillis();
       return Config.D.zealotHud && mc.player != null
-         && (lastKill > 0L && now - lastKill < 120_000L || lastHit > 0L && now - lastHit < 60_000L);
+         && (lastKill > 0L && now - lastKill < 120_000L || lastHit > 0L && now - lastHit < 60_000L || net.skynet.common.Sessions.keep("zealot"));
    }
 
    public static List<String> dump(Minecraft mc) {
@@ -317,7 +324,8 @@ public final class ZealotTracker {
       if (!visible(mc) || mc.gui.screen() instanceof ZealotMoveScreen || net.skynet.common.Overlays.editing()) {
          return;
       }
-      draw(g, mc.font, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+      int[] r = draw(g, mc.font, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+      net.skynet.common.Sessions.drawn("zealot", r[0], r[1], r[2], r[3], Config.D.zealotScale);
    }
 
    static final int W = 150;
@@ -333,7 +341,7 @@ public final class ZealotTracker {
          + " §8(avg 1/" + (int)ODDS + ")");
       l.add("§7Zealots/h: §f" + (hrs > 0.01 ? fmt(Math.round(sessKills / hrs)) : "–") + " §7· Eyes/h: §d"
          + (hrs > 0.01 ? String.format(Locale.ROOT, "%.1f", sessEyes / hrs) : "–"));
-      l.add("§7Session: §f" + fmt(sessKills) + " §7kills · §6" + sessSpecials + " §7spec · §d" + sessEyes + " §7eyes · §f" + time(activeMs));
+      l.add((net.skynet.common.Sessions.paused("zealot") ? "§6Paused: §f" : "§7Session: §f") + fmt(sessKills) + " §7kills · §6" + sessSpecials + " §7spec · §d" + sessEyes + " §7eyes · §f" + time(activeMs));
       l.add("§7Total: §f" + fmt(Config.D.zealotKills) + " §7· §6" + Config.D.zealotSpecials + " §7spec · §d" + Config.D.zealotEyes
          + " §7eyes · worst " + fmt(Config.D.zealotBest));
       return l;

@@ -1,6 +1,8 @@
 {
   "key.skynet_qol.wiki": "Open wiki for hovered item",
   "key.skynet_qol.lock": "Lock / unlock hovered slot",
+  "key.skynet_qol.pause": "Pause / resume session",
+  "key.skynet_qol.reset": "Reset session",
   "key.skynet_qol.warp": "Open warp map",
   "key.category.skynet_qol.main": "SkyNet Inventory"
 }

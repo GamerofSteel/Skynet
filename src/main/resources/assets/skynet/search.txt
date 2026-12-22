@@ -122,3 +122,4 @@ Feature|Pickobulus preview|Blocks it hits, once it is ready|pickobulus pickaxe a
 Feature|Waypoints|From chat coordinates, and your own per island: /skynet waypoint add <name>, remove, list, clear|waypoint wegpunkt coordinates koordinaten chat marker pin location|set:inventory
 Feature|Century Raffle|Open tasks and unopened prizes are marked|century raffle task prize anniversary cake|set:inventory
 Feature|Hunting Box|Attributes you have enough shards for|hunting box attribute shard syphon level|set:inventory
+Feature|Pause / reset session|Buttons at the session windows while the chat is open, in the menus, or /skynet session pause and reset|session pause resume reset stop timer tracker coins per hour pausieren fortsetzen zurücksetzen|set:inventory

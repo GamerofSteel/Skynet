@@ -17,16 +17,30 @@ public final class Stats {
    public static long lastAt;
    public static final Map<MythMob, Integer> S_KILLS = new EnumMap<>(MythMob.class);
 
+   static {
+      net.skynet.common.Sessions.listen("diana", on -> {
+         activeMs = active();
+         lastAt = 0L;
+      });
+   }
+
    private Stats() {
    }
 
    private static void touch() {
+      if (!run()) {
+         return;
+      }
       long now = System.currentTimeMillis();
       if (lastAt > 0L) {
          activeMs = activeMs + Math.min(now - lastAt, 120000L);
       }
 
       lastAt = now;
+   }
+
+   private static boolean run() {
+      return !net.skynet.common.Sessions.paused("diana");
    }
 
    public static long active() {
@@ -36,17 +50,23 @@ public final class Stats {
 
    public static void burrow() {
       touch();
-      sBurrows++;
+      if (run()) {
+         sBurrows++;
+      }
    }
 
    public static void chain() {
-      sChains++;
+      if (run()) {
+         sChains++;
+      }
    }
 
    public static void mob(MythMob t) {
       touch();
-      sMobs++;
-      S_KILLS.merge(t, 1, Integer::sum);
+      if (run()) {
+         sMobs++;
+         S_KILLS.merge(t, 1, Integer::sum);
+      }
 
       for (MythMob r : MythMob.values()) {
          if (r.elusive()) {
@@ -65,7 +85,9 @@ public final class Stats {
       Matcher m = COINS.matcher(Theme.strip(raw));
       if (m.find()) {
          long c = Long.parseLong(m.group(1).replace(",", ""));
-         sCoins += c;
+         if (run()) {
+            sCoins += c;
+         }
          Config.D.coins += c;
          Config.save();
       }
@@ -91,6 +113,7 @@ public final class Stats {
    }
 
    public static void reset() {
+      net.skynet.common.Sessions.clear("diana");
       sMobs = 0;
       sChains = 0;
       sBurrows = 0;

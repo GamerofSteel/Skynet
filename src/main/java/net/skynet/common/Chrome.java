@@ -199,6 +199,15 @@ public final class Chrome {
          () -> Minecraft.getInstance().gui.setScreen(net.skynet.gui.SkyNetSettings.create(id))) + 6;
       String cl = Fmt.tr("Schließen", "Close");
       int cx = W - 16 - font.width(cl) - 16;
+      if (Sessions.known(id)) {
+         boolean held = Sessions.paused(id);
+         String[] ps = held ? new String[]{Fmt.tr("Session fortsetzen", "Resume session"), Fmt.tr("Weiter", "Resume")}
+            : new String[]{Fmt.tr("Session pausieren", "Pause session"), "Pause"};
+         String p = bx + font.width(ps[0]) + 22 < cx ? ps[0] : ps[1];
+         if (bx + font.width(p) + 22 < cx) {
+            bx += pill(g, font, bx, fy, p, held, ac, mx, my, hits, () -> Sessions.toggle(id)) + 6;
+         }
+      }
       pill(g, font, cx, fy, cl, true, ac, mx, my, hits, close);
       String foot = Fmt.tr("§8Nur Anzeige · keine Automatisierung", "§8Display only · no automation");
       int fw = font.width(foot);

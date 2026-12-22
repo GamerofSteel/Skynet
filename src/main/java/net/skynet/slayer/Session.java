@@ -3,6 +3,7 @@ package net.skynet.slayer;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.skynet.common.Sessions;
 
 /**
  * Profit-Verlauf der laufenden Sitzung (seit Spielstart oder /skynets session).
@@ -19,13 +20,28 @@ public final class Session {
    private static long lastTick = 0L;
    private static long lastSample = 0L;
    private static int killBase = -1;
+   private static int pauseKills = 0;
    /** Beginn der Sitzung (Spielstart oder /skynets session). */
    public static volatile long startAt = System.currentTimeMillis();
+
+   static {
+      Sessions.listen("slayer", Session::onPause);
+   }
 
    private Session() {
    }
 
+   /** Bosse aus der Pause zählen nicht mit. */
+   private static synchronized void onPause(boolean on) {
+      if (on) {
+         pauseKills = Slayer.sessionKills;
+      } else {
+         killBase = Math.max(0, killBase) + Math.max(0, Slayer.sessionKills - pauseKills);
+      }
+   }
+
    public static synchronized void reset() {
+      Sessions.clear("slayer");
       startAt = System.currentTimeMillis();
       POINTS.clear();
       profit = 0.0;
@@ -37,7 +53,7 @@ public final class Session {
    /** Jeden Frame aus dem HUD; rechnet höchstens alle 15 s neu. */
    public static synchronized void update() {
       long now = System.currentTimeMillis();
-      boolean active = Slayer.recentlyActive() && !Slayer.idle();
+      boolean active = Slayer.recentlyActive() && !Slayer.idle() && !Sessions.paused("slayer");
       long dt = lastTick == 0L ? 0L : now - lastTick;
       lastTick = now;
       // Nur echte Spielzeit: große Lücken (Pause, Alt-Tab-Freeze) nicht mitzählen.
@@ -59,6 +75,13 @@ public final class Session {
     * Ereignisbasiert statt „Gesamtprofit jetzt minus Start“: schwankende Preise und spät geladene Preislisten verfälschen so nichts.
     */
    public static synchronized void add(double coins) {
+      if (!Sessions.paused("slayer")) {
+         addNow(coins);
+      }
+   }
+
+   /** Auch in der Pause: Drop von davor, der erst nach dem Reveal gezählt wird. */
+   static synchronized void addNow(double coins) {
       if (Double.isNaN(coins) || coins == 0.0) {
          return;
       }
@@ -80,7 +103,7 @@ public final class Session {
    public static List<Config.Drop> drops() {
       List<Config.Drop> out = new ArrayList<>();
       for (Config.Drop d : new ArrayList<>(Config.D.drops)) {
-         if (d != null && d.at >= startAt && !d.manual && !Drops.veiled(d)) {
+         if (d != null && d.at >= startAt && !Sessions.skipped("slayer", d.at) && !d.manual && !Drops.veiled(d)) {
             out.add(d);
          }
       }
@@ -155,7 +178,8 @@ public final class Session {
    }
 
    public static int kills() {
-      return Math.max(0, Slayer.sessionKills - Math.max(0, killBase));
+      int now = Sessions.paused("slayer") ? pauseKills : Slayer.sessionKills;
+      return Math.max(0, now - Math.max(0, killBase));
    }
 
    /** Pro Stunde, erst ab 2 min aktiver Zeit sinnvoll. */

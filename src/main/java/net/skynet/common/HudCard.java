@@ -132,6 +132,15 @@ public final class HudCard {
       return this;
    }
 
+   private boolean held;
+
+   /** von Hand pausiert */
+   public HudCard held() {
+      this.live = false;
+      this.held = true;
+      return this;
+   }
+
    public HudCard live(boolean b) {
       this.live = b;
       return this;
@@ -367,7 +376,7 @@ public final class HudCard {
       }
       if (this.live != null) {
          String s = this.live ? "LIVE" : "PAUSED";
-         int c = this.live ? GREEN : GREY;
+         int c = this.live ? GREEN : this.held ? GOLD : GREY;
          int sw = f.width(s);
          int x = w - PAD - sw;
          float p = this.live ? (float)(0.55 + 0.45 * Math.sin(System.currentTimeMillis() / 300.0)) : 1.0F;

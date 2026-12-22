@@ -45,12 +45,17 @@ public final class Hud {
          float s = (float)Math.min(1.0, Config.D.hudScale / gui);
          int vw = (int)(mc.getWindow().getGuiScaledWidth() / s);
          int vh = (int)(mc.getWindow().getGuiScaledHeight() / s);
-         if (mc.gui.screen() == null) {
+         boolean chat = mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen; // dort gibt es Pause und Reset
+         if (mc.gui.screen() == null || chat) {
             g.pose().pushMatrix();
             g.pose().scale(s, s);
-            Markers.draw(g, vw, vh, pt);
-            if (Config.D.hud && Burrows.active()) {
+            if (!chat) {
+               Markers.draw(g, vw, vh, pt);
+            }
+            if (Config.D.hud && (Burrows.active() || net.skynet.common.Sessions.keep("diana"))) {
                box(g, mc, mc.font, vw, vh);
+               int[] at = position(vw, vh, lastH);
+               net.skynet.common.Sessions.drawn("diana", Math.round(at[0] * s), Math.round(at[1] * s), Math.round(W * s), Math.round(lastH * s), s);
             }
 
             g.pose().popMatrix();
@@ -227,7 +232,7 @@ public final class Hud {
 
       if (Config.D.hudSession) {
          ly += 4;
-         section(g, f, x, ly, w, Theme.tr("SITZUNG", "SESSION"));
+         section(g, f, x, ly, w, net.skynet.common.Sessions.paused("diana") ? Theme.tr("PAUSIERT", "PAUSED") : Theme.tr("SITZUNG", "SESSION"));
          ly += 6;
          int cw = (w - 16) / 3;
          stat(g, f, x + 8, ly, cw, "Burrows", String.valueOf(Stats.sBurrows), Stats.perHour(Stats.sBurrows) + "/h");

@@ -147,6 +147,7 @@ public class MoneyScreen extends Screen {
          new String[][]{{"Methods", String.valueOf(MoneyConfig.D.methods.size())}, {"Coins/h", anyRun ? MoneyHud.coins(Tracker.perHour(sc0)) : "–"}},
          mx, my, this.adder());
       List<Object[]> foot = new ArrayList<>();
+      foot.add(new Object[]{"↺ Reset session", (Runnable)Tracker::resetSession});
       foot.add(new Object[]{"✥ Move HUD", (Runnable)() -> this.minecraft.gui.setScreen(new MoneyMoveScreen(this))});
       net.skynet.common.Chrome.footer(g, this.font, this.W, this.H, ACC, mx, my, this.adder(), "money", foot, this::onClose);
       int top = this.top;

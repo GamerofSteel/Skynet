@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.202
+**Pause and reset sessions**
+- Mining, Farming, Foraging, Fishing, Slayer, Zealot, Diana and Money sessions can be paused. Time, items, kills and coins during a pause don't count, lifetime stats still do
+- Open the chat and every session window on screen shows a Pause and a Reset button
+- Both are also at the bottom of the menus, as two new keys (Options > Controls, not bound by default) and as `/skynet session pause` and `/skynet session reset`
+- A paused window stays on screen and says so, until you leave the island
+- Resetting a session now also clears its drop list
+
 ## 5.0.201
 **Fixed**
 - Teleport preview: the purple landing box no longer hangs in mid-air. It is only shown when Instant Transmission ends on solid ground

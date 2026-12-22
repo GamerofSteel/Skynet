@@ -40,7 +40,7 @@ public final class HudBox {
    final float defY;
    /** belegter Platz am Rand (GUI-Pixel), dem das Fenster auf seiner Standardposition ausweicht; gilt auf der eigenen Seite */
    public java.util.function.IntSupplier reserve;
-   /** Session zurücksetzen: Knopf im Kopf, sichtbar solange der Chat offen ist */
+   /** Session zurücksetzen; gesetzt = Fenster bekommt Pause- und Reset-Knopf, siehe {@link Sessions} */
    public Runnable reset;
    private static boolean mouse = false;
    private Function<Boolean, HudCard> card;
@@ -101,6 +101,9 @@ public final class HudBox {
       HudCard c;
       try {
          c = this.card.apply(preview);
+         if (!preview && Sessions.paused(this.id)) {
+            c.held();
+         }
       } catch (Throwable t) {
          c = new HudCard(this.title, null, this.accent).note("error");
       }
@@ -129,6 +132,7 @@ public final class HudBox {
       if (!preview) {
          this.lastRect = r;
          this.drawnAt = System.currentTimeMillis();
+         Sessions.drawn(this.id, r[0], r[1], r[2], r[3], this.p().scale);
       }
       float sc = this.p().scale;
       g.pose().pushMatrix();
@@ -139,48 +143,21 @@ public final class HudBox {
       return r;
    }
 
-  private static final String RESET = "↺ Reset";
-
    /** {x, y, w, h} des Reset-Knopfs auf dem Schirm, null = Fenster nicht da. */
    int[] resetRect() {
-      if (this.reset == null || this.lastRect == null || System.currentTimeMillis() - this.drawnAt > 500L) {
-         return null;
-      }
-      float sc = this.p().scale;
-      int w = Minecraft.getInstance().font.width(RESET) + 6;
-      int x = this.lastRect[0] + this.lastRect[2] - Math.round((w + 3) * sc);
-      return new int[]{x, this.lastRect[1] + Math.round(13 * sc), Math.round(w * sc), Math.round(11 * sc)};
+      return Sessions.button(this.id, 1);
    }
 
    private static void buttons(GuiGraphicsExtractor g, int mx, int my) {
-      for (HudBox b : ALL) {
-         int[] r = b.resetRect();
-         if (r != null) {
-            boolean hot = mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
-            float sc = b.p().scale;
-            g.pose().pushMatrix();
-            g.pose().translate(r[0], r[1]);
-            g.pose().scale(sc, sc);
-            int w = Minecraft.getInstance().font.width(RESET) + 6;
-            Theme.round(g, 0, 0, w, 11, hot ? b.accent : 0xFF2A3346);
-            g.text(Minecraft.getInstance().font, RESET, 3, 2, hot ? 0xFF10141E : 0xFFF2F5FA, !hot);
-            g.pose().popMatrix();
-         }
-      }
+      Sessions.buttons(g, mx, my);
    }
 
    static boolean click(double mx, double my, int button) {
-      // zuletzt gezeichnet = oben, das bekommt den Klick
-      for (int i = ALL.size() - 1; i >= 0; i--) {
-         HudBox b = ALL.get(i);
-         int[] r = b.resetRect();
-         if (button == 0 && r != null && mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3]) {
-            b.reset.run();
-            b.cardCache = null;
-            return true;
-         }
+      if (!Sessions.click(mx, my, button)) {
+         return false;
       }
-      return false;
+      ALL.forEach(b -> b.cardCache = null);
+      return true;
    }
 
    Pos p() {
@@ -193,7 +170,7 @@ public final class HudBox {
 
    public boolean shown() {
       try {
-         return this.visible.getAsBoolean();
+         return this.visible.getAsBoolean() || this.reset != null && Sessions.keep(this.id);
       } catch (Throwable t) {
          return false;
       }

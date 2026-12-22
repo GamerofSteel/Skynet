@@ -118,7 +118,9 @@ public final class DropLog {
       e.tier = tier;
       e.count += n;
       e.last = System.currentTimeMillis();
-      SESSION.computeIfAbsent(skill, k -> new LinkedHashMap<>()).merge(item, n, Long::sum);
+      if (!Sessions.paused(skill)) {
+         SESSION.computeIfAbsent(skill, k -> new LinkedHashMap<>()).merge(item, n, Long::sum);
+      }
       switch (skill) {
          case "farming" -> net.skynet.farming.FarmingConfig.save();
          case "fishing" -> net.skynet.fishing.FishingConfig.save();

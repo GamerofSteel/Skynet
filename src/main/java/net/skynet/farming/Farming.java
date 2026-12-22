@@ -29,7 +29,7 @@ public final class Farming {
    };
    private static final String[] NOT = {"Hoe", "Dicer", "Axe", "Minion", "Sack", "Talisman", "Ring", "Artifact", "Helmet", "Chestplate",
       "Leggings", "Boots", "Vacuum", "Bag", "Necklace", "Cloak", "Belt", "Gloves", "Pet", "Rancher", "Spray", "Sprayonator", "Seeds Pack"};
-   public static final ItemSession SESSION = new ItemSession(Farming::counts, 60_000L);
+   public static final ItemSession SESSION = new ItemSession("farming", Farming::counts, 60_000L);
    static final String[] PESTS = {"Beetle", "Cricket", "Earthworm", "Fly", "Locust", "Mite", "Mosquito", "Moth", "Rat", "Slug", "Field Mouse",
       "Dragonfly", "Firefly", "Praying Mantis", "Mouse"};
    private static final Pattern PEST_NAME;

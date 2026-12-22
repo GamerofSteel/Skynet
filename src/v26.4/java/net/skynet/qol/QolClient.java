@@ -38,9 +38,20 @@ public class QolClient implements ClientModInitializer {
       SlotLock.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.lock", InputConstants.KEY_L, cat));
 
       WarpMenu.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.warp", InputConstants.UNKNOWN.getValue(), cat));
+      net.skynet.common.Sessions.pauseKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.pause", InputConstants.UNKNOWN.getValue(), cat));
+      net.skynet.common.Sessions.resetKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.reset", InputConstants.UNKNOWN.getValue(), cat));
       WarpMenu.register();
       Safe.run("helpers init", Helpers::register);
       Safe.run("waypoints init", Pins::register);
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynet").then(ClientCommands.literal("session")
+         .then(ClientCommands.literal("pause").executes(c -> {
+            net.skynet.common.Sessions.pauseShown();
+            return 1;
+         }))
+         .then(ClientCommands.literal("reset").executes(c -> {
+            net.skynet.common.Sessions.resetShown();
+            return 1;
+         })))));
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
          for (String k : new String[]{"warp", "warps"}) {
             d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
@@ -124,6 +135,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("souls", () -> Souls.tick(mc));
          Safe.run("events", () -> Events.tick(mc));
          Safe.run("teleport", () -> Teleport.tick(mc));
+         Safe.run("sessions", net.skynet.common.Sessions::tick);
          Safe.run("waypoints", () -> Pins.tick(mc));
          Safe.run("builder", () -> Builder.tick(mc));
          if (mc.gui.screen() instanceof AbstractContainerScreen<?> menu) {

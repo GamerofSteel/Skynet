@@ -92,7 +92,7 @@ public final class Drops {
             return;
          }
          VEILED.clear();
-         Session.add(veiledCoins);
+         Session.addNow(veiledCoins);
          veiledCoins = 0.0;
          veilGen++;
       }
@@ -520,7 +520,7 @@ public final class Drops {
             // Erst nach dem Reveal in Profit/Chart/HUD zeigen, sonst verrät der Chart den Drop.
             synchronized (VEILED) {
                VEILED.add(nd);
-               if (!Double.isNaN(coins)) {
+               if (!Double.isNaN(coins) && !net.skynet.common.Sessions.paused("slayer")) {
                   veiledCoins += coins;
                }
             }

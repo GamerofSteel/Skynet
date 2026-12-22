@@ -20,7 +20,8 @@ public final class MoneyHud {
          || net.skynet.common.Overlays.editing()) {
          return;
       }
-      draw(g, mc.font, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), false);
+      int[] r = draw(g, mc.font, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), false);
+      net.skynet.common.Sessions.drawn("money", r[0], r[1], r[2], r[3], MoneyConfig.D.hudScale);
    }
 
    static String coins(double v) {
@@ -73,7 +74,7 @@ public final class MoneyHud {
       List<String> l = new ArrayList<>();
       MoneyConfig.Method m = Tracker.active();
       String name = m == null ? (preview ? "Red Sand" : "–") : m.name;
-      l.add("§6§l" + name + (Tracker.idle() ? " §8(paused)" : " §a●"));
+      l.add("§6§l" + name + (net.skynet.common.Sessions.paused("money") ? " §6(paused)" : Tracker.idle() ? " §8(paused)" : " §a●"));
       double c = Tracker.estCoins();
       double it = Tracker.estItems();
       l.add("§7Coins/h §6" + coins(Tracker.perHour(c)) + "  §7Items/h §f" + num(Tracker.perHour(it)));

@@ -63,10 +63,11 @@ public final class Hud {
          float s = base();
          int vw = (int)(mc.getWindow().getGuiScaledWidth() / s);
          int vh = (int)(mc.getWindow().getGuiScaledHeight() / s);
-         boolean screenOpen = mc.gui.screen() != null;
+         // im Chat bleiben die Fenster stehen (dort gibt es Pause und Reset)
+         boolean screenOpen = mc.gui.screen() != null && !(mc.gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen);
          g.pose().pushMatrix();
          g.pose().scale(s, s);
-         if (!screenOpen) {
+         if (mc.gui.screen() == null) {
             Markers.draw(g, vw, vh, pt);
          }
 
@@ -83,9 +84,9 @@ public final class Hud {
             }
 
             Safe.run("slayer session", Session::update);
-            if (Config.D.profitChart && active) {
+            if (Config.D.profitChart && (active || net.skynet.common.Sessions.keep("slayer"))) {
                int[] q = quest;
-               Safe.run("slayer chart", () -> drawChart(g, mc.font, vw, vh, q));
+               Safe.run("slayer chart", () -> drawChart(g, mc.font, vw, vh, q, s));
             }
 
             // Boss-Leiste oben mittig (HP im Kampf, sonst Fortschritt).
@@ -239,7 +240,7 @@ public final class Hud {
    }
 
    /** Session-Panel direkt unter dem Quest-Kasten (gleiche Breite/Skalierung); passt es nicht, darüber. */
-   private static void drawChart(GuiGraphicsExtractor g, Font f, int vw, int vh, int[] quest) {
+   private static void drawChart(GuiGraphicsExtractor g, Font f, int vw, int vh, int[] quest, float s) {
       SlayerType t = Slayer.type != null ? Slayer.type : Slayer.lastType;
       int col = t != null ? t.color : -1750963;
       double p = Session.profit();
@@ -258,7 +259,7 @@ public final class Hud {
       String sub = Double.isNaN(ph)
          ? Theme.tr("§7sammelt Daten…", "§7collecting data…")
          : (ph >= 0.0 ? "§a+" : "§c") + Prices.coins(ph) + " / h";
-      Hud.Layout l = box(f, 1, null, "Session · " + Theme.time(Session.activeMs()), sub, col, -13945515, rows, null);
+      Hud.Layout l = box(f, 1, null, (net.skynet.common.Sessions.paused("slayer") ? "§6" + Theme.tr("Pausiert", "Paused") + " · " : "Session · ") + Theme.time(Session.activeMs()), sub, col, -13945515, rows, null);
       float sc = scaleOf(1);
       int sw = (int)(l.w * sc);
       int sh = (int)(l.h * sc);
@@ -276,6 +277,7 @@ public final class Hud {
       }
       x = Math.max(0, Math.min(vw - sw, x));
       y = Math.max(0, Math.min(vh - sh, y));
+      net.skynet.common.Sessions.drawn("slayer", Math.round(x * s), Math.round(y * s), Math.round(sw * s), Math.round(sh * s), sc * s);
       g.pose().pushMatrix();
       g.pose().translate(x, y);
       g.pose().scale(sc, sc);

@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.skynet.common.ItemData;
 import net.skynet.common.Prices;
 import net.skynet.common.SackLedger;
+import net.skynet.common.Sessions;
 import net.skynet.common.Theme;
 
 /**
@@ -66,6 +67,7 @@ public final class Tracker {
    }
 
    public static void start(MoneyConfig.Method m) {
+      Sessions.clear("money");
       stop();
       MoneyConfig.D.active = m == null ? "" : m.name;
       if (m != null) {
@@ -91,6 +93,7 @@ public final class Tracker {
    }
 
    public static void resetSession() {
+      Sessions.clear("money");
       COUNTS.clear();
       activeMs = 0L;
       lastGain = 0L;
@@ -262,7 +265,7 @@ public final class Tracker {
    }
 
    static void sacks(SackLedger.Msg m) {
-      if (m.mostlyBefore(resetAt)) {
+      if (m.mostlyBefore(resetAt) || Sessions.skipped("money", (m.from() + m.at()) / 2L)) {
          return;
       }
       Map<String, Long> spent = LEDGER.spent(m);
@@ -293,13 +296,17 @@ public final class Tracker {
    public static void tick(Minecraft mc) {
       long now = System.currentTimeMillis();
       MoneyConfig.Method m = active();
-      if (lastTick > 0L && m != null && !idle()) {
+      if (lastTick > 0L && m != null && !idle() && !Sessions.paused("money")) {
          long d = Math.min(1000L, now - lastTick);
          activeMs += d;
          m.totalMs += d;
       }
       lastTick = now;
       if (mc.player == null || !MoneyConfig.D.inventory || ++ticks % 10 != 0) {
+         return;
+      }
+      if (Sessions.paused("money")) {
+         inv = null; // nach der Pause neu einlesen
          return;
       }
       // Inventar: nur ohne offenes Menü; nach dem Schließen neu einlesen (Truhe, Sack, Handel …)

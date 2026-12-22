@@ -13,6 +13,7 @@ import net.skynet.common.Chat;
 import net.skynet.common.Fx;
 import net.skynet.common.HudCard;
 import net.skynet.common.ItemSession;
+import net.skynet.common.Sessions;
 import net.skynet.common.Theme;
 import net.skynet.common.World;
 
@@ -30,7 +31,7 @@ public final class Mining {
    };
    private static final String[] NOT = {"Pickaxe", "Drill", "Gauntlet", "Minion", "Sack", "Talisman", "Ring", "Artifact", "Helmet",
       "Chestplate", "Leggings", "Boots", "Crystal Nucleus", "Bag"};
-   public static final ItemSession SESSION = new ItemSession(Mining::counts, 90_000L);
+   public static final ItemSession SESSION = new ItemSession("mining", Mining::counts, 90_000L);
    /** Powder: Name → Session-Zuwachs; letzter Tab-Stand */
    static final Map<String, Long> POWDER = new LinkedHashMap<>();
    private static final Map<String, Long> LAST_POWDER = new LinkedHashMap<>();
@@ -106,7 +107,7 @@ public final class Mining {
                   continue;
                }
                Long old = LAST_POWDER.put(p, v);
-               if (old != null && v > old && v - old < 2_000_000L) {
+               if (old != null && v > old && !Sessions.paused("mining") && v - old < 2_000_000L) {
                   POWDER.merge(p, v - old, Long::sum);
                   SESSION.markActive(now);
                }
@@ -217,7 +218,9 @@ public final class Mining {
       for (Map.Entry<String, Long> e : LOOT.entrySet()) {
          if (e.getKey().contains("Powder")) {
             powder += e.getValue();
-            POWDER.merge("Glacite", e.getValue(), Long::sum);
+            if (!Sessions.paused("mining")) {
+               POWDER.merge("Glacite", e.getValue(), Long::sum);
+            }
             continue;
          }
          double p = ItemSession.price(e.getKey());
@@ -234,8 +237,10 @@ public final class Mining {
          cost = Double.isNaN(kp) ? 0.0 : kp;
       }
       double profit = value - cost;
-      sessionCorpses++;
-      sessionCorpseProfit += profit;
+      if (!Sessions.paused("mining")) {
+         sessionCorpses++;
+         sessionCorpseProfit += profit;
+      }
       SESSION.markActive(System.currentTimeMillis());
       MiningConfig.D.corpses.merge(type, 1L, Long::sum);
       MiningConfig.D.corpseProfit.merge(type, profit, Double::sum);
