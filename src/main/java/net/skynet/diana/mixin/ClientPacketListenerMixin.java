@@ -20,6 +20,14 @@ public abstract class ClientPacketListenerMixin {
          }
          try {
             net.skynet.hollows.Compass.onParticle(packet);
+         } catch (Exception ignored) {
+         }
+         try {
+            net.skynet.mining.MineMarks.onParticle(packet);
+         } catch (Exception ignored) {
+         }
+         try {
+            net.skynet.crimson.Dojo.onParticle(packet);
          } catch (Exception var4) {
          }
       }

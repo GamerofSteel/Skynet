@@ -264,6 +264,8 @@ public final class SlotFx {
          ItemStack st = sl.getItem();
          int x = sl.x;
          int y = sl.y;
+         net.skynet.mining.Fossil.slot(s, g, sl);
+         Helpers.slot(s, g, sl);
          if (SlotLock.locked(sl)) {
             SlotLock.icon(g, x, y);
          }

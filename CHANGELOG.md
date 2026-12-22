@@ -1,5 +1,34 @@
 # Changelog
 
+## 5.0.198
+**Mining**
+- Fossil solver: the Fossil Excavator shows the chance of every tile and frames the best one
+- Commission locations in the Dwarven Mines and Glacite Tunnels, and the emissaries once a commission is done
+- Corpses in the Mineshaft are marked as soon as you see them, with a button to share them in party chat. Shared ones are marked too
+- Treasure chests in the Crystal Hollows are marked, with the point to aim at for the lock
+- Carpets in the Dwarven Mines are marked
+- [CALL] button for Queen Mismyla after a commission and for calls with a bad signal
+
+**Crimson Isle**
+- Dojo helpers for all seven tests: which zombie to hit or leave, the right sword, when to shoot the wool, where to look, holes in the walls and where fireballs land
+- Kuudra: supplies, fuel, Ballista parts, safe spots, pearl targets and Kuudra itself are marked. Warnings when the floor below you turns dangerous and when you run out of Toxic Arrow Poison
+- Not tested on Hypixel yet
+
+**Accessories:** Magical Power is now counted correctly for upgrades (only the gain, and only the best of each line). New: which items are worth a Recombobulator, and the cheapest way to +50 Magical Power
+
+**Reminders**
+- Forge slots tell you when they are done, on every island and after a restart
+- Warning before your Booster Cookie or God Potion runs out
+
+**Menus**
+- Calculator in input signs, e.g. `3*64` or `1.5m+5%`. Enter closes the sign
+- Wardrobe: the hotbar keys 1-9 put on an outfit
+- Auction House: New Year Cakes you don't have yet are green, the others red. Open your Cake Bag once so SkyNet knows them
+- Anvil: matching books in your inventory are marked green
+- Tooltips show times like "Starts in: 3d 2h" as a date, and the age of items that evolve over time
+
+**Chat:** Autopet messages (the pet window shows them), Bazaar steps like "Putting goods in escrow...", "Warping..." and slayer healing are hidden. Sweep details can be hidden too. Each can be turned off in the settings
+
 ## 5.0.197
 **Diana burrow guesses rebuilt from scratch**
 - The arrow is now measured from all of its points, also when it arrives before the chat message or some points are missing. Wrong guesses from a half-read arrow are gone: if it can't be read safely, there is no guess

@@ -91,6 +91,8 @@ public final class Mining {
    }
 
    public static void tick(Minecraft mc) {
+      net.skynet.Safe.run("fossil", () -> Fossil.tick(mc));
+      net.skynet.Safe.run("mine marks", () -> MineMarks.tick(mc));
       SESSION.inventory = MiningConfig.D.inventory;
       boolean mines = World.inMines();
       SESSION.tick(mc, mines);
@@ -121,6 +123,9 @@ public final class Mining {
    public static void onChat(Component msg) {
       if (World.inMines()) {
          SESSION.onChat(msg);
+      }
+      for (String raw : Theme.strip(msg.getString()).split("\n")) {
+         MineMarks.onChat(raw.trim());
       }
       if (!MiningConfig.D.corpseTracker) {
          return;

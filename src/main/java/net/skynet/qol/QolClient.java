@@ -39,6 +39,7 @@ public class QolClient implements ClientModInitializer {
 
       WarpMenu.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.warp", InputConstants.UNKNOWN.getValue(), cat));
       WarpMenu.register();
+      Safe.run("helpers init", Helpers::register);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
          for (String k : new String[]{"warp", "warps"}) {
             d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
@@ -60,7 +61,7 @@ public class QolClient implements ClientModInitializer {
          ScreenKeyboardEvents.allowCharType(screen).register((sc, e) -> Safe.get("qol char", () -> InvSearch.chr(acs, e), true));
       });
 
-      net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((st, ctx, flag, lines) -> Safe.run("qol tooltip", () -> Tooltips.add(st, lines)));
+      net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((st, ctx, flag, lines) -> Safe.run("qol tooltip", () -> { Tooltips.add(st, lines); Helpers.tooltip(st, lines); }));
       ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
          String s = Gui.strip(msg.getString());
          if (overlay) {
@@ -69,6 +70,8 @@ public class QolClient implements ClientModInitializer {
          Safe.run("dwarven chat", () -> Dwarven.onChat(s));
          Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
          Safe.run("quiver chat", () -> quiver(s));
+         Safe.run("reminder chat", () -> Reminders.onChat(s));
+         Safe.run("helper chat", () -> Helpers.onChat(s, msg));
          Safe.run("pet chat", () -> PetHud.onChat(s, msg));
       });
 
@@ -110,6 +113,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("pet menu", () -> PetHud.tick(mc));
          Safe.run("vitality", () -> StatusBars.tick(mc));
          Safe.run("window icon", () -> WindowIcon.apply(mc));
+         Safe.run("reminders", () -> Reminders.tick(mc));
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
       ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Safe.run("library hud off", SkyblockerOff::removeHud));

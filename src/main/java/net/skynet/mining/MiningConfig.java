@@ -62,6 +62,16 @@ public final class MiningConfig {
       public boolean hideIdle = false;
       /** Großer Titel, wenn ein Corpse geöffnet wurde */
       public boolean corpseTitle = true;
+      /** Fossil Excavator: Chancen im Menue */
+      public boolean fossilSolver = true;
+      /** Corpses im Mineshaft markieren, sobald man sie sieht */
+      public boolean corpseFinder = true;
+      /** Orte der Commissions und Emissaries */
+      public boolean commissionMarks = true;
+      /** Teppiche in den Dwarven Mines markieren */
+      public boolean carpets = true;
+      /** Schatztruhen in den Crystal Hollows */
+      public boolean chestFinder = true;
       public boolean keyDefaulted = false;
       public HudBox.Pos hudPos = new HudBox.Pos();
       /** Lebenszeit: Corpse-Typ → Anzahl / Profit */

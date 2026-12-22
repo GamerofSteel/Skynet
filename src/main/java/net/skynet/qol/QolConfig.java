@@ -24,6 +24,9 @@ public final class QolConfig {
       if (D.warpFavorites == null) {
          D.warpFavorites = new java.util.ArrayList<>();
       }
+      if (D.cakes == null) {
+         D.cakes = new java.util.TreeSet<>();
+      }
       if (D.minionEmptied == null) {
          D.minionEmptied = new java.util.HashMap<>();
       }
@@ -68,6 +71,29 @@ public final class QolConfig {
       public boolean puzzlerSolver = true;
       /** Fertige Commissions im Menü grün markieren */
       public boolean commissionHighlight = true;
+      /** Rechnen in Eingabe-Schildern („3*64“, „1.5m+5%“), Enter schließt das Schild */
+      public boolean signCalculator = true;
+      /** Wardrobe: Hotbar-Tasten 1–9 ziehen das Outfit an */
+      public boolean wardrobeKeys = true;
+      /** Auktionshaus: fehlende New Year Cakes grün, vorhandene rot */
+      public boolean cakeHelper = true;
+      /** Jahre aus der Cake Bag */
+      public java.util.TreeSet<Integer> cakes = new java.util.TreeSet<>();
+      /** Amboss: passende Bücher im Inventar grün markieren */
+      public boolean anvilHelper = true;
+      /** Tooltip: „Starts in: 3d 2h“ zusätzlich als Uhrzeit */
+      public boolean localTimes = true;
+      /** Tooltip: Alter von Items, die beim Tragen reifen */
+      public boolean evolvingItems = true;
+      /** Chat: Anruf-Knopf nach einer Commission und bei schlechtem Empfang */
+      public boolean callButtons = true;
+      /** Meldung, wenn ein Forge-Slot fertig ist (auf jeder Insel) */
+      public boolean forgeReminder = true;
+      /** Meldung, bevor Booster Cookie oder God Potion ablaufen */
+      public boolean buffReminder = true;
+      /** laufende Forge-Slots (Slot → Teil und Ende) */
+      public java.util.Map<String, Reminders.Job> forgeJobs = new java.util.HashMap<>();
+      public long cookieTold = 0L;
       /** Warnung, wenn der Köcher fast leer ist */
       public boolean quiverWarning = true;
       /** Item-Zeiten (Ability-Cooldowns) als Balken auf dem Slot */
@@ -78,6 +104,14 @@ public final class QolConfig {
       public boolean hideKillCombo = true;
       /** Chat: „No … Slayer Boss found!“ und „Removed N Bloodfrenzy!“ ausblenden */
       public boolean hideSlayerSpam = true;
+      /** Chat: „Autopet equipped your …“ ausblenden (das Pet-Fenster zeigt es) */
+      public boolean hideAutopet = true;
+      /** Chat: Zwischenschritte von Bazaar und Auktionshaus („Executing instant sell…“, „Putting goods in escrow…“) ausblenden */
+      public boolean hideProgress = true;
+      /** Chat: „Warping…“, „Sending to server …“ und die Profil-ID ausblenden */
+      public boolean hideTravel = true;
+      /** Chat: „Sweep Details“ beim Bäumefällen ausblenden */
+      public boolean hideSweepDetails = false;
       /** Chat: Heil-Meldungen ausblenden */
       public boolean hideHealMessages = true;
       /** Chat: Treffer-Meldungen von Implosion, Molten Wave und Spirit Sceptre ausblenden */

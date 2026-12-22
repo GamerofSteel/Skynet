@@ -177,6 +177,12 @@ public class MiningScreen extends SkillScreen {
       o.stepper(Fmt.tr("Top-Items", "Top items"), Fmt.tr("Wie viele Items das Fenster zeigt (0 = keine)", "How many items the window lists (0 = none)"),
          () -> String.valueOf(d.topItems), () -> d.topItems = clampI(d.topItems - 1, 0, 10), () -> d.topItems = clampI(d.topItems + 1, 0, 10), save);
       o.toggle(Fmt.tr("Pausiert ausblenden", "Hide while paused"), Fmt.tr("Fenster weg, wenn du gerade nicht minst", "Hide the window while you are not mining"), d.hideIdle, () -> d.hideIdle = !d.hideIdle, save);
+      o.head(Fmt.tr("Helfer", "Helpers"));
+      o.toggle(Fmt.tr("Commission-Orte", "Commission locations"), Fmt.tr("Dwarven Mines und Glacite Tunnels, fertig: Emissaries", "Dwarven Mines and Glacite Tunnels, emissaries when done"), d.commissionMarks, () -> d.commissionMarks = !d.commissionMarks, save);
+      o.toggle(Fmt.tr("Fossil-Solver", "Fossil solver"), Fmt.tr("Zeigt im Fossil Excavator die Chance je Feld", "Shows the chance of every tile in the Fossil Excavator"), d.fossilSolver, () -> d.fossilSolver = !d.fossilSolver, save);
+      o.toggle(Fmt.tr("Corpses markieren", "Mark corpses"), Fmt.tr("Im Mineshaft, sobald du sie siehst oder jemand sie teilt", "In the Mineshaft, once you see them or someone shares them"), d.corpseFinder, () -> d.corpseFinder = !d.corpseFinder, save);
+      o.toggle(Fmt.tr("Teppiche markieren", "Mark carpets"), Fmt.tr("Dwarven Mines, im Umkreis von 15 Blöcken", "Dwarven Mines, within 15 blocks"), d.carpets, () -> d.carpets = !d.carpets, save);
+      o.toggle(Fmt.tr("Schatztruhen markieren", "Mark treasure chests"), Fmt.tr("Crystal Hollows, mit Zielpunkt fürs Schloss", "Crystal Hollows, with the aim point for the lock"), d.chestFinder, () -> d.chestFinder = !d.chestFinder, save);
       o.head("Corpses");
       o.toggle(Fmt.tr("Corpse-Tracker", "Corpse tracker"), Fmt.tr("Loot jedes geöffneten Corpses auswerten", "Evaluate the loot of every opened corpse"), d.corpseTracker, () -> d.corpseTracker = !d.corpseTracker, save);
       o.toggle(Fmt.tr("Schlüsselkosten abziehen", "Subtract key cost"), "Umber/Tungsten/Skeleton Key", d.corpseKeyCost, () -> d.corpseKeyCost = !d.corpseKeyCost, save);

@@ -21,6 +21,7 @@
     "PopupTitleMixin",
     "TitleMixin",
     "ChatCopyMixin",
+    "SignCalcMixin",
     "ChatAccess",
     "SoftScreenMixin"
   ],

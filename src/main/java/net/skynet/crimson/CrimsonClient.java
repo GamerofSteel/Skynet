@@ -33,19 +33,22 @@ public class CrimsonClient implements ClientModInitializer {
                String l = Theme.strip(m.getString()).trim();
                Kuudra.onChat(l, System.currentTimeMillis());
                Crimson.onChat(l);
+               Dojo.onChat(l);
             });
          }
       });
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_crimson", "hud"), (g, dt) -> Safe.run("crimson hud", () -> box.render(g)));
       ClientTickEvents.END_CLIENT_TICK.register(mc -> Safe.run("crimson tick", () -> {
          Crimson.tick(mc);
+         Safe.run("kuudra marks", () -> KuudraMarks.tick(mc));
+         Safe.run("dojo", () -> Dojo.tick(mc));
          if (++ticks % 100 == 0) {
             CrimsonConfig.flush();
          }
       }));
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> CrimsonConfig.flush());
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynetci").executes(c -> {
-         Fx.msg("§6[SkyNet Crimson]", "§7Area §f" + World.area() + " §7· tier §f" + Kuudra.tier + " §7· phase §f" + Kuudra.phaseName() + " §7· best §f" + CrimsonConfig.D.best);
+         Fx.msg("§6[SkyNet Crimson]", "§7Area §f" + World.area() + " §7· tier §f" + Kuudra.tier + " §7· phase §f" + Kuudra.phaseName() + " §7· best §f" + CrimsonConfig.D.best + " §7· " + KuudraMarks.debug() + " · " + Dojo.debug());
          return 1;
       }).then(ClientCommands.literal("resetbest").executes(c -> {
          CrimsonConfig.D.best.clear();

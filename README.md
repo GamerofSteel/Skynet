@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3%20%7C%2026.4-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.197-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.198-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
@@ -84,6 +84,7 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 
 - Coins/h, gems/h, powder/h, top items
 - Corpse loot with key cost and lifetime table
+- Fossil solver, commission and emissary waypoints, corpses, carpets and treasure chests marked
 
 </details>
 
@@ -145,6 +146,7 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 - Tooltips: dungeon quality and floor, stacking enchant progress, obtained date, compactor/deletor contents; drill fuel bars, compact damage numbers
 - Storage preview: hover a backpack or Ender Chest page in /storage
 - Slot lock (L), pet display next to the hotbar
+- Calculator in input signs, wardrobe keys 1-9, New Year Cake and anvil helper, reminders for forge, cookie and God Potion, chat cleanup
 
 </details>
 

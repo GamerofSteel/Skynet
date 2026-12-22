@@ -22,10 +22,15 @@ public final class ChatFilter {
       "^(?:\\+\\d+ Kill Combo(?: \\+\\d+(?:% \\S+ Magic Find| coins per kill|\\S? Combat Wisdom))?|Your Kill Combo has expired! You reached a \\d+ Kill Combo!)$");
    static final Pattern SLAYER = Pattern.compile("^(?:No [A-Za-z ]+ Boss found!|Removed \\d+ Bloodfrenzy!)$");
    static final Pattern HEAL = Pattern.compile("^(?:You healed yourself for " + NUM + " health!|[A-Za-z0-9_]{2,16} healed you for " + NUM + " health!)$");
-   static final Pattern DAMAGE = Pattern.compile("^Your (?:Implosion|Molten Wave|Spirit Sceptre) hit " + NUM + " enem(?:y|ies) for " + NUM + " damage\\.$");
+   static final Pattern DAMAGE = Pattern.compile("^Your (?:Implosion|Molten Wave|Spirit Sceptre|Witherborn) hit " + NUM + " enem(?:y|ies) for " + NUM + " damage\\.$");
    static final Pattern BLOCKS = Pattern.compile("^There are blocks in the way!$");
    static final Pattern PAD = Pattern.compile("^(?:Warped from the .* Teleport Pad to the .* Teleport Pad!|This Teleport Pad does not have a destination set!)$");
    static final Pattern BUFFS = Pattern.compile("^(?:New day! Your (?:Sky Mall|Lottery|Beekeeper) buff changed!|New buff: .*\\.|You can disable this messaging by toggling (?:Sky Mall|Lottery|BeeKeeper) in your /ho[tf][mf]!)$");
+   static final Pattern AUTOPET = Pattern.compile("^Autopet equipped your .+! VIEW RULE$");
+   static final Pattern PROGRESS = Pattern.compile("^(?:\\[(?:Bazaar|Auction)] )?(?:Executing instant (?:sell|buy)|Putting (?:goods|item|coins) in escrow|Claiming order|Submitting (?:sell offer|buy order)|Cancelling order|Processing (?:bid|purchase)|Setting up the auction)\\.\\.\\.$");
+   static final Pattern TRAVEL = Pattern.compile("^(?:Warping(?: you to your SkyBlock island)?\\.\\.\\.|Sending to server \\S+\\.\\.\\.|Profile ID: [0-9a-f-]{36})$");
+   static final Pattern KILL_HEAL = Pattern.compile("^Your Slayer Kill gave you " + NUM + " HP healing for " + NUM + " seconds!$");
+   static final Pattern SWEEP = Pattern.compile("^\\s*(?:Sweep Details: .+ Sweep|[A-Za-z ]+ Tree Toughness: .+ Logs|Axe throw: -\\d+% Sweep .+ Logs|Wrong Style: -\\d+% Sweep .+)$");
    static final Pattern STASH = Pattern.compile("^You have ([\\d,]+) (items|materials) stashed away!$");
    static final Pattern STASH_TYPES = Pattern.compile("^\\(This totals (\\d+) types? of materials stashed!\\)$");
    static final Pattern STASH_CLICK = Pattern.compile("^>>> CLICK HERE to pick them up! <<<$");
@@ -79,6 +84,25 @@ public final class ChatFilter {
          return false;
       }
       if (d.hideKillCombo && COMBO.matcher(s).matches()) {
+         return false;
+      }
+      if (d.hideAutopet && d.petDisplay && AUTOPET.matcher(s).matches()) {
+         // versteckte Zeilen loesen GAME nicht aus: Pet-Fenster und Diana selbst fuettern
+         PetHud.onChat(s, msg);
+         net.skynet.Safe.run("pet hidden", () -> net.skynet.diana.Pet.onChat(msg.getString()));
+         return false;
+      }
+      if (d.hideProgress && PROGRESS.matcher(s).matches()) {
+         return false;
+      }
+      if (d.hideTravel && TRAVEL.matcher(s).matches()) {
+         return false;
+      }
+      if (d.hideHealMessages && KILL_HEAL.matcher(s).matches()) {
+         return false;
+      }
+      if (d.hideSweepDetails && SWEEP.matcher(s).matches()) {
+         net.skynet.foraging.Foraging.onChat(msg);
          return false;
       }
       if (d.hideSlayerSpam && SLAYER.matcher(s).matches()) {

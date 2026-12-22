@@ -595,7 +595,7 @@ public final class Foraging {
 
    // ---------------- Chat ----------------
 
-   static void onChat(Component msg) {
+   public static void onChat(Component msg) {
       String raw = msg.getString().replaceAll("§.", "");
       if (Chat.isPlayer(raw)) {
          return;

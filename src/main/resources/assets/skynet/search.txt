@@ -41,6 +41,8 @@ Feature|Trophy Fish|Session counter and missing tiers|trophy fish odger lava fis
 Feature|Foraging|Sweep preview, best block, tree solver|foraging sweep axe tree log fig mangrove helix galatea solver baum|set:foraging
 Feature|Kuudra|Phase times with bests, supplies, ballista, chest profit|kuudra crimson isle infernal fiery burning hot basic key supplies ballista paid chest free chest teeth mandraa|set:crimson
 Feature|Dojo|Points, belt and the test with the most to gain|dojo belt test swiftness control mastery discipline force stamina tenacity|set:crimson
+Feature|Dojo helpers|Marks and timers in all seven dojo tests|dojo force discipline mastery swiftness stamina control tenacity zombie wool wall fireball sword|set:crimson
+Feature|Kuudra waypoints|Supplies, fuel, Ballista, safe spots, pearls, floor warning|kuudra waypoint supply crate fuel ballista pearl safe spot danger toxic arrow poison|set:crimson
 Feature|Ashfang|Countdown until the blazes return|ashfang blazes crimson isle|set:crimson
 Feature|Hoppity's Hunt|Eggs you still need and when the next appears|hoppity hunt egg eggs chocolate rabbit breakfast lunch dinner brunch dejeuner supper easter|set:hoppity
 Feature|Chocolate Factory|Chocolate, chocolate per second, Time Tower|chocolate factory cps time tower rabbit|set:hoppity
@@ -82,3 +84,11 @@ Feature|Alerts|Price alerts and timers|alerts alarm price alert timer|tab:alerts
 Feature|Stats|Your SkyNet statistics|stats statistics statistik|tab:stats
 Feature|Join animation|The SkyBlock island as a 3D scene when you join|join animation island intro|set:general
 Feature|Mod updater|Checks for new SkyNet versions|update updater version new release download|set:general
+Feature|Fossil solver|Chance of every tile in the Fossil Excavator|fossil excavator glacite tunnels chisel claw tusk spine helix ugly webbed footprint clubbed|set:mining
+Feature|Commission locations|Waypoints for commissions and emissaries|commission waypoint dwarven mines glacite tunnels emissary aquamarine onyx peridot citrine titanium|set:mining
+Feature|Corpse finder|Marks corpses in the Mineshaft|corpse leiche mineshaft lapis umber tungsten vanguard|set:mining
+Feature|Treasure chests|Marks treasure chests in the Crystal Hollows|treasure chest truhe crystal hollows lock powder|set:mining
+Feature|Forge and buff reminders|Forge slots, Booster Cookie and God Potion|forge reminder erinnerung booster cookie god potion timer|set:inventory
+Feature|Sign calculator|Calculate in input signs, e.g. 3*64|calculator rechner sign schild bazaar amount|set:inventory
+Feature|Wardrobe keys|Put on outfits with the keys 1-9|wardrobe armor sets hotkey outfit|set:inventory
+Feature|New Year Cake helper|Missing cakes in the Auction House|new year cake kuchen bag auction|set:inventory

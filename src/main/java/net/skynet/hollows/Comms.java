@@ -34,7 +34,7 @@ public final class Comms {
    private int done = 0;
 
    /** Block „Commissions:“ aus der sortierten Tab-Liste; null = Widget fehlt. */
-   static List<Entry> parse(List<String> tab) {
+   public static List<Entry> parse(List<String> tab) {
       int i = -1;
       for (int k = 0; k < tab.size(); k++) {
          if (tab.get(k).trim().equals("Commissions:")) {

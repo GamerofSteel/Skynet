@@ -43,6 +43,12 @@ public final class CrimsonConfig {
       public boolean kuudraSummary = true;
       /** Kosten des Kuudra-Schlüssels und Gewinn neben der Paid Chest */
       public boolean kuudraChest = true;
+      /** Kuudra in der Welt: Supplies, Fuel, Ballista, Safe Spots, Perlenziele, Kuudra */
+      public boolean kuudraMarks = true;
+      /** Kuudra: Warnung bei gefährlichem Boden und wenig Arrow Poison */
+      public boolean kuudraWarnings = true;
+      /** Dojo: Hilfen in allen sieben Prüfungen */
+      public boolean dojoHelper = true;
       /** Dojo-Menü: Punkte, Gürtel, was als Nächstes am meisten bringt */
       public boolean dojoPoints = true;
       /** Ashfang: Zeit bis die Orbs zurückkommen */

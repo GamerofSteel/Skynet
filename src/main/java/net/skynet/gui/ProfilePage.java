@@ -397,6 +397,9 @@ public class ProfilePage extends TablePage {
       }
    }
 
+   /** guenstigster Weg zu +50 Magical Power: MP, Coins, Anzahl */
+   private double[] plan = new double[3];
+
    @Override
    protected void controls(GuiGraphicsExtractor g, int cx, int cy, int mx, int my) {
       if (this.view == 2) {
@@ -415,6 +418,13 @@ public class ProfilePage extends TablePage {
                this.rebuild();
             }
          );
+         if (this.accMode == 0 && this.plan[2] > 0) {
+            String t = Fmt.tr("§7Günstigste §d+", "§7Cheapest §d+") + (int)this.plan[0] + " MP§7: §6" + Fmt.coins(this.plan[1]) + " §8(" + (int)this.plan[2] + ")";
+            int tx = this.x + this.w - 6 - this.font.width(t);
+            if (tx > cx + 230) {
+               g.text(this.font, t, tx, cy + 5, -1, false);
+            }
+         }
       }
    }
 
@@ -423,8 +433,9 @@ public class ProfilePage extends TablePage {
       if (r.data instanceof Accessories.Acc a) {
          return List.of(
             Component.literal(a.name()).withColor(r.colors[0]),
-            Component.literal("§5" + a.mp() + " Magical Power"),
-            Component.literal(this.accMode == 0 ? Fmt.tr("§eKlick: Auktionssuche öffnen", "§eClick: open auction search") : "§7" + a.where())
+            Component.literal("§5" + (this.accMode == 0 ? "+" : "") + a.mp() + " Magical Power"),
+            Component.literal(this.accMode != 0 ? "§7" + a.where()
+               : a.recomb() ? Fmt.tr("§eKlick: Recombobulator im Bazaar", "§eClick: Recombobulator on the Bazaar") : Fmt.tr("§eKlick: Auktionssuche öffnen", "§eClick: open auction search"))
          );
       } else {
          Profiles.PItem it = (Profiles.PItem)r.data;
@@ -441,7 +452,7 @@ public class ProfilePage extends TablePage {
    protected void clicked(TablePage.Row r, int button) {
       if (r.data instanceof Accessories.Acc a) {
          if (this.accMode == 0) {
-            SkyNetClient.run("ahs " + a.name());
+            SkyNetClient.run(a.recomb() ? "bz Recombobulator 3000" : "ahs " + a.name());
          }
       } else if (button == 1) {
          Profiles.PItem it = (Profiles.PItem)r.data;
@@ -722,11 +733,13 @@ public class ProfilePage extends TablePage {
          this.seenProf = Profiles.version;
          this.seenView = this.view;
          this.ownCount = p == null ? 0 : Accessories.owned(p).size();
-         this.missCount = p == null ? 0 : Accessories.missing(p).size();
+         List<Accessories.Acc> miss = p == null ? List.of() : Accessories.missing(p);
+         this.missCount = miss.size();
+         this.plan = Accessories.plan(miss, 50);
          this.rebuild();
       }
 
-      this.search.visible = this.view != 0;
+      this.search.setVisible(this.view != 0);
       if (this.view != 0) {
          super.render(g, mx, my);
       } else {
