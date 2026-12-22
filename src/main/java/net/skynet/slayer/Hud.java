@@ -54,7 +54,7 @@ public final class Hud {
 
    public static float base() {
       Minecraft mc = Minecraft.getInstance();
-      return (float)Math.min(1.0, Config.D.hudScale / mc.getWindow().getGuiScale());
+      return (float)Math.min(1.0, Config.D.hudScale / (double)mc.getWindow().getGuiScale());
    }
 
    public static void render(GuiGraphicsExtractor g, float pt) {
@@ -202,6 +202,23 @@ public final class Hud {
 
       x = Math.max(0, Math.min(vw - sw, x));
       y = Math.max(0, Math.min(vh - sh, y));
+      if (el != 2 && (fx < 0.0F || fy < 0.0F)) {
+         // Automatische Lage: dem Diana-Kasten ausweichen, zuerst zur Mitte hin (darunter sitzt oft das Scoreboard)
+         int[] d = net.skynet.diana.HudSpot.rect(base());
+         if (d != null && x < d[0] + d[2] && x + sw > d[0] && y < d[1] + d[3] && y + sh > d[1]) {
+            boolean right = d[0] + d[2] / 2 > vw / 2;
+            int nx = right ? d[0] - sw - 6 : d[0] + d[2] + 6;
+            int gap = right ? nx - vw / 2 : vw / 2 - nx - sw;
+            if (gap >= 8) {
+               x = nx;
+               if (gap < 100) {
+                  y = Math.max(y, 44); // schmales Fenster: unter die Boss-Leiste
+               }
+            } else {
+               y = Math.max(0, Math.min(vh - sh, d[1] + d[3] + 6));
+            }
+         }
+      }
       return new int[]{x, y, sw, sh};
    }
 

@@ -47,6 +47,10 @@ public final class Slayer {
    public static volatile double combatA = -1.0;
    public static volatile double combatB = -1.0;
    public static volatile double combatExtra = 0.0;
+   /** Seit wann combatExtra auf Bestätigung durch das Scoreboard wartet. */
+   private static volatile long extraAt = 0L;
+   /** Nur schätzen, solange das Scoreboard mitzieht: Diana- und Dungeon-Mobs geben Combat-XP, zählen aber nicht für die Quest. */
+   private static volatile boolean extraOk = false;
    public static volatile String combatUnit = "Combat XP";
    public static volatile long lastSpawnMs = 0L;
    private static volatile long lastSpawnFor = 0L;
@@ -161,11 +165,17 @@ public final class Slayer {
                      if (a != combatA || b != combatB) {
                         if (combatA >= 0.0 && b == combatB && a > combatA) {
                            progressKill();
+                           extraOk = true;
                         }
 
                         combatA = a;
                         combatB = b;
                         combatExtra = 0.0;
+                     }
+
+                     if (combatExtra > 0.0 && nowT - extraAt > 3000L) {
+                        combatExtra = 0.0;
+                        extraOk = false;
                      }
 
                      combatUnit = m.group(3).isBlank() ? "Combat XP" : m.group(3).trim();
@@ -239,7 +249,10 @@ public final class Slayer {
                lastActionAt = now;
                double v = num(m.group(1));
                if (!(v <= 0.0)) {
-                  if (!killsMode && combatB > 0.0 && v < combatB) {
+                  if (extraOk && !killsMode && combatB > 0.0 && v < combatB) {
+                     if (combatExtra <= 0.0) {
+                        extraAt = now;
+                     }
                      combatExtra = Math.min(Math.max(0.0, combatB - combatA), combatExtra + v);
                   }
                }

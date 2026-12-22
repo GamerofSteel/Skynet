@@ -20,7 +20,7 @@ public class HudMoveScreen extends Screen {
 
    private float scale() {
       Minecraft mc = Minecraft.getInstance();
-      return (float)Math.min(1.0, Config.D.hudScale / mc.getWindow().getGuiScale());
+      return (float)Math.min(1.0, Config.D.hudScale / (double)mc.getWindow().getGuiScale());
    }
 
    private int vw() {

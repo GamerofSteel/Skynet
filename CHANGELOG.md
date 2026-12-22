@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.195
+- Slayer: the boss bar no longer gets stuck on "Boss incoming" when mobs that don't count for the quest (e.g. Diana) give Combat XP
+- Slayer: the stats window moves aside when the Diana window is in the same place
+- Slayer: windows and boss bar were invisible at GUI scale 3 or higher
+
 ## 5.0.194
 - Long texts now also scroll in the Bazaar, Mining, Farming, Fishing, Foraging and Experiments menus
 - Diana menu: selections no longer run over the edge
