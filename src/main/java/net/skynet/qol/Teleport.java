@@ -16,7 +16,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.skynet.common.Marks;
 
-/** Zeigt, wo ein Teleport-Item landet: Etherwarp-Block beim Schleichen (rot = geht nicht), sonst das Ende von Instant Transmission. */
+/** Zeigt, wo ein Teleport-Item landet: Etherwarp-Block beim Schleichen (rot = geht nicht), sonst das Ende von Instant Transmission, wenn dort Boden ist. */
 public final class Teleport {
    private static final Set<String> BLADES = Set.of("HYPERION", "ASTRAEA", "SCYLLA", "VALKYRIE", "NECRON_BLADE");
    static String last = "none";
@@ -64,7 +64,8 @@ public final class Teleport {
             }
          } else {
             Vec3 end = land(mc.level, eye, dir, r[0]);
-            if (end != null) {
+            // mitten in der Luft kein Kästchen: dort steht man ohnehin nicht
+            if (end != null && !free(mc.level, BlockPos.containing(end).below())) {
                last = "transmission " + BlockPos.containing(end).toShortString();
                Marks.box(new AABB(end.x - 0.3, end.y, end.z - 0.3, end.x + 0.3, end.y + 0.08, end.z + 0.3), 0xB57CFF, 2.0F, false);
             }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.0.201
+**Fixed**
+- Teleport preview: the purple landing box no longer hangs in mid-air. It is only shown when Instant Transmission ends on solid ground
+
 ## 5.0.200
 **Waypoints**
 - Coordinates that other players write in chat are shown as a waypoint for two minutes, with the text behind them or their name
