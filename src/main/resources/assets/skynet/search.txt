@@ -119,3 +119,6 @@ Feature|Bazaar max|Type max on the sign|bazaar max amount sign buy order menge|s
 Feature|Sell and claim marks|Dungeon junk at Ophelia, unclaimed Slayer rewards|ophelia booster cookie sell junk training weights slayer level rewards claim|set:inventory
 Feature|Builder's Wand and Ruler preview|Blocks that will be placed or removed|builders wand ruler preview garden dirt build bauen|set:inventory
 Feature|Pickobulus preview|Blocks it hits, once it is ready|pickobulus pickaxe ability mining explosion|set:inventory
+Feature|Waypoints|From chat coordinates, and your own per island: /skynet waypoint add <name>, remove, list, clear|waypoint wegpunkt coordinates koordinaten chat marker pin location|set:inventory
+Feature|Century Raffle|Open tasks and unopened prizes are marked|century raffle task prize anniversary cake|set:inventory
+Feature|Hunting Box|Attributes you have enough shards for|hunting box attribute shard syphon level|set:inventory

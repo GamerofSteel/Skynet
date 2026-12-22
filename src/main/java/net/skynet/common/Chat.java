@@ -4,8 +4,8 @@ import java.util.regex.Pattern;
 
 /** Gemeinsame Chat-Helfer: Spieler-/Party-/Gilden-/Privat-Chat erkennen, damit nur Systemmeldungen auslösen. */
 public final class Chat {
-   /** „[280] [MVP+] Name: …“, „♲ Name [GUILD]: …“, „Name: …“ */
-   private static final Pattern PLAYER = Pattern.compile("^(?:\\[[^\\]]{1,24}\\] ?){0,3}(?:[^\\w\\s\\[]\\s?)?[A-Za-z0-9_]{2,16}(?: \\[[^\\]]{1,10}\\])?: .*");
+   /** „[280] [MVP+] Name: …“, „[280] ❂ [MVP+] Name: …“ (Emblem), „♲ Name [GUILD]: …“, „Name: …“ */
+   private static final Pattern PLAYER = Pattern.compile("^(?:(?:\\[[^\\]]{1,24}\\]|[^\\w\\s\\[]{1,2})\\s*){0,5}[A-Za-z0-9_]{2,16}(?: \\[[^\\]]{1,10}\\])?: .*");
 
    private Chat() {
    }

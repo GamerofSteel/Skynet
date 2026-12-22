@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.200
+**Waypoints**
+- Coordinates that other players write in chat are shown as a waypoint for two minutes, with the text behind them or their name
+- Your own waypoints per island: `/skynet waypoint add <name>`, `remove` (the nearest one), `list`, and `clear` for the ones from chat
+
+**Menus**
+- Century Raffle: open tasks and unopened prizes are marked
+- Hunting Box: attributes you have enough shards for are green, red if you don't meet the requirement yet
+
+**Fixed**
+- Messages from players with an emblem in front of their rank were treated as game messages, so they could trigger alerts and counters
+
 ## 5.0.199
 **Dungeons**
 - F7/M7 Goldor phase: open terminals, devices and levers of your section are marked and disappear once someone did them

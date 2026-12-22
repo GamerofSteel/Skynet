@@ -30,6 +30,21 @@ final class Shops {
       return JUNK.contains(id) || id.equals("POTION") && name.contains("Healing VIII Splash Potion");
    }
 
+   private static final Pattern HUNTING_BOX = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Hunting Box$");
+   private static final Pattern OWNED = Pattern.compile("Owned: ([\\d,]+) Shards?");
+   private static final Pattern SYPHON = Pattern.compile("Syphon (\\d+) more to level up!");
+
+   /** Hunting Box: 1 = genug Shards fuer die naechste Stufe, -1 = noch gesperrt, 0 = nichts zu tun */
+   static int shards(List<String> lore) {
+      String all = String.join(" ", lore);
+      Matcher o = OWNED.matcher(all), s = SYPHON.matcher(all);
+      if (!o.find() || !s.find()) {
+         return 0;
+      }
+      boolean enough = Integer.parseInt(o.group(1).replace(",", "")) >= Integer.parseInt(s.group(1));
+      return !enough ? 0 : lore.stream().anyMatch(l -> l.trim().startsWith("Requires")) ? -1 : 1;
+   }
+
    /** 2 = nichts mehr zu holen, 1 = eine Truhe geöffnet, 0 = unberührt, -1 = kein Lauf */
    static int run(List<String> lore) {
       String all = String.join("\n", lore);
@@ -62,6 +77,22 @@ final class Shops {
       } else if (QolConfig.D.sellHelper && (t.equals("Ophelia") || t.equals("Booster Cookie"))) {
          if (sl.container instanceof net.minecraft.world.entity.player.Inventory && junk(Gui.sbId(st), Gui.name(st))) {
             g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x8040FF60);
+         }
+      } else if (QolConfig.D.raffleHelper && sl.index < 54 && t.contains("Raffle Tasks")) {
+         String all = String.join(" ", Gui.lore(st));
+         if (all.contains("INCOMPLETE")) {
+            g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x70FFC030);
+         } else if (all.contains("COMPLETE")) {
+            g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0xA0202028);
+         }
+      } else if (QolConfig.D.raffleHelper && sl.index < 54 && t.contains("Previous Raffles")) {
+         if (String.join(" ", Gui.lore(st)).contains("Click to reveal your prize!")) {
+            g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, 0x9040FF60);
+         }
+      } else if (QolConfig.D.huntingBox && sl.index < 54 && HUNTING_BOX.matcher(t).find()) {
+         int r = shards(Gui.lore(st));
+         if (r != 0) {
+            g.fill(sl.x, sl.y, sl.x + 16, sl.y + 16, r == 1 ? 0x8040FF60 : 0x70FF5050);
          }
       } else if (QolConfig.D.slayerClaims && t.endsWith("Slayer LVL Rewards")) {
          if (Gui.lore(st).contains("Click to claim rewards!")) {

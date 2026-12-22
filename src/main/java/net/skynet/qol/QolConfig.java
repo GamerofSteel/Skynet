@@ -134,6 +134,14 @@ public final class QolConfig {
       public boolean builderPreview = true;
       /** Blöcke, die Pickobulus trifft (wenn bereit) */
       public boolean pickobulusPreview = true;
+      /** Koordinaten anderer Spieler im Chat für zwei Minuten anzeigen */
+      public boolean chatWaypoints = true;
+      /** eigene Wegpunkte je Insel */
+      public java.util.List<Pins.Own> ownWaypoints = new java.util.ArrayList<>();
+      /** Century Raffle: offene Aufgaben und Preise markieren */
+      public boolean raffleHelper = true;
+      /** Hunting Box: Attribute, die man sofort verbessern kann */
+      public boolean huntingBox = true;
       /** Ender Nodes im End */
       public boolean enderNodes = true;
       /** Farming Islands: Trevors Tiere, Treasure Hunter, Hungry Hiker */

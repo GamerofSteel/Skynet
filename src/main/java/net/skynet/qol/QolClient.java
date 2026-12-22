@@ -40,6 +40,7 @@ public class QolClient implements ClientModInitializer {
       WarpMenu.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.warp", InputConstants.UNKNOWN.getValue(), cat));
       WarpMenu.register();
       Safe.run("helpers init", Helpers::register);
+      Safe.run("waypoints init", Pins::register);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> {
          for (String k : new String[]{"warp", "warps"}) {
             d.register(ClientCommands.literal("skynet").then(ClientCommands.literal(k).executes(c -> {
@@ -69,6 +70,7 @@ public class QolClient implements ClientModInitializer {
          }
          Safe.run("dwarven chat", () -> Dwarven.onChat(s));
          Safe.run("souls chat", () -> Souls.onChat(s));
+         Safe.run("waypoint chat", () -> Pins.onChat(s));
          Safe.run("events chat", () -> Events.onChat(s));
          Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
          Safe.run("quiver chat", () -> quiver(s));
@@ -122,6 +124,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("souls", () -> Souls.tick(mc));
          Safe.run("events", () -> Events.tick(mc));
          Safe.run("teleport", () -> Teleport.tick(mc));
+         Safe.run("waypoints", () -> Pins.tick(mc));
          Safe.run("builder", () -> Builder.tick(mc));
          if (mc.gui.screen() instanceof AbstractContainerScreen<?> menu) {
             Safe.run("menu seen", () -> Helpers.seen(menu));
