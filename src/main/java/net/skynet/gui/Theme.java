@@ -111,18 +111,19 @@ public final class Theme {
 
          for (int i = 0; i < r; i++) {
             int in = inset(i, h, r);
-            g.fill(x + in, y + i, x + w - in, y + i + 1, mix(top, bottom, (float)i / Math.max(1, h - 1)));
+            Boxes.add(x + in, y + i, x + w - in, y + i + 1, mix(top, bottom, (float)i / Math.max(1, h - 1)));
             int j = h - 1 - i;
-            g.fill(x + in, y + j, x + w - in, y + j + 1, mix(top, bottom, (float)j / Math.max(1, h - 1)));
+            Boxes.add(x + in, y + j, x + w - in, y + j + 1, mix(top, bottom, (float)j / Math.max(1, h - 1)));
          }
 
          if (h - 2 * r > 0) {
             if (top == bottom) {
-               g.fill(x, y + r, x + w, y + h - r, top);
+               Boxes.add(x, y + r, x + w, y + h - r, top);
             } else {
-               g.fillGradient(x, y + r, x + w, y + h - r, mix(top, bottom, (float)r / h), mix(top, bottom, (float)(h - r) / h));
+               Boxes.add(x, y + r, x + w, y + h - r, mix(top, bottom, (float)r / h), mix(top, bottom, (float)(h - r) / h));
             }
          }
+         Boxes.flush(g);
       }
    }
 
@@ -140,8 +141,10 @@ public final class Theme {
             boolean mid = i > r && i < h - 1 - r;
             if (mid) {
                int end = h - 1 - r;
-               g.fill(x, y + i, x + 1, y + end, c);
-               g.fill(x + w - 1, y + i, x + w, y + end, c);
+               Boxes.flush(g); // Ecken und Seiten getrennt: ein Element über den ganzen Rahmen läge über dem Inhalt
+               Boxes.add(x, y + i, x + 1, y + end, c);
+               Boxes.add(x + w - 1, y + i, x + w, y + end, c);
+               Boxes.each(g);
                i = end - 1;
             } else {
                int a = x + inset(i, h, r);
@@ -151,20 +154,21 @@ public final class Theme {
                   int cIn = x + 1 + inset(ii, hi, ri);
                   int dIn = x + w - 1 - inset(ii, hi, ri);
                   if (cIn > a) {
-                     g.fill(a, y + i, cIn, y + i + 1, c);
+                     Boxes.add(a, y + i, cIn, y + i + 1, c);
                   }
 
                   if (b > dIn) {
-                     g.fill(dIn, y + i, b, y + i + 1, c);
+                     Boxes.add(dIn, y + i, b, y + i + 1, c);
                   }
                } else {
-                  g.fill(a, y + i, b, y + i + 1, c);
+                  Boxes.add(a, y + i, b, y + i + 1, c);
                }
             }
          }
       } else {
-         g.fill(x, y, x + w, y + h, c);
+         Boxes.add(x, y, x + w, y + h, c);
       }
+      Boxes.flush(g);
    }
 
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int bg, int border) {
@@ -212,8 +216,9 @@ public final class Theme {
       for (int i = 0; i < steps; i++) {
          int a = x + w * i / steps;
          int b = x + w * (i + 1) / steps;
-         g.fill(a, y, b, y + h, mix(left, right, (float)i / Math.max(1, steps - 1)));
+         Boxes.add(a, y, b, y + h, mix(left, right, (float)i / Math.max(1, steps - 1)));
       }
+      Boxes.flush(g);
    }
 
    public static int spaced(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, int gap) {

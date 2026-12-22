@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.205
+
+**Faster menus and HUD**
+- Panels, buttons, frames and gradients are now drawn in one piece instead of line by line. Same look, less work every frame, above all in inventories with the quick tabs and in the SkyNet menus
+
 ## 5.0.204
 **Share Diana drops with your party**
 - New switch in the Diana menu under Sharing (party): your Diana drops go to party chat and everyone with SkyNet sees your roll in a small window, just like slayer drops. Off by default

@@ -34,17 +34,7 @@ public final class Quads {
          return !broken;
       }
       try {
-         if (state == null) {
-            Field s = GuiGraphicsExtractor.class.getDeclaredField("scissorStack");
-            s.setAccessible(true);
-            Method p = s.getType().getDeclaredMethod("peek");
-            p.setAccessible(true);
-            Field f = GuiGraphicsExtractor.class.getDeclaredField("guiRenderState");
-            f.setAccessible(true);
-            scissor = s;
-            peek = p;
-            state = f;
-         }
+         init();
          AbstractTexture t = Minecraft.getInstance().getTextureManager().getTexture(tex);
          ScreenRectangle sc = (ScreenRectangle)peek.invoke(scissor.get(g));
          Matrix3x2f pose = new Matrix3x2f(g.pose());
@@ -71,6 +61,70 @@ public final class Quads {
          broken = true;
          System.err.println("[SkyNet] quad batch unavailable: " + e);
          return false;
+      }
+   }
+
+   private static void init() throws ReflectiveOperationException {
+      if (state == null) {
+         Field s = GuiGraphicsExtractor.class.getDeclaredField("scissorStack");
+         s.setAccessible(true);
+         Method p = s.getType().getDeclaredMethod("peek");
+         p.setAccessible(true);
+         Field f = GuiGraphicsExtractor.class.getDeclaredField("guiRenderState");
+         f.setAccessible(true);
+         scissor = s;
+         peek = p;
+         state = f;
+      }
+   }
+
+   /** Einfarbige Flächen als ein Element. b: je Fläche x0, y0, x1, y1, Farbe oben, Farbe unten; das Array wird übernommen. */
+   public static boolean fills(GuiGraphicsExtractor g, int[] b, int count) {
+      if (broken) {
+         return false;
+      }
+      try {
+         init();
+         int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE;
+         for (int i = 0; i < count * 6; i += 6) {
+            x0 = Math.min(x0, b[i]);
+            y0 = Math.min(y0, b[i + 1]);
+            x1 = Math.max(x1, b[i + 2]);
+            y1 = Math.max(y1, b[i + 3]);
+         }
+         ScreenRectangle sc = (ScreenRectangle)peek.invoke(scissor.get(g));
+         Matrix3x2f pose = new Matrix3x2f(g.pose());
+         ScreenRectangle r = new ScreenRectangle(x0, y0, x1 - x0, y1 - y0).transformMaxBounds(pose);
+         if (sc != null) {
+            r = sc.intersection(r);
+         }
+         if (r != null) {
+            ((GuiRenderState)state.get(g)).addGuiElement(new Fills(TextureSetup.noTexture(), pose, b, count, sc, r));
+         }
+         return true;
+      } catch (Throwable e) {
+         broken = true;
+         System.err.println("[SkyNet] box batch unavailable: " + e);
+         return false;
+      }
+   }
+
+   private record Fills(TextureSetup textureSetup, Matrix3x2f pose, int[] b, int count, ScreenRectangle scissorArea, ScreenRectangle bounds)
+      implements GuiElementRenderState {
+      @Override
+      public void buildVertices(VertexConsumer o) {
+         for (int i = 0; i < this.count * 6; i += 6) {
+            int x0 = this.b[i], y0 = this.b[i + 1], x1 = this.b[i + 2], y1 = this.b[i + 3], t = this.b[i + 4], u = this.b[i + 5];
+            o.addVertexWith2DPose(this.pose, x0, y0).setColor(t);
+            o.addVertexWith2DPose(this.pose, x0, y1).setColor(u);
+            o.addVertexWith2DPose(this.pose, x1, y1).setColor(u);
+            o.addVertexWith2DPose(this.pose, x1, y0).setColor(t);
+         }
+      }
+
+      @Override
+      public RenderPipeline pipeline() {
+         return RenderPipelines.GUI;
       }
    }
 

@@ -64,30 +64,32 @@ public final class Theme {
 
    public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int bg, int border) {
       if (w >= 4 && h >= 4) {
-         g.fill(x + 2, y, x + w - 2, y + 1, border);
-         g.fill(x + 2, y + h - 1, x + w - 2, y + h, border);
-         g.fill(x, y + 2, x + 1, y + h - 2, border);
-         g.fill(x + w - 1, y + 2, x + w, y + h - 2, border);
-         g.fill(x + 1, y + 1, x + 2, y + 2, border);
-         g.fill(x + w - 2, y + 1, x + w - 1, y + 2, border);
-         g.fill(x + 1, y + h - 2, x + 2, y + h - 1, border);
-         g.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, border);
-         g.fill(x + 2, y + 1, x + w - 2, y + h - 1, bg);
-         g.fill(x + 1, y + 2, x + 2, y + h - 2, bg);
-         g.fill(x + w - 2, y + 2, x + w - 1, y + h - 2, bg);
+         net.skynet.gui.Boxes.add(x + 2, y, x + w - 2, y + 1, border);
+         net.skynet.gui.Boxes.add(x + 2, y + h - 1, x + w - 2, y + h, border);
+         net.skynet.gui.Boxes.add(x, y + 2, x + 1, y + h - 2, border);
+         net.skynet.gui.Boxes.add(x + w - 1, y + 2, x + w, y + h - 2, border);
+         net.skynet.gui.Boxes.add(x + 1, y + 1, x + 2, y + 2, border);
+         net.skynet.gui.Boxes.add(x + w - 2, y + 1, x + w - 1, y + 2, border);
+         net.skynet.gui.Boxes.add(x + 1, y + h - 2, x + 2, y + h - 1, border);
+         net.skynet.gui.Boxes.add(x + w - 2, y + h - 2, x + w - 1, y + h - 1, border);
+         net.skynet.gui.Boxes.add(x + 2, y + 1, x + w - 2, y + h - 1, bg);
+         net.skynet.gui.Boxes.add(x + 1, y + 2, x + 2, y + h - 2, bg);
+         net.skynet.gui.Boxes.add(x + w - 2, y + 2, x + w - 1, y + h - 2, bg);
       } else {
-         g.fill(x, y, x + w, y + h, bg);
+         net.skynet.gui.Boxes.add(x, y, x + w, y + h, bg);
       }
+      net.skynet.gui.Boxes.flush(g);
    }
 
    public static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
       if (w >= 3 && h >= 3) {
-         g.fill(x + 1, y, x + w - 1, y + 1, c);
-         g.fill(x, y + 1, x + w, y + h - 1, c);
-         g.fill(x + 1, y + h - 1, x + w - 1, y + h, c);
+         net.skynet.gui.Boxes.add(x + 1, y, x + w - 1, y + 1, c);
+         net.skynet.gui.Boxes.add(x, y + 1, x + w, y + h - 1, c);
+         net.skynet.gui.Boxes.add(x + 1, y + h - 1, x + w - 1, y + h, c);
       } else {
-         g.fill(x, y, x + w, y + h, c);
+         net.skynet.gui.Boxes.add(x, y, x + w, y + h, c);
       }
+      net.skynet.gui.Boxes.flush(g);
    }
 
    public static void big(GuiGraphicsExtractor g, Font f, String s, int x, int y, float scale, int color) {
