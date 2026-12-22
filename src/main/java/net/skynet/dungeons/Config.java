@@ -139,10 +139,14 @@ public final class Config {
       public boolean secretClicked = true;
       public boolean keyHighlight = true;
       public boolean maskTimers = true;
+      /** F3: Leben der Guardians, Countdown für den Fire Freeze Staff */
+      public boolean professor = true;
       public boolean bloodDoneAlert = true;
       public boolean secretBoxes = true;
       public boolean starredMobs = true;
       public int starColor = 0;
       public boolean starFill = true;
+      public boolean terminalWaypoints = true;
+      public boolean deviceSolver = true;
    }
 }

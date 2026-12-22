@@ -14,14 +14,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class SoundMuteMixin {
    @Inject(method = "play", at = @At("HEAD"), cancellable = true)
    private void skynet$mute(SoundInstance s, CallbackInfoReturnable<PlayResult> cir) {
-      if (MusicClient.muteAll) {
+      if (MusicClient.muteAll || net.skynet.qol.Helpers.mute(s)) {
          cir.setReturnValue(PlayResult.NOT_STARTED);
       }
    }
 
    @Inject(method = "playDelayed", at = @At("HEAD"), cancellable = true)
    private void skynet$muteDelayed(SoundInstance s, int delay, CallbackInfo ci) {
-      if (MusicClient.muteAll) {
+      if (MusicClient.muteAll || net.skynet.qol.Helpers.mute(s)) {
          ci.cancel();
       }
    }

@@ -25,6 +25,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
+import net.skynet.common.Fx;
 import net.skynet.Safe;
 import net.skynet.compat.After;
 import net.skynet.gui.Theme;
@@ -65,10 +66,40 @@ public final class Helpers {
       return m != null && m.length > 1 && m[1] != null && m[1].startsWith("^^^") && Gui.inSkyBlock();
    }
 
-   public static void signDone(String[] m) {
+private static final Pattern BUY_MAX = Pattern.compile("Buy up to ([\\d,]+)x\\.");
+private static long buyMax;
+private static long buyMaxAt;
+
+/** Bazaar: groesste erlaubte Menge aus dem Menü vor dem Schild merken */
+static void seen(AbstractContainerScreen<?> s) {
+   if (Gui.title(s).startsWith("How many do you want?")) {
+      for (Slot sl : s.getMenu().slots) {
+         Matcher m = sl.index < 54 ? BUY_MAX.matcher(String.join(" ", Gui.lore(sl.getItem()))) : null;
+         if (m != null && m.find()) {
+            buyMax = Long.parseLong(m.group(1).replace(",", ""));
+            buyMaxAt = System.currentTimeMillis();
+         }
+      }
+   }
+}
+
+/** Rechnung auf dem Schild, dazu "max" direkt nach dem Bazaar-Menü */
+static String solve(String in) {
+   return withMax(in, System.currentTimeMillis() - buyMaxAt < 30_000L ? buyMax : 0);
+}
+
+static String withMax(String in, long max) {
+   String t = in.trim().toLowerCase(Locale.ROOT);
+   if (max > 0 && t.contains("max")) {
+      return t.equals("max") ? String.valueOf(max) : CalcMath.solve(t.replace("max", String.valueOf(max)));
+   }
+   return CalcMath.solve(in);
+}
+
+public static void signDone(String[] m) {
       Safe.run("sign done", () -> {
          if (QolConfig.D.signCalculator && input(m)) {
-            String r = CalcMath.solve(m[0]);
+            String r = solve(m[0]);
             if (r != null) {
                m[0] = r;
             }
@@ -89,7 +120,7 @@ public final class Helpers {
       if (!QolConfig.D.signCalculator || !input(sign)) {
          return;
       }
-      String r = CalcMath.solve(sign[0]);
+      String r = solve(sign[0]);
       if (r == null) {
          return;
       }
@@ -178,9 +209,52 @@ public final class Helpers {
       return now + t * 1000L;
    }
 
+   private static final Pattern MISSING = Pattern.compile("([\\d,]+)x (?:missing )?items\\.");
+
+   /** Bazaar, Order options: fehlende Menge einer Order oder null. */
+   static String missing(AbstractContainerScreen<?> s, Slot sl) {
+      if (!QolConfig.D.reorderCopy || sl == null || !Gui.title(s).startsWith("Order options") || !Gui.name(sl.getItem()).equals("Cancel Order")) {
+         return null;
+      }
+      Matcher m = MISSING.matcher(String.join(" ", Gui.lore(sl.getItem())));
+      return m.find() ? m.group(1).replace(",", "") : null;
+   }
+
+   /** immer true: der Klick geht normal weiter */
+   static boolean click(AbstractContainerScreen<?> s, boolean ctrl) {
+      String n = ctrl ? missing(s, WikiLookup.hovered(s)) : null;
+      if (n != null) {
+         Minecraft.getInstance().keyboardHandler.setClipboard(n);
+         Fx.msg("§6[SkyNet]", "§7Copied §e" + n + "§7. Paste it as the amount of your new order.");
+      }
+      return true;
+   }
+
+   /** Endermen-Geraeusche im End (nicht beim Slayer-Boss, der klingt anders) */
+   public static boolean mute(net.minecraft.client.resources.sounds.SoundInstance s) {
+      try {
+         String p = s.getIdentifier().getPath();
+         boolean end = QolConfig.D.muteEndermen && p.startsWith("entity.enderman.") && !p.endsWith("teleport"), ph = QolConfig.D.mutePhantoms && p.startsWith("entity.phantom.");
+         if (!end && !ph || !Gui.inSkyBlock()) {
+            return false;
+         }
+         String i = net.skynet.common.World.island();
+         return end && i.equals("The End") || ph && (i.equals("Galatea") || i.contains("Safari"));
+      } catch (Throwable t) {
+         return false;
+      }
+   }
+
    static void tooltip(ItemStack st, List<Component> lines) {
       if (st == null || st.isEmpty() || !Gui.inSkyBlock()) {
          return;
+      }
+      if (QolConfig.D.reorderCopy && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> b && Gui.name(st).equals("Cancel Order")) {
+         for (Slot sl : b.getMenu().slots) {
+            if (sl.getItem() == st && missing(b, sl) != null) {
+               lines.add(Component.literal("§6SkyNet §7Ctrl + click copies the amount"));
+            }
+         }
       }
       if (QolConfig.D.localTimes && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?>) {
          for (int i = 1; i < lines.size(); i++) {

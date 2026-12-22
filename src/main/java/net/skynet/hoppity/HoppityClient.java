@@ -26,6 +26,7 @@ public class HoppityClient implements ClientModInitializer {
       ClientReceiveMessageEvents.GAME.register((m, overlay) -> {
          if (!overlay) {
             Safe.run("hoppity chat", () -> Eggs.onChat(Theme.strip(m.getString()).trim()));
+            Safe.run("factory chat", () -> Factory.onChat(Theme.strip(m.getString()).trim()));
          }
       });
       HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_hoppity", "hud"), (g, dt) -> Safe.run("hoppity hud", () -> {
@@ -34,6 +35,7 @@ public class HoppityClient implements ClientModInitializer {
       }));
       ClientTickEvents.END_CLIENT_TICK.register(mc -> Safe.run("hoppity tick", () -> {
          Rift.tick(mc);
+         Safe.run("factory", () -> Factory.tick(mc));
          if (++ticks % 20 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
             Eggs.read(s);
          }

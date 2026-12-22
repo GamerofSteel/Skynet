@@ -115,6 +115,8 @@ public class DungeonsClient implements ClientModInitializer {
             } else {
                Safe.run("dungeons party chat", () -> Party.onChat(message.getString()));
                Safe.run("dungeons chat", () -> Dungeon.onChat(message.getString()));
+               Safe.run("dungeons device chat", () -> Devices.onChat(net.skynet.common.Theme.strip(message.getString()).trim()));
+               Safe.run("dungeons boss chat", () -> Boss.onChat(net.skynet.common.Theme.strip(message.getString()).trim()));
             }
          });
          ClientReceiveMessageEvents.CHAT.register((Chat)(message, signed, sender, params, time) -> {
@@ -123,6 +125,7 @@ public class DungeonsClient implements ClientModInitializer {
          });
          UseBlockCallback.EVENT.register((UseBlockCallback)(player, level, hand, hit) -> {
             if (level.isClientSide() && hit != null) {
+               Devices.onUse(hit.getBlockPos());
                Safe.run("dungeons use", () -> {
                   Secrets.onUse(hit.getBlockPos());
                   if (Dungeon.inDungeon) {
@@ -181,6 +184,8 @@ public class DungeonsClient implements ClientModInitializer {
 
             ticks++;
             Livid.tick(mc);
+            Safe.run("dungeons devices", () -> Devices.tick(mc));
+            Safe.run("dungeons professor", () -> Boss.tick(mc));
             Safe.run("dungeons gamble", () -> Gamble.tick(mc));
             if (Dungeon.inDungeon) {
                Secrets.fastTick(mc);

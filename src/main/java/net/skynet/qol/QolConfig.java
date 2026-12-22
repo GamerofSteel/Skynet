@@ -87,6 +87,57 @@ public final class QolConfig {
       public boolean evolvingItems = true;
       /** Chat: Anruf-Knopf nach einer Commission und bei schlechtem Empfang */
       public boolean callButtons = true;
+      /** Galatea und Torrhus: versteckte Mobs (Hideonleaf, Invisibug, Blue Jay ...) */
+      public boolean hiddenMobs = true;
+      /** Lushlilac, Sea Lumies, Ruby Veilshroom, volle Bienennester */
+      public boolean hiddenPlants = true;
+      /** Sea Lumies erst ab so vielen in einem Block */
+      public int seaLumiesMin = 3;
+      /** Tempel auf Galatea und im Torrhus Canyon */
+      public boolean templePuzzles = true;
+      /** Galatea: Klicks im Menü Tune Frequency */
+      public boolean tunerSolver = true;
+      /** Bazaar: Strg+Klick auf Cancel Order kopiert die fehlende Menge */
+      public boolean reorderCopy = true;
+      /** Fairy Souls, Enigma Souls, Relikte als Wegpunkte */
+      public boolean soulWaypoints = false;
+      /** Profil/Art → gefundene Koordinaten */
+      public java.util.Map<String, java.util.Set<String>> soulsFound = new java.util.HashMap<>();
+      public boolean soulsImported = false;
+      /** Rift: unsichtbare Wege im Mirrorverse */
+      public boolean mirrorverse = true;
+      /** Croesus: offene Läufe grün, angefangene gelb, leere dunkel */
+      public boolean croesusHelper = true;
+      /** Salvage: billige Dungeon-Items markieren */
+      public boolean salvageHelper = true;
+      /** Bits Shop: Coins je Bit im Tooltip */
+      public boolean bitsValue = true;
+      /** The End: Endermen stumm */
+      public boolean muteEndermen = true;
+      /** Hub, Karneval: gelbe Fische, Zombies nach Punkten, leuchtende Lampen */
+      public boolean carnivalHelper = true;
+      /** Rift: Effigies, die noch fehlen */
+      public boolean effigies = true;
+      /** Galatea, Torrhus, Safari: Funde am Boden */
+      public boolean floorDrops = true;
+      /** Great Spook: Rechenaufgaben lösen */
+      public boolean quickMaths = true;
+      /** Landepunkt von Etherwarp und Instant Transmission */
+      public boolean teleportPreview = true;
+      /** Ophelia, Booster Cookie: wertlose Dungeon-Funde markieren */
+      public boolean sellHelper = true;
+      /** Slayer: offene Level-Belohnungen markieren */
+      public boolean slayerClaims = true;
+      /** Galatea, Safari: Phantome stumm */
+      public boolean mutePhantoms = true;
+      /** Vorschau für Builder's Wand und Builder's Ruler */
+      public boolean builderPreview = true;
+      /** Blöcke, die Pickobulus trifft (wenn bereit) */
+      public boolean pickobulusPreview = true;
+      /** Ender Nodes im End */
+      public boolean enderNodes = true;
+      /** Farming Islands: Trevors Tiere, Treasure Hunter, Hungry Hiker */
+      public boolean barnHelper = true;
       /** Meldung, wenn ein Forge-Slot fertig ist (auf jeder Insel) */
       public boolean forgeReminder = true;
       /** Meldung, bevor Booster Cookie oder God Potion ablaufen */

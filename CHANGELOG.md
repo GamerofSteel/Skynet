@@ -1,5 +1,47 @@
 # Changelog
 
+## 5.0.199
+**Dungeons**
+- F7/M7 Goldor phase: open terminals, devices and levers of your section are marked and disappear once someone did them
+- Help for all four devices: Simon Says order, levers still off, arrow turns left, targets already hit
+- F3/M3: health of the Guardians in large text, countdown for the Fire Freeze Staff
+- Croesus: untouched runs are green, started ones yellow, empty ones dark. Salvage: dungeon items worth less than 100k are marked
+
+**Chocolate Factory**
+- The best upgrade is framed (yellow, green if you can afford it). The tooltip shows how long it takes to pay off and when you can afford it
+- Stray rabbits are framed and play a sound, and you get a message when your Time Tower runs out
+- During Hoppity's Hunt, eggs you haven't found yet are marked when they are near you
+
+**Galatea and Torrhus Canyon**
+- Hidden mobs are marked: Hideonleaf, Shellwise, Coralot, Invisibug, Hideonsun, Blue Jay
+- Lushlilacs, Sea Lumies (from 3 per block, adjustable), Ruby Veilshrooms, full bee nests and finds on the ground are marked
+- Both temple puzzles: how often to turn each plate, and the button order
+- Tune Frequency: shows how often to left or right click color, speed and pitch
+- Phantoms are muted
+
+**Fishing**
+- Warning when too many of your sea creatures are alive (10, adjustable) and about a minute before the oldest one despawns
+
+**Other islands**
+- Fairy Souls, Enigma Souls and Relics as waypoints, found ones are remembered per profile. Off by default: "Soul waypoints" in the settings
+- The End: Ender Nodes are marked, Endermen are muted
+- Farming Islands: Trevor's animals, the Treasure Hunter's treasure, glowing mushrooms and what the Hungry Hiker wants
+- Rift: invisible paths in the Mirrorverse, missing effigies in Stillgore Château
+- Carnival: yellow fish, zombies colored by points and lit lamps are marked
+- Great Spook: the answer to Quick Maths, one click puts it into your chat
+
+**Items**
+- Builder's Wand and Ruler: the blocks that will be placed or removed are shown. Pickobulus: the blocks it hits, once it is ready
+- Etherwarp: the block you land on is framed while sneaking, red if there is no room. Instant Transmission shows where you end up
+
+**Menus**
+- Bits Shop: coins per Bit in the tooltip
+- Bazaar: type `max` on the sign for the largest amount, also in sums like `max/2`
+- Unclaimed Slayer level rewards, and dungeon junk at Ophelia and in the Booster Cookie menu are marked
+- Bazaar: Ctrl + click on Cancel Order copies the missing amount for your next order
+
+Not tested on Hypixel yet. Everything can be turned off in the settings
+
 ## 5.0.198
 **Mining**
 - Fossil solver: the Fossil Excavator shows the chance of every tile and frames the best one

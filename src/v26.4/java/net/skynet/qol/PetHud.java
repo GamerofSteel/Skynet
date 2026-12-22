@@ -248,7 +248,7 @@ public final class PetHud {
       return m.find() ? m.group(1) : null;
    }
 
-   static String skinOf(ItemStack st) {
+   public static String skinOf(ItemStack st) {
       try {
          net.minecraft.world.item.component.ResolvableProfile p = st.get(net.minecraft.core.component.DataComponents.PROFILE);
          if (p != null) {

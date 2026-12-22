@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3%20%7C%2026.4-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.198-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.199-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
@@ -42,7 +42,7 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 <details>
 <summary><b>Dungeons</b></summary>
 
-- Solvers, map, score
+- Solvers, map, score · F7 terminals, devices and levers · F3 Guardian health
 - Dungeon gambling with ranks from the loot tables (F1–F7, M1–M7)
 - Floor cinematic with its own drop scene per floor
 - Drop list
@@ -53,8 +53,9 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 <summary><b>Garden, Crimson Isle, Hoppity & Rift</b></summary>
 
 - Garden: visitors with profit and shopping list, Composter, Jacob's Contest
-- Kuudra: phase times with personal bests, chest profit minus key · Dojo points · Ashfang timer · Trophy Fish
-- Hoppity's Hunt eggs, Chocolate Factory, Rift time and Motes
+- Kuudra: supplies, pearl spots and warnings, phase times with personal bests, chest profit minus key · Dojo helper · Ashfang timer · Trophy Fish
+- Hoppity's Hunt eggs, best Chocolate Factory upgrade, Rift time and Motes, Mirrorverse, effigies
+- Galatea, Torrhus Canyon, The End, Farming Islands: hidden mobs, plants, temple puzzles, tuner, Ender Nodes · Fairy Souls and Relics
 
 </details>
 
@@ -63,6 +64,7 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 
 - 60 sea creatures with catch message, rarity and area
 - Double Hook, "catches since", bobber sound on "!!!"
+- Warning at the sea creature cap
 - Beam to rare mobs
 - **Drop animations with real 3D sea creatures**: each rare creature appears in the world as an animated full-body model with its original Hypixel skin (head, body, arms, legs, overlay layer) instead of a spinning head:
   - Wiki Tiki: carved totem pole (Tiki heads spin like slot reels, gold bands, feather crown, torches)

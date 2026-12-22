@@ -11,6 +11,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
+   @Inject(method = "handleSoundEvent", at = @At("HEAD"))
+   private void skynet$sound(net.minecraft.network.protocol.game.ClientboundSoundPacket packet, CallbackInfo ci) {
+      if (Minecraft.getInstance().isSameThread()) {
+         try {
+            net.skynet.qol.Tuner.onSound(packet);
+         } catch (Exception ignored) {
+         }
+      }
+   }
+
    @Inject(method = "handleParticleEvent", at = @At("HEAD"))
    private void skynet$particle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
       if (Minecraft.getInstance().isSameThread()) {
@@ -28,6 +38,14 @@ public abstract class ClientPacketListenerMixin {
          }
          try {
             net.skynet.crimson.Dojo.onParticle(packet);
+         } catch (Exception ignored) {
+         }
+         try {
+            net.skynet.qol.Events.onParticle(packet);
+         } catch (Exception ignored) {
+         }
+         try {
+            net.skynet.qol.IslandMarks.onParticle(packet);
          } catch (Exception var4) {
          }
       }

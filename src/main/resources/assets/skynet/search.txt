@@ -92,3 +92,30 @@ Feature|Forge and buff reminders|Forge slots, Booster Cookie and God Potion|forg
 Feature|Sign calculator|Calculate in input signs, e.g. 3*64|calculator rechner sign schild bazaar amount|set:inventory
 Feature|Wardrobe keys|Put on outfits with the keys 1-9|wardrobe armor sets hotkey outfit|set:inventory
 Feature|New Year Cake helper|Missing cakes in the Auction House|new year cake kuchen bag auction|set:inventory
+Feature|Goldor waypoints|Open terminals, devices and levers in F7 phase 3|goldor f7 m7 terminal device lever waypoint phase 3 p3 section gate|set:dungeons
+Feature|F7 devices|Simon Says, lights, arrows, target practice|simon says device ss lights on arrow align target practice i4 f7 m7|set:dungeons
+Feature|Hidden mobs|Hideonleaf, Shellwise, Coralot, Invisibug, Hideonsun, Blue Jay|hideonleaf shellwise coralot invisibug hideonsun blue jay galatea torrhus hunting shard shulker turtle axolotl parrot|set:inventory
+Feature|Plants on Galatea and Torrhus|Lushlilac, Sea Lumies, Ruby Veilshroom, bee nests|lushlilac sea lumies ruby veilshroom honeyhive bee nest flower galatea torrhus|set:inventory
+Feature|Temple puzzles|Plate turns on Galatea, button order in Torrhus Canyon|temple puzzle galatea torrhus moonglade terracotta forest desert glass button|set:inventory
+Feature|Ender Nodes|Marked in The End|ender node end mining|set:inventory
+Feature|Barn helpers|Trevor's animals, Treasure Hunter, Hungry Hiker|trevor trapper pelt animal treasure hunter hungry hiker mushroom desert barn farming islands|set:inventory
+Feature|Chocolate Factory helper|Best upgrade, payback time, stray rabbits, Time Tower|chocolate factory hoppity rabbit upgrade stray time tower schokolade hase|set:hoppity
+Feature|Egg markers|Hoppity's eggs near you|egg finder hoppity chocolate breakfast lunch dinner ei|set:hoppity
+Feature|Tuner solver|Clicks for color, speed and pitch in Tune Frequency|tuner tune frequency galatea moonglade beacon color speed pitch|set:inventory
+Feature|Soul waypoints|Fairy Souls, Enigma Souls and Relics that are still missing (off by default)|fairy soul enigma soul relic waypoint seele feenseele spider rift|set:inventory
+Feature|Mirrorverse paths|Invisible blocks in the Rift's Mirrorverse|mirrorverse rift lava path parkour turbulator|set:inventory
+Feature|Croesus and Salvage helper|Which runs still have chests, which dungeon items are cheap|croesus vesuvius salvage chest dungeon|set:inventory
+Feature|Bits value|Coins per Bit in the Bits Shop|bits shop community shop coins per bit booster cookie|set:inventory
+Feature|Copy missing order amount|Ctrl + click on Cancel Order|bazaar reorder cancel order amount copy|set:inventory
+Feature|Mute Endermen|In The End|enderman sound mute endermen stumm the end|set:inventory
+Feature|Sea creature limit|Warns at the cap and before they despawn|sea creature cap limit despawn timer fishing kill|set:fishing
+Feature|F3 Professor|Guardian health and Fire Freeze countdown|professor f3 m3 guardian health fire freeze staff timer|set:dungeons
+Feature|Carnival helper|Yellow fish, zombie targets, lit lamps|carnival catch a fish zombie shootout karneval hub foxy|set:inventory
+Feature|Effigies|Missing Blood Effigies in Stillgore Château|effigy effigies vampire rift stillgore chateau|set:inventory
+Feature|Floor drops|Finds on the ground on Galatea, Torrhus Canyon and in the Safari|floor drop forest node hunting galatea safari|set:inventory
+Feature|Quick maths|Answer during the Great Spook|quick maths math teacher great spook halloween|set:inventory
+Feature|Teleport preview|Where Etherwarp and Instant Transmission take you|etherwarp aotv aspect of the void end teleport overlay warp landing block conduit hyperion|set:inventory
+Feature|Bazaar max|Type max on the sign|bazaar max amount sign buy order menge|set:inventory
+Feature|Sell and claim marks|Dungeon junk at Ophelia, unclaimed Slayer rewards|ophelia booster cookie sell junk training weights slayer level rewards claim|set:inventory
+Feature|Builder's Wand and Ruler preview|Blocks that will be placed or removed|builders wand ruler preview garden dirt build bauen|set:inventory
+Feature|Pickobulus preview|Blocks it hits, once it is ready|pickobulus pickaxe ability mining explosion|set:inventory

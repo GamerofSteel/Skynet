@@ -100,6 +100,7 @@ public class FishingClient implements ClientModInitializer {
          }
          Fishing.tick(mc);
          Hotspots.tick(mc);
+         net.skynet.Safe.run("sea creatures", () -> Creatures.tick(mc));
          if (++ticks % 100 == 0) {
             FishingConfig.flush();
          }

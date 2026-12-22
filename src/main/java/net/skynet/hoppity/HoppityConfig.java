@@ -43,6 +43,14 @@ public final class HoppityConfig {
       public boolean eggSound = true;
       /** Chocolate Factory im Fenster: Schokolade/s und Time Tower */
       public boolean chocolateFactory = true;
+      /** Chocolate Factory: bestes Upgrade, Amortisation, streunende Hasen */
+      public boolean factoryHelper = true;
+      /** Ton, wenn ein streunender Hase auftaucht */
+      public boolean straySound = true;
+      /** Nachricht, wenn der Time Tower abgelaufen ist */
+      public boolean towerReminder = true;
+      /** Eier in der Welt markieren, die heute noch fehlen */
+      public boolean eggMarks = true;
       /** Rift: Restzeit und Motes */
       public boolean riftHud = true;
       /** Rift: Warnung bei 60 und 20 Sekunden */

@@ -201,6 +201,10 @@ public final class Hollows {
             hollows = true;
          }
 
+         if (tabArea.isEmpty()) {
+            tabArea = net.skynet.common.World.island();
+         }
+
          double px = mc.player.getX();
          double pz = mc.player.getZ();
          double py = mc.player.getY();

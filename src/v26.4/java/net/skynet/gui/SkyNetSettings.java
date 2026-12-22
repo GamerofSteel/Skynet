@@ -61,12 +61,14 @@ public class SkyNetSettings extends Screen {
 
    static {
       RANGE.put("MinRarity", new int[]{0, 5, 1});
+      RANGE.put("creatureCap", new int[]{5, 60, 1});
       RANGE.put("minRank", new int[]{1, 4, 1});
       RANGE.put("treasureMinRank", new int[]{1, 4, 1});
       RANGE.put("Corner", new int[]{0, 3, 1});
       RANGE.put("corner", new int[]{0, 3, 1});
       RANGE.put("hudScale", new int[]{1, 4, 1});
       RANGE.put("spinSec", new int[]{2, 30, 1});
+      RANGE.put("seaLumiesMin", new int[]{1, 4, 1});
       RANGE.put("autoCloseSec", new int[]{0, 30, 1});
       RANGE.put("shareSec", new int[]{10, 300, 5});
       RANGE.put("teaseChance", new int[]{0, 100, 5});

@@ -70,6 +70,7 @@ public final class Fishing {
             }
             doubleHook = false;
             caught(c, n);
+            Creatures.caught(c.name(), n);
          }
       }
    }

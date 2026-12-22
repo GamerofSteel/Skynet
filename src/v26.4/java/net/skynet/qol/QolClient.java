@@ -55,22 +55,25 @@ public class QolClient implements ClientModInitializer {
          }
          ScreenEvents.afterExtract(screen).register((sc, g) -> { int mx = g.mouseX(); int my = g.mouseY(); float pt = g.partialTicks(); overlays(acs, g, mx, my, false); });
          ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> Safe.get("qol click",
-            () -> !(QuickNav.click(acs, e.x(), e.y(), net.skynet.compat.Mc.button(e)) || InvSearch.click(acs, e.x(), e.y(), net.skynet.compat.Mc.button(e))) && SlotLock.allowClick(acs), true));
+            () -> Helpers.click(acs, e.hasControlDown()) && !(QuickNav.click(acs, e.x(), e.y(), net.skynet.compat.Mc.button(e)) || InvSearch.click(acs, e.x(), e.y(), net.skynet.compat.Mc.button(e))) && SlotLock.allowClick(acs), true));
          ScreenKeyboardEvents.allowKeyPress(screen).register((sc, e) -> Safe.get("qol key",
             () -> InvSearch.key(acs, e) && WikiLookup.key(acs, e) && SlotLock.allowKey(acs, e), true));
          ScreenKeyboardEvents.allowCharType(screen).register((sc, e) -> Safe.get("qol char", () -> InvSearch.chr(acs, e), true));
       });
 
-      net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((st, ctx, flag, lines) -> Safe.run("qol tooltip", () -> { Tooltips.add(st, lines); Helpers.tooltip(st, lines); }));
+      net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback.EVENT.register((st, ctx, flag, lines) -> Safe.run("qol tooltip", () -> { Tooltips.add(st, lines); Helpers.tooltip(st, lines); net.skynet.hoppity.Factory.tooltip(st, lines); Shops.tooltip(st, lines); }));
       ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
          String s = Gui.strip(msg.getString());
          if (overlay) {
             return; // Aktionsleiste läuft über ActionBarMixin (QolClient.actionBar)
          }
          Safe.run("dwarven chat", () -> Dwarven.onChat(s));
+         Safe.run("souls chat", () -> Souls.onChat(s));
+         Safe.run("events chat", () -> Events.onChat(s));
          Safe.run("cooldown chat", () -> Cooldowns.onChat(s));
          Safe.run("quiver chat", () -> quiver(s));
          Safe.run("reminder chat", () -> Reminders.onChat(s));
+         Safe.run("island chat", () -> IslandMarks.onChat(s));
          Safe.run("helper chat", () -> Helpers.onChat(s, msg));
          Safe.run("pet chat", () -> PetHud.onChat(s, msg));
       });
@@ -114,6 +117,15 @@ public class QolClient implements ClientModInitializer {
          Safe.run("vitality", () -> StatusBars.tick(mc));
          Safe.run("window icon", () -> WindowIcon.apply(mc));
          Safe.run("reminders", () -> Reminders.tick(mc));
+         Safe.run("island marks", () -> IslandMarks.tick(mc));
+         Safe.run("tuner", () -> Tuner.tick(mc));
+         Safe.run("souls", () -> Souls.tick(mc));
+         Safe.run("events", () -> Events.tick(mc));
+         Safe.run("teleport", () -> Teleport.tick(mc));
+         Safe.run("builder", () -> Builder.tick(mc));
+         if (mc.gui.screen() instanceof AbstractContainerScreen<?> menu) {
+            Safe.run("menu seen", () -> Helpers.seen(menu));
+         }
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
       ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Safe.run("library hud off", SkyblockerOff::removeHud));

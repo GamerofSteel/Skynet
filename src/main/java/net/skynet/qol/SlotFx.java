@@ -266,6 +266,9 @@ public final class SlotFx {
          int y = sl.y;
          net.skynet.mining.Fossil.slot(s, g, sl);
          Helpers.slot(s, g, sl);
+         net.skynet.hoppity.Factory.slot(s, g, sl);
+         Tuner.slot(s, g, sl);
+         Shops.slot(s, g, sl);
          if (SlotLock.locked(sl)) {
             SlotLock.icon(g, x, y);
          }
