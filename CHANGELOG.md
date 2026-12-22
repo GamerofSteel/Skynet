@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.196
+**Warp map: all islands rebuilt in detailed 3D.** All 19 islands are new models after their current in-game look, e.g. the new Hub, Galatea, Torrhus Canyon or Backwater Bayou
+- Real sunlight and shadows, glowing lava, lamps and crystals
+- The island under your mouse comes closer and turns in real 3D, with moving water, lava, mill and water wheels
+- Smoke, embers, falling leaves and snow
+- Mining islands and the Dungeon Hub are cut open so you can see inside
+- Lotus Atoll is a free interpretation of its theme for now
+- For 26.2 and 26.3; 26.4 stays on 5.0.195 for now
+
 ## 5.0.195
 - Slayer: the boss bar no longer gets stuck on "Boss incoming" when mobs that don't count for the quest (e.g. Diana) give Combat XP
 - Slayer: the stats window moves aside when the Diana window is in the same place

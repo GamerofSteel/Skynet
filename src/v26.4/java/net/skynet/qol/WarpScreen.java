@@ -13,7 +13,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Queue;
 import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.imageio.ImageIO;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
@@ -30,6 +32,7 @@ import net.skynet.UiScale;
 import net.skynet.common.Chrome;
 import net.skynet.common.Fx;
 import net.skynet.common.World;
+import net.skynet.compat.Quads;
 import net.skynet.gui.Theme;
 import net.skynet.qol.WarpMenu.Isle;
 import net.skynet.qol.WarpMenu.Warp;
@@ -48,9 +51,18 @@ public final class WarpScreen extends Screen {
    private record Baked(Isle isle, byte[] img, byte[] glow, int w, int h, int cx, int cy, int key) {
    }
 
-   private static final Map<Isle, IsleArt.Art> ART = new HashMap<>();
+   private static final Identifier ATLAS = Identifier.fromNamespaceAndPath("skynet", "warp/atlas");
+   private static final Identifier HALO = Identifier.fromNamespaceAndPath("skynet", "warp/halo");
+   private static final Map<Isle, IsleMesh> MESH = new ConcurrentHashMap<>();
    private static final Map<Isle, Shot> SHOTS = new HashMap<>();
    private static final Queue<Baked> READY = new ConcurrentLinkedQueue<>();
+   /** Wechselnde Puffer: die Grafikkarte liest sie erst nach dem Zeichnen. */
+   private static final IsleMesh.Buf[] BUFS = new IsleMesh.Buf[12];
+   private static int buf = 0;
+   private static IsleMesh.Tiles tiles;
+   private static volatile byte[][] atlas;
+   /** Atlas liegt auf der Grafikkarte: ab dann dreht sich die Insel unter der Maus in 3D. */
+   private static boolean live = false;
    private static volatile int wanted = 0;
 
    private record Hit(int x, int y, int w, int h, Runnable left, Runnable right) {
@@ -61,6 +73,7 @@ public final class WarpScreen extends Screen {
 
    private final List<Hit> hits = new ArrayList<>();
    private final Map<Isle, Float> grow = new HashMap<>();
+   private final Map<Isle, Long> since = new HashMap<>();
    private final long opened = System.currentTimeMillis();
    private float f = 1.0F;
    private int W;
@@ -94,7 +107,7 @@ public final class WarpScreen extends Screen {
 
    // ---------------- Inselbilder ----------------
 
-   /** Inseln im Hintergrund genau in Bildschirmgröße rechnen, damit jeder Pixel scharf sitzt. */
+   /** Inseln im Hintergrund bauen und genau in Bildschirmgröße rechnen, damit jeder Pixel scharf sitzt. */
    private void bake() {
       int key = Math.round(this.k * this.dev * 1000.0F);
       if (key == wanted) {
@@ -102,39 +115,50 @@ public final class WarpScreen extends Screen {
       }
       wanted = key;
       float px = this.k * this.dev;
-      ResourceManager rm = this.minecraft.getResourceManager();
-      Thread t = new Thread(() -> {
-         synchronized (ART) {
-            Map<String, BufferedImage> tex = new HashMap<>();
-            for (Isle i : WarpMenu.ISLES) {
-               if (wanted != key) {
-                  return;
-               }
+      if (tiles == null) {
+         ResourceManager rm = this.minecraft.getResourceManager();
+         tiles = new IsleMesh.Tiles(n -> read(rm, n));
+      }
+      IsleMesh.Tiles ti = tiles;
+      List<Isle> todo = new ArrayList<>(WarpMenu.ISLES);
+      // Hub zuerst, er ist am größten
+      todo.sort((a, b) -> Integer.compare(b.w(), a.w()));
+      AtomicInteger next = new AtomicInteger();
+      AtomicInteger left = new AtomicInteger(todo.size());
+      int threads = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2));
+      for (int n = 0; n < threads; n++) {
+         Thread t = new Thread(() -> {
+            for (int j = next.getAndIncrement(); j < todo.size() && wanted == key; j = next.getAndIncrement()) {
+               Isle i = todo.get(j);
                try {
-                  IsleArt.Art a = ART.get(i);
-                  if (a == null) {
-                     a = IsleArt.render(i.name(), n -> tex.computeIfAbsent(n, q -> read(rm, q)));
-                     ART.put(i, a);
-                  }
-                  float s = i.w() * px / a.img().getWidth();
-                  BufferedImage small = IsleArt.pad(IsleArt.scale(a.img(), s), PAD);
-                  READY.add(new Baked(i, png(small), png(IsleArt.glow(small, PAD)), small.getWidth(), small.getHeight(),
-                     Math.round(a.cx() * s) + PAD, Math.round(a.cy() * s) + PAD, key));
+                  IsleMesh m = MESH.computeIfAbsent(i, q -> new IsleMesh(Isles.build(q.name()), ti));
+                  IsleMesh.Art a = m.bake(Math.round(i.w() * px));
+                  BufferedImage img = IsleMesh.pad(a.img(), PAD);
+                  READY.add(new Baked(i, png(img), png(IsleMesh.glow(img, PAD)), img.getWidth(), img.getHeight(), a.cx() + PAD, a.cy() + PAD, key));
                } catch (Exception e) {
                   // Insel bleibt ohne Bild, Name und Klick funktionieren trotzdem
+                  System.err.println("[SkyNet] warp island " + i.name() + ": " + e);
+               }
+               if (left.decrementAndGet() == 0 && atlas == null) {
+                  try {
+                     atlas = new byte[][]{png(ti.image()), png(IsleMesh.halo())};
+                  } catch (IOException e) {
+                     // dann bleibt es bei den Standbildern
+                  }
                }
             }
-         }
-      }, "SkyNet warp map");
-      t.setDaemon(true);
-      t.start();
+         }, "SkyNet warp map " + n);
+         t.setDaemon(true);
+         t.setPriority(Thread.MIN_PRIORITY + 1);
+         t.start();
+      }
    }
 
    private static BufferedImage read(ResourceManager rm, String name) {
       try (InputStream in = rm.open(Identifier.withDefaultNamespace("textures/block/" + name + ".png"))) {
          return ImageIO.read(in);
       } catch (Exception e) {
-         return new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+         return null;
       }
    }
 
@@ -146,6 +170,15 @@ public final class WarpScreen extends Screen {
 
    /** Ein paar fertige Inseln pro Bild hochladen. */
    private static void upload(long now) {
+      if (!live && atlas != null) {
+         try {
+            register(ATLAS, NativeImage.read(atlas[0]));
+            register(HALO, NativeImage.read(atlas[1]));
+            live = true;
+         } catch (IOException e) {
+            atlas = null;
+         }
+      }
       for (int n = 0; n < 4; n++) {
          Baked b = READY.poll();
          if (b == null) {
@@ -261,7 +294,10 @@ public final class WarpScreen extends Screen {
       }
       upload(now);
       this.paths(g, now);
-      for (Isle i : WarpMenu.ISLES) {
+      // vergrößerte Inseln zuletzt, damit sie über ihren Nachbarn liegen
+      List<Isle> order = new ArrayList<>(WarpMenu.ISLES);
+      order.sort((a, b) -> Float.compare(this.rank(a), this.rank(b)));
+      for (Isle i : order) {
          boolean hit = found.isEmpty() && this.query.isBlank() || found.stream().anyMatch(w -> WarpMenu.isle(w) == i);
          this.isle(g, i, now, dt, hit);
       }
@@ -285,9 +321,14 @@ public final class WarpScreen extends Screen {
       return TOP + (int)(i.y() * (this.H - TOP - BOTTOM));
    }
 
+   /** Halbe Breite der Klickfläche; flache Inseln sind breiter als hoch. */
+   private int half(Isle i) {
+      return (int)(i.w() * this.k * (i.w() > 100 ? 0.5F : 0.6F));
+   }
+
    private boolean inIsle(Isle i, int mx, int my) {
       float hw = i.w() * this.k / 2.0F;
-      return Math.abs(mx - this.px(i)) <= hw && my >= this.py(i) - hw * 1.15F && my <= this.labelY(i) + 13;
+      return Math.abs(mx - this.px(i)) <= this.half(i) && my >= this.py(i) - hw * 1.15F && my <= this.labelY(i) + 13;
    }
 
    private int labelY(Isle i) {
@@ -316,26 +357,77 @@ public final class WarpScreen extends Screen {
       }
    }
 
+   private float rank(Isle i) {
+      return (this.hover == i || this.pop == i ? 2.0F : 0.0F) + this.grow.getOrDefault(i, 0.0F);
+   }
+
    private void isle(GuiGraphicsExtractor g, Isle i, long now, float dt, boolean lit) {
       boolean over = this.hover == i || this.pop == i;
       float gr = this.grow.getOrDefault(i, 0.0F);
-      gr += ((over ? 1.0F : 0.0F) - gr) * Math.min(1.0F, dt * 12.0F);
+      gr += ((over ? 1.0F : 0.0F) - gr) * Math.min(1.0F, dt * 9.0F);
+      if (!over && gr < 0.01F) {
+         gr = 0.0F;
+      }
       this.grow.put(i, gr);
       int x = this.px(i);
       int y = this.py(i);
       float bob = Math.round(Math.sin(now / 1100.0 + i.x() * 19.0F + i.y() * 7.0F) * 2.0 * this.dev) / this.dev;
       boolean here = WarpMenu.here(i, this.island);
       Shot s = SHOTS.get(i);
-      if (s != null) {
-         float sc = (1.0F + gr * 0.06F) / this.dev;
+      IsleMesh m = MESH.get(i);
+      if (s != null && m != null) {
+         // ab hier in Bildschirmpixeln; die Unterkante sitzt knapp über dem Namen
+         float w = i.w() * this.k * this.dev;
+         float mid = (m.top() + m.bottom()) / 2.0F;
+         float cy = (0.42F - (m.bottom() - m.top()) / 2.0F) * w;
+         float big = w * (1.0F + gr * (i.w() > 100 ? 0.22F : 0.55F));
          int a = (int)(255 * Math.min(1.0F, (now - s.at()) / 250.0F));
          g.pose().pushMatrix();
-         g.pose().translate(x, y + bob - gr * 2.0F);
-         g.pose().scale(sc, sc);
-         if (gr > 0.03F || here) {
-            blit(g, s.glow(), s, here && gr < 0.5F ? 0xFF50FF78 : (int)(gr * a) << 24 | 0xFFC94D);
+         g.pose().translate(x, y + bob - gr * 4.0F);
+         g.pose().scale(1.0F / this.dev, 1.0F / this.dev);
+         if (gr > 0.0F && live) {
+            int h = (int)(big * 0.80F);
+            g.pose().pushMatrix();
+            g.pose().translate(0.0F, cy);
+            g.pose().scale(h / 128.0F, h / 128.0F);
+            blit(g, HALO, new Shot(HALO, HALO, 256, 256, 128, 128, 0L), (int)(gr * (lit ? 0.75F : 0.2F) * a) << 24 | (here ? 0x50FF78 : 0xFFC94D));
+            g.pose().popMatrix();
          }
-         blit(g, s.id(), s, a << 24 | (lit ? 0xFFFFFF : 0x3C3660));
+         float yaw = 0.0F;
+         g.pose().translate(0.0F, cy - mid * big);
+         boolean drawn = false;
+         if (gr > 0.0F && live) {
+            Long from = this.since.computeIfAbsent(i, q -> now);
+            yaw = gr * 0.72F * (float)Math.sin((now - from) / 1900.0);
+            buf = (buf + 1) % BUFS.length;
+            if (BUFS[buf] == null) {
+               BUFS[buf] = new IsleMesh.Buf();
+            }
+            IsleMesh.Buf b = BUFS[buf];
+            m.live(yaw, big, 1.0F, now % 3600000L / 1000.0F, a / 255.0F, b);
+            if (!lit) {
+               // passt nicht zur Suche: genauso abdunkeln wie die Standbilder
+               for (int j = 0; j < b.n * 4; j++) {
+                  int c = b.c[j];
+                  b.c[j] = c & 0xFF000000 | (c >> 16 & 255) * 0x3C / 255 << 16 | (c >> 8 & 255) * 0x36 / 255 << 8 | (c & 255) * 0x60 / 255;
+               }
+            }
+            drawn = Quads.draw(g, ATLAS, b.v, b.c, b.n);
+         } else if (gr == 0.0F) {
+            this.since.remove(i);
+         }
+         if (!drawn) {
+            g.pose().pushMatrix();
+            g.pose().scale(big / w, big / w);
+            if (gr > 0.03F || here) {
+               blit(g, s.glow(), s, here && gr < 0.5F ? 0xFF50FF78 : (int)(gr * a) << 24 | 0xFFC94D);
+            }
+            blit(g, s.id(), s, a << 24 | (lit ? 0xFFFFFF : 0x3C3660));
+            g.pose().popMatrix();
+         }
+         if (lit && a == 255) {
+            this.dust(g, m, yaw, big, now, gr);
+         }
          g.pose().popMatrix();
       }
 
@@ -359,7 +451,7 @@ public final class WarpScreen extends Screen {
       }
       int hw = (int)(i.w() * this.k / 2.0F);
       int hy = y - (int)(hw * 1.15F);
-      this.hits.add(new Hit(x - hw, hy, hw * 2, ly + 13 - hy, () -> {
+      this.hits.add(new Hit(x - this.half(i), hy, this.half(i) * 2, ly + 13 - hy, () -> {
          if (this.pop != null && this.pop != i) {
             this.close();
          } else {
@@ -371,6 +463,72 @@ public final class WarpScreen extends Screen {
          this.pop = same ? null : i;
          Fx.sound("ui.button.click", 1.6F, 0.25F);
       }));
+   }
+
+   /** Rauch, Funken, Schnee, Blätter und Gischt an den Quellen der Insel; Koordinaten in Bildschirmpixeln. */
+   private void dust(GuiGraphicsExtractor g, IsleMesh m, float yaw, float width, long now, float gr) {
+      float[] o = new float[3];
+      int j = 0;
+      for (IsleWorld.Fx e : m.world.fx) {
+         j++;
+         boolean falls = e.t().equals("snow") || e.t().equals("leaf");
+         int n = 3 + (int)(gr * (falls || e.t().equals("spark") ? 12 : 5));
+         float period = switch (e.t()) {
+            case "smoke" -> 3800.0F;
+            case "ember" -> 2300.0F;
+            case "snow" -> 5200.0F;
+            case "leaf" -> 6500.0F;
+            case "mist" -> 1900.0F;
+            default -> 2100.0F;
+         };
+         for (int p = 0; p < n; p++) {
+            float h1 = IsleWorld.hash(p, j, 5);
+            double run = now % 86400000L / period + h1;
+            float t = (float)(run - Math.floor(run));
+            int turn = (int)Math.floor(run) & 1023;
+            float ax = (IsleWorld.hash(p, turn, j) * 2.0F - 1.0F) * e.r();
+            float az = (IsleWorld.hash(turn, p, j + 40) * 2.0F - 1.0F) * e.r();
+            float px = e.x() + ax;
+            float py = e.y();
+            float pz = e.z() + az;
+            float al = (float)Math.sin(t * Math.PI);
+            float size = 1.0F;
+            switch (e.t()) {
+               case "smoke" -> {
+                  px = e.x() + ax * 0.4F + t * 3.0F;
+                  pz = e.z() + az * 0.4F;
+                  py += t * 9.0F;
+                  size = 1.2F + t * 2.2F;
+                  al *= 0.42F;
+               }
+               case "ember" -> {
+                  py += t * 8.0F;
+                  px += (float)Math.sin(t * 9.0F + p) * 0.8F;
+                  size = 0.7F;
+               }
+               case "snow", "leaf" -> {
+                  py += 8.0F - t * 18.0F;
+                  px += (float)Math.sin(t * 7.0F + p) * 1.6F;
+                  size = 0.7F;
+                  al *= 0.9F;
+               }
+               case "mist" -> {
+                  py += t * 2.5F;
+                  size = 1.4F + t * 1.6F;
+                  al *= 0.35F;
+               }
+               default -> {
+                  py += IsleWorld.hash(p, turn, 77) * 5.0F + t;
+                  size = 0.6F;
+               }
+            }
+            m.point(yaw, px, py, pz, width, o);
+            int d = Math.max(1, Math.round(size * m.block(width)));
+            int x = Math.round(o[0]) - d / 2;
+            int y = Math.round(o[1]) - d / 2;
+            g.fill(x, y, x + d, y + d, (int)(255 * al) << 24 | e.rgb());
+         }
+      }
    }
 
    private void close() {
