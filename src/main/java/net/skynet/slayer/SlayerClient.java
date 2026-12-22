@@ -36,6 +36,10 @@ public class SlayerClient implements ClientModInitializer {
    private static volatile boolean pendingZealot = false;
    private static int ticks = 0;
 
+   public static net.minecraft.client.gui.screens.Screen trophies() {
+      return new TrophyScreen();
+   }
+
    public static void open() {
       pendingOpen = true;
    }

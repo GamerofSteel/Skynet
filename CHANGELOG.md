@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.204
+**Share Diana drops with your party**
+- New switch in the Diana menu under Sharing (party): your Diana drops go to party chat and everyone with SkyNet sees your roll in a small window, just like slayer drops. Off by default
+- Works both ways: one does Diana, the other slayers, and you see each other's rolls. Members need this version for the Diana look, older ones show it as a slayer roll
+
+**Trophy hall**
+- New: your best drops from slayers, dungeons, Diana, fishing and the skills stand on pedestals as 3D models, each in the light of its rarity
+- Scroll, arrow keys or a click to walk along, drag the item to turn it. Below: how often you got it, what it is worth and when it last dropped
+- Open it with `/skynet trophies` or from the stats menu
+
 ## 5.0.203
 **Diana**
 - Dug burrows no longer come back or stay on screen: Hypixel sends a few more particles after digging, those are ignored now. The block you clicked with the spade decides which burrow is gone

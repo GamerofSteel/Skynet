@@ -137,6 +137,8 @@ public final class Config {
       public boolean shareReceive = true;
       public boolean shareOnlyRare = false;
       public boolean autoShare = false;
+      /** Eigene Drops in den Party-Chat; Mitspieler mit SkyNet sehen denselben Spin */
+      public boolean partyDrops = false;
       public int shareSec = 75;
       public boolean petWarn = true;
       public boolean hudTarget = true;

@@ -133,17 +133,21 @@ public final class History {
       }
    }
 
-   private static boolean open = false;
+   private static java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> open = null;
 
    /** Nach dem Chat öffnen: der schließt sich erst nach dem Befehl */
    public static void show() {
-      open = true;
+      open = () -> new HistoryScreen(null);
+   }
+
+   public static void showTrophies() {
+      open = net.skynet.slayer.SlayerClient::trophies;
    }
 
    static void tick() {
-      if (open) {
-         open = false;
-         net.minecraft.client.Minecraft.getInstance().gui.setScreen(new HistoryScreen(null));
+      if (open != null) {
+         net.minecraft.client.Minecraft.getInstance().gui.setScreen(open.get());
+         open = null;
       }
       long now = System.currentTimeMillis();
       if (now - lastPoll < 5000L) {

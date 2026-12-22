@@ -138,16 +138,60 @@ public final class Drops {
       boolean sphinxReward = !test && Sphinx.rewardWindow() && owner != MythMob.SPHINX;
       boolean allowed = !treasure || Config.D.spinTreasure;
       int need = treasure ? Config.D.treasureMinRank : Math.min(Config.D.minRank, 5);
+      String sync = makeSync();
+      if (!test && Config.D.partyDrops && allowed && !sphinxReward && rank >= Math.max(1, need)) {
+         sendParty(name, owner, rank, sync);
+      }
+
       if (test || Config.D.spin && allowed && !sphinxReward && rank >= need) {
          HOLD.put(name.toLowerCase(Locale.ROOT), now + 300000L);
          synchronized (QUEUE) {
-            QUEUE.add(new Drops.Pending(name, id, owner, rank, 0.0, before + (test ? 0 : 1), before == 0));
+            QUEUE.add(new Drops.Pending(name, id, owner, rank, 0.0, before + (test ? 0 : 1), before == 0, null, sync));
          }
 
          Minecraft.getInstance().execute(() -> openNext(Minecraft.getInstance()));
       }
 
       return true;
+   }
+
+   /** Gleiches Format wie bei den Slayer-Drops; damit läuft der Spin bei allen in der Party gleich ab. */
+   static String makeSync() {
+      return Integer.toHexString(ThreadLocalRandom.current().nextInt())
+         + "-" + Math.max(0, Math.min(3, Config.D.gambleMode))
+         + "-" + Math.max(0, Math.min(100, Config.D.teaseChance))
+         + "-" + Math.max(3, Math.min(15, Config.D.spinSec))
+         + "-0-0";
+   }
+
+   static String message(String name, MythMob owner, int rank, String sync) {
+      return "[SkyNet] RNG Drop: " + name + (owner != null ? " (" + owner.display + ")" : "") + " R" + Math.max(1, Math.min(5, rank)) + " #" + sync;
+   }
+
+   private static void sendParty(String name, MythMob owner, int rank, String sync) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.getConnection() != null && net.skynet.common.Party.in) {
+         mc.getConnection().sendCommand("pc " + message(name, owner, rank, sync));
+      }
+   }
+
+   /** Drop eines Mitspielers: fertiger Spin für das kleine Fenster, null = kein Diana-Drop */
+   public static java.util.function.Supplier<net.skynet.common.SpinScreen> party(String who, String item, String mob, int rank, String sync) {
+      MythMob t = null;
+      for (MythMob m : MythMob.values()) {
+         if (mob != null && m.display.equalsIgnoreCase(mob.trim())) {
+            t = m;
+         }
+      }
+      MythMob.DropInfo di = t != null ? t.findDrop(item) : mob == null ? MythMob.findAny(item) : null;
+      if (t == null && di == null) {
+         return null;
+      }
+      MythMob owner = t != null ? t : MythMob.ownerOf(di);
+      String name = di != null ? di.name() : item;
+      String id = di != null ? SkyItems.idOf(di) : SkyItems.idOf(item);
+      int r = rank > 0 ? Math.min(5, rank) : di != null ? Math.max(1, di.rank()) : 3;
+      return () -> new SpinScreen(new Drops.Pending(name, id, owner, r, 0.0, 0, false, who, sync));
    }
 
    public static void tick(Minecraft mc) {
@@ -344,6 +388,6 @@ public final class Drops {
       handle("RARE DROP! (" + pick.name() + ")", true, t);
    }
 
-   public record Pending(String name, String id, MythMob type, int rank, double mf, int count, boolean first) {
+   public record Pending(String name, String id, MythMob type, int rank, double mf, int count, boolean first, String from, String sync) {
    }
 }

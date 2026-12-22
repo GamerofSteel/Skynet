@@ -21,12 +21,12 @@ public final class Hud {
    public static final int MINI_H = 108;
    public static final int MINI_VW = 480;
    public static final int MINI_VH = 270;
-   public static volatile SpinScreen mini = null;
+   public static volatile net.skynet.common.SpinScreen mini = null;
    /** Reveal, der nach einem Mini-Roll im selben kleinen Fenster weiterläuft. */
    public static volatile RevealScreen miniReveal = null;
 
    public static boolean miniBusy() {
-      SpinScreen m = mini;
+      net.skynet.common.SpinScreen m = mini;
       RevealScreen r = miniReveal;
       if (r != null && r.miniDone()) {
          miniReveal = null;
@@ -116,7 +116,7 @@ public final class Hud {
    }
 
    private static void paintMini(GuiGraphicsExtractor g, Font f, boolean preview) {
-      SpinScreen m = mini;
+      net.skynet.common.SpinScreen m = mini;
       RevealScreen r = miniReveal;
       Theme.box(g, -1, -1, 194, 110, -1073017322, Theme.alpha(-1750963, 176));
       if ((m != null || r != null) && !preview) {

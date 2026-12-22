@@ -506,6 +506,31 @@ public final class Gamble {
       Config.save();
    }
 
+   public interface Owned {
+      void add(String name, String id, int rank, String floor, long count);
+   }
+
+   /** Alle bisher gezählten Drops, für die Trophäenhalle */
+   public static void owned(Owned out) {
+      for (Map.Entry<String, Map<String, Integer>> f : Map.copyOf(Config.D.drops).entrySet()) {
+         String fk = f.getKey();
+         if (!fk.matches("[FM][1-7]")) {
+            continue;
+         }
+         boolean master = fk.charAt(0) == 'M';
+         int floor = fk.charAt(1) - '0';
+         for (Map.Entry<String, Integer> e : Map.copyOf(f.getValue()).entrySet()) {
+            Loot l = null;
+            for (Loot x : pool(floor, master)) {
+               if (x.name().equals(e.getKey())) {
+                  l = x;
+               }
+            }
+            out.add(e.getKey(), l == null ? null : l.id(), l == null ? 1 : l.rank(), fk, e.getValue());
+         }
+      }
+   }
+
    public static int total(String fk) {
       Map<String, Integer> m = Config.D.drops.get(fk);
       int t = 0;

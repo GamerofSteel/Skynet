@@ -842,6 +842,33 @@ public class DianaScreen extends Screen {
          mx,
          my
       );
+      y += this.row(
+         g,
+         x,
+         y,
+         w,
+         Theme.tr("Eigene Drops teilen", "Share my drops"),
+         Theme.tr("Meldet Diana-Drops im Party-Chat, Mitspieler mit SkyNet sehen deinen Roll", "Posts Diana drops in party chat, members with SkyNet see your roll"),
+         () -> Config.D.partyDrops,
+         () -> Config.D.partyDrops = !Config.D.partyDrops,
+         mx,
+         my
+      );
+      y += this.row(
+         g,
+         x,
+         y,
+         w,
+         Theme.tr("Party-Drops empfangen", "Receive party drops"),
+         Theme.tr("Slayer- und Diana-Rolls der anderen als kleines Fenster", "Slayer and Diana rolls of the others in a small window"),
+         () -> net.skynet.slayer.Config.D.partyRolls,
+         () -> {
+            net.skynet.slayer.Config.D.partyRolls = !net.skynet.slayer.Config.D.partyRolls;
+            net.skynet.slayer.Config.save();
+         },
+         mx,
+         my
+      );
       return y;
    }
 

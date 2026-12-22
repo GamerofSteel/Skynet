@@ -43,6 +43,8 @@ public final class Drops {
    private static final Set<Integer> BOUND = ConcurrentHashMap.newKeySet();
    private static volatile long lastPartyDropAt = 0L;
    private static final Deque<Drops.Pending> QUEUE = new ArrayDeque<>();
+   /** Diana-Drops aus der Party; laufen wie Slayer-Drops im kleinen Fenster */
+   private static final Deque<java.util.function.Supplier<net.skynet.common.SpinScreen>> OTHERS = new ArrayDeque<>();
    private static final Set<String> BOSS_ONLY = Set.of("Enchanted Blaze Powder");
    private static final List<Object[]> WATCH = new ArrayList<>();
    private static volatile long lastDropChatAt = 0L;
@@ -310,7 +312,7 @@ public final class Drops {
          + (Config.D.reveal && (rank >= 4 || myst) ? 1 : 0);
    }
 
-   static long[] parseSync(String s) {
+   public static long[] parseSync(String s) {
       if (s == null) {
          return null;
       }
@@ -620,6 +622,20 @@ public final class Drops {
          di = SlayerType.findAny(item);
       }
 
+      if (t == null && (di == null || m.group(3) != null)) {
+         java.util.function.Supplier<net.skynet.common.SpinScreen> diana = net.skynet.Safe.get("diana party drop",
+            () -> net.skynet.diana.Drops.party(who, item, m.group(3), m.group(4) == null ? 0 : Integer.parseInt(m.group(4)), m.group(5)), null);
+         if (diana != null) {
+            synchronized (OTHERS) {
+               if (OTHERS.size() < 12) {
+                  OTHERS.add(diana);
+               }
+            }
+            mc.execute(() -> openNext(mc));
+            return true;
+         }
+      }
+
       String name = di != null ? di.name() : item;
       int rank = m.group(4) != null ? Math.max(1, Math.min(5, Integer.parseInt(m.group(4)))) : (di != null ? di.rank() : 3);
       if (t == null && di != null) {
@@ -655,7 +671,7 @@ public final class Drops {
 
    private static void openNext(Minecraft mc) {
       if (mc.player != null) {
-         SpinScreen mini = Hud.mini;
+         net.skynet.common.SpinScreen mini = Hud.mini;
          if (mini != null && mini.miniDone()) {
             Hud.mini = null;
          }
@@ -680,7 +696,15 @@ public final class Drops {
             }
 
             if (m != null) {
-               Hud.mini = (SpinScreen)new SpinScreen(m).asMini(480, 270);
+               Hud.mini = new SpinScreen(m).asMini(480, 270);
+            } else {
+               java.util.function.Supplier<net.skynet.common.SpinScreen> o;
+               synchronized (OTHERS) {
+                  o = OTHERS.poll();
+               }
+               if (o != null) {
+                  Hud.mini = o.get().asMini(480, 270);
+               }
             }
          }
 

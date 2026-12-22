@@ -7,13 +7,23 @@ import net.skynet.common.SpinScreen.Kind;
 import net.skynet.common.SpinScreen.Settings;
 
 public class SpinScreen extends net.skynet.common.SpinScreen {
+   private final String from;
+
    public SpinScreen(Drops.Pending p) {
+      this(p, net.skynet.slayer.Drops.parseSync(p.sync()));
+   }
+
+   private SpinScreen(Drops.Pending p, long[] s) {
       super(
          "Diana RNG",
-         new Drop(p.name(), p.id(), p.rank(), p.count(), p.first(), null),
+         new Drop(p.name(), p.id(), p.rank(), p.count(), p.first(), p.from()),
          kind(p.type()),
-         new Settings(Config.D.teaseChance, Config.D.gambleMode, Config.D.spinSec, Config.D.autoCloseSec)
+         s == null
+            ? new Settings(Config.D.teaseChance, Config.D.gambleMode, Config.D.spinSec, Config.D.autoCloseSec)
+            : new Settings((int)s[2], (int)s[1], (int)s[3], Config.D.autoCloseSec),
+         s == null ? java.util.concurrent.ThreadLocalRandom.current().nextLong() : s[0]
       );
+      this.from = p.from();
    }
 
    private static Kind kind(MythMob t) {
@@ -41,7 +51,9 @@ public class SpinScreen extends net.skynet.common.SpinScreen {
 
    @Override
    protected void onFinished(String name) {
-      Drops.spinFinished(name);
+      if (this.from == null) { // der Spin eines Mitspielers gibt eigene Items am Boden nicht frei
+         Drops.spinFinished(name);
+      }
    }
 
    @Override

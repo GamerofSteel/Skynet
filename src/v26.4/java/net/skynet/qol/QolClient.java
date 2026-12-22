@@ -46,6 +46,9 @@ public class QolClient implements ClientModInitializer {
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynet").then(ClientCommands.literal("history").executes(c -> {
          net.skynet.common.History.show();
          return 1;
+      })).then(ClientCommands.literal("trophies").executes(c -> {
+         net.skynet.common.History.showTrophies();
+         return 1;
       })).then(ClientCommands.literal("report").executes(c -> {
          net.skynet.common.Report.write();
          return 1;
