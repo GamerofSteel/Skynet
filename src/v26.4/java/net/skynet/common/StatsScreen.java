@@ -85,7 +85,8 @@ public class StatsScreen extends Screen {
          Fmt.tr("Gespeicherte Werte aller Module §8· §7live aktualisiert", "Saved values of every module §8· §7live updated"),
          new String[][]{{Fmt.tr("Tracker", "Trackers"), filled + "/" + this.secs.size()}},
          mx, my, this.adder());
-      Chrome.footer(g, this.font, this.W, this.H, AC, mx, my, this.adder(), null, null, this::onClose);
+      Chrome.footer(g, this.font, this.W, this.H, AC, mx, my, this.adder(), null,
+         List.<Object[]>of(new Object[]{"Session history", (Runnable)() -> this.minecraft.gui.setScreen(new HistoryScreen(null))}), this::onClose);
 
       // Suchfeld-Rahmen
       Theme.box(g, 16, Chrome.TOP, 262, 18, -16052454, this.search.isFocused() ? Theme.alpha(AC, 170) : -13945515);

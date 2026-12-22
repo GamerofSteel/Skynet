@@ -70,6 +70,7 @@ public final class Devices {
    }
 
    static void onChat(String l) {
+      Gamble.onChat(l);
       if (l.startsWith("[BOSS] Storm: I should have known that I stood no chance")) {
          reset();
          section = 0;

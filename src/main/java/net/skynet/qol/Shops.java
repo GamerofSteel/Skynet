@@ -66,6 +66,7 @@ final class Shops {
       if (st.isEmpty()) {
          return;
       }
+      net.skynet.dungeons.ChestValues.slot(s, g, sl);
       String t = Gui.title(s);
       if (QolConfig.D.croesusHelper && CROESUS.matcher(t).find()) {
          int r = run(Gui.lore(st));
@@ -104,6 +105,7 @@ final class Shops {
    }
 
    static void tooltip(ItemStack st, List<Component> lines) {
+      net.skynet.dungeons.ChestValues.tooltip(st, lines);
       if (!QolConfig.D.bitsValue || !(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s) || !BITS_MENU.matcher(Gui.title(s)).find()) {
          return;
       }

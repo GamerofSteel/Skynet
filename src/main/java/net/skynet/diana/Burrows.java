@@ -36,6 +36,13 @@ public final class Burrows {
    private static final Map<BlockPos, Burrows.Found> FOUND = new LinkedHashMap<>();
    public static volatile List<Burrows.Found> found = List.of();
    private static final List<Burrows.Guess> GUESSES = new ArrayList<>();
+   /** Gegrabene Blöcke mit Sperre bis: Hypixel schickt nach dem Graben noch kurz Partikel, die den Burrow sonst zurückholen. */
+   private static final Map<BlockPos, Long> DUG_AT = new LinkedHashMap<>();
+   private static BlockPos clicked = null;
+   private static long clickedAt = 0L;
+   private static boolean hooked = false;
+   /** Nummer des nächsten Burrows der zuletzt gegrabenen Kette, 0 = Kette fertig. */
+   private static int nextStep = 0;
    public static volatile List<Burrows.Guess> guesses = List.of();
    private static Burrows.Guess echoGuess = null;
    public static volatile String arrowRange = "";
@@ -135,6 +142,9 @@ public final class Burrows {
       }
       if (type >= -1) {
          BlockPos pos = snap(mc.level, BlockPos.containing(p.x(), p.y(), p.z()).below());
+         if (justDug(pos, now)) {
+            return;
+         }
          Burrows.Found f = FOUND.computeIfAbsent(pos, Burrows.Found::new);
          if (type == -1) {
             f.enchant = true;
@@ -145,6 +155,48 @@ public final class Burrows {
          lastActivity = now;
       } else if (o.getType() == ParticleTypes.DRIPPING_LAVA && count == 2 && near(speed, -0.5F)) {
          echoPoint(mc, new BurrowMath.V(p.x(), p.y(), p.z()), now);
+      }
+   }
+
+   private static boolean justDug(BlockPos pos, long now) {
+      for (Map.Entry<BlockPos, Long> e : DUG_AT.entrySet()) {
+         if (now < e.getValue() && e.getKey().distSqr(pos) <= 2.0) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   /** Nimmt einen gegrabenen Burrow weg und lässt ihn für die Zeit auch durch späte Partikel nicht wiederkommen. */
+   private static void forget(BlockPos pos, long ms) {
+      long now = System.currentTimeMillis();
+      FOUND.keySet().removeIf(q -> q.distSqr(pos) <= 2.0);
+      DUG_AT.values().removeIf(t -> t < now);
+      DUG_AT.merge(pos.immutable(), now + ms, Math::max);
+   }
+
+   private static void click(BlockPos pos) {
+      if (holdingSpade()) {
+         clicked = pos.immutable();
+         clickedAt = System.currentTimeMillis();
+      }
+   }
+
+   private static void hook() {
+      if (!hooked) {
+         hooked = true;
+         net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> {
+            if (level.isClientSide()) {
+               click(pos);
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+         });
+         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+            if (level.isClientSide()) {
+               click(hit.getBlockPos());
+            }
+            return net.minecraft.world.InteractionResult.PASS;
+         });
       }
    }
 
@@ -233,16 +285,24 @@ public final class Burrows {
          return;
       }
       pending = null;
+      // Der Pfeil beginnt über dem gegrabenen Block: kam er erst nach der Chatzeile, ist der Burrow jetzt sicher bekannt
+      BlockPos from = BlockPos.containing(p.ray.origin().x(), p.ray.origin().y(), p.ray.origin().z());
+      if (lastDug == null || from.distSqr(lastDug) < 144.0) {
+         forget(from, 60000L);
+      }
       Burrows.Guess g = new Burrows.Guess(List.of(), RANGES[p.range][5], "", now, false);
+      g.step = nextStep;
       g.ray = p.ray;
       g.rMin = RANGES[p.range][3];
       g.rMax = RANGES[p.range][4];
       if (aim(level, g)) {
          arrowRange = g.rMin + "–" + g.rMax + "m";
+         GUESSES.removeIf(o -> !o.echo && (o.step == 0 || o.pos().distSqr(g.pos()) < 64.0));
          if (!Config.D.keepOldGuesses) {
-            GUESSES.removeIf(o -> !o.echo);
-         } else {
-            GUESSES.removeIf(o -> !o.echo && o.pos().distSqr(g.pos()) < 64.0);
+            // andere angefangene Ketten bleiben stehen, aber höchstens zwei
+            while (GUESSES.stream().filter(o -> !o.echo).count() > 2) {
+               GUESSES.remove(GUESSES.stream().filter(o -> !o.echo).findFirst().get());
+            }
          }
          GUESSES.add(g);
          log("GUESS Pfeil " + g.pos().toShortString() + (g.exact ? " genau" : " ungefähr") + " Fehler=" + g.err + " Plätze=" + g.cands, null);
@@ -409,13 +469,18 @@ public final class Burrows {
       String s = Theme.strip(raw).trim();
       boolean dug = false;
       Matcher m;
+      int step = 0;
       if ((m = DUG.matcher(s)).find()) {
          chainPos = Integer.parseInt(m.group(1));
          chainLen = Integer.parseInt(m.group(2));
+         step = chainPos;
+         nextStep = chainPos + 1;
          dug = true;
       } else if ((m = FINISHED.matcher(s)).find()) {
          chainPos = 0;
          chainLen = Integer.parseInt(m.group(2));
+         step = Integer.parseInt(m.group(1));
+         nextStep = 0;
          dug = true;
          Config.D.chains++;
          Stats.chain();
@@ -428,7 +493,7 @@ public final class Burrows {
             Config.D.burrows++;
             Stats.burrow();
             Config.save();
-            burrowDug();
+            burrowDug(step);
          }
 
          if (dug || s.contains("Defeat all the burrow defenders") || s.contains("Defeat the burrow defenders")) {
@@ -438,7 +503,7 @@ public final class Burrows {
       }
    }
 
-   private static void burrowDug() {
+   private static void burrowDug(int step) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null) {
          return;
@@ -446,6 +511,7 @@ public final class Burrows {
       long now = System.currentTimeMillis();
       Vec3 me = mc.player.position();
       BlockPos best = null;
+      boolean sure = false;
       double bd = 81.0;
       for (BlockPos p : FOUND.keySet()) {
          double d = p.distToCenterSqr(me);
@@ -454,6 +520,11 @@ public final class Burrows {
             best = p;
          }
       }
+      // Der Block, der mit dem Spaten angeklickt wurde
+      if (clicked != null && now - clickedAt < 3000L && clicked.distToCenterSqr(me) < 81.0) {
+         best = clicked;
+         sure = true;
+      }
       // Der Pfeil beginnt genau über dem gegrabenen Block
       Burrows.Pending p = pending;
       if (p != null && now - p.at < 3000L) {
@@ -461,15 +532,26 @@ public final class Burrows {
          BlockPos from = BlockPos.containing(o.x(), o.y(), o.z());
          if (from.distToCenterSqr(me) < 81.0) {
             best = from;
+            sure = true;
          }
       }
+      clicked = null;
       if (best != null) {
-         BlockPos b = best;
-         FOUND.keySet().removeIf(q -> q.distSqr(b) <= 2.0);
-         measure(b);
+         forget(best, sure ? 60000L : 2500L);
+         measure(best);
       }
       lastDug = best != null ? best : mc.player.blockPosition();
+      // Jeder Guess kennt seine Nummer in der Kette. Burrow k gegraben: der nächste Guess mit Nummer k ist erledigt, egal wie weit er daneben lag.
+      Burrows.Guess done = null;
+      for (Burrows.Guess g : GUESSES) {
+         if (!g.echo && step > 1 && g.step == step && now - g.at > 300L && (done == null || g.pos().distSqr(lastDug) < done.pos().distSqr(lastDug))) {
+            done = g;
+         }
+      }
+      GUESSES.remove(done);
       GUESSES.removeIf(g -> g.pos().distToCenterSqr(me) < 144.0 && now - g.at > 1500L);
+      log("GEGRABEN " + step + "/" + chainLen + " " + lastDug.toShortString() + (sure ? "" : " unsicher") + (done == null ? "" : " Guess erledigt " + done.pos().toShortString())
+         + " offen=" + GUESSES.size() + " Burrows=" + FOUND.size(), null);
       dropEcho();
       logEcho();
       ECHO.clear();
@@ -506,6 +588,9 @@ public final class Burrows {
 
    public static void clear() {
       FOUND.clear();
+      DUG_AT.clear();
+      clicked = null;
+      nextStep = 0;
       found = List.of();
       GUESSES.clear();
       echoGuess = null;
@@ -545,6 +630,7 @@ public final class Burrows {
          clear();
          HubGround.newWorld();
       }
+      hook();
       long now = System.currentTimeMillis();
       Vec3 me = mc.player.position();
       boolean spade = holdingSpade();
@@ -583,7 +669,8 @@ public final class Burrows {
          BlockPos gp = g.pos();
          for (Burrows.Found fx : fl) {
             // der Burrow selbst ist sichtbar: Guess hat seine Arbeit getan
-            if (fx.pos.distSqr(gp) < (g.echo ? 64 : 20) || g.exact && g.cands.contains(fx.pos)) {
+            double off = fx.pos.distSqr(gp);
+            if (off < (g.echo ? 64 : 20) || g.exact && g.cands.contains(fx.pos) || !g.echo && !g.exact && fx.kind != Burrows.Kind.START && off < 900.0) {
                arrived = g;
                return true;
             }
@@ -752,6 +839,8 @@ public final class Burrows {
       public boolean combined;
       double err;
       int idx;
+      /** Der wievielte Burrow der Kette das ist, 0 = unbekannt. */
+      public int step;
       long nearSince;
       BurrowMath.Ray ray;
       int rMin;

@@ -159,6 +159,7 @@ public final class Sessions {
    static void buttons(GuiGraphicsExtractor g, int mx, int my) {
       Font f = Minecraft.getInstance().font;
       for (Map.Entry<String, Win> e : WINS.entrySet()) {
+         pace(g, f, e.getKey(), e.getValue());
          for (int b = 0; b < 2; b++) {
             int[] r = button(e.getKey(), b);
             if (r == null) {
@@ -177,6 +178,30 @@ public final class Sessions {
             g.pose().popMatrix();
          }
       }
+   }
+
+   /** Links über dem Fenster: laufende Session gegen den eigenen Schnitt (nur mit offenem Chat) */
+   private static void pace(GuiGraphicsExtractor g, Font f, String id, Win w) {
+      double p = History.pace(id);
+      int[] b = button(id, 0);
+      if (b == null || Double.isNaN(p)) {
+         return;
+      }
+      String s = (p >= 0.0 ? "▲ " : "▼ ") + Math.round(Math.abs(p)) + "% vs. average";
+      int tw = Math.round((f.width(s) + 6) * w.scale);
+      if (w.rect[0] + tw + 2 > b[0]) {
+         s = (p >= 0.0 ? "▲ " : "▼ ") + Math.round(Math.abs(p)) + "%";
+         tw = Math.round((f.width(s) + 6) * w.scale);
+         if (w.rect[0] + tw + 2 > b[0]) {
+            return;
+         }
+      }
+      g.pose().pushMatrix();
+      g.pose().translate(w.rect[0], b[1]);
+      g.pose().scale(w.scale, w.scale);
+      Theme.round(g, 0, 0, f.width(s) + 6, 11, 0xE010141E);
+      g.text(f, s, 3, 2, p >= 0.0 ? 0xFF55FF8A : 0xFFFF7A6A, false);
+      g.pose().popMatrix();
    }
 
    static boolean click(double mx, double my, int button) {
@@ -222,6 +247,7 @@ public final class Sessions {
          ready = true;
          init();
       }
+      History.tick();
       while (pauseKey != null && pauseKey.consumeClick()) {
          pauseShown();
       }

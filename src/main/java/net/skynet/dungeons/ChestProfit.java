@@ -3,7 +3,7 @@ package net.skynet.dungeons;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.regex.Matcher;
+
 import java.util.regex.Pattern;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -13,9 +13,9 @@ import net.minecraft.world.item.ItemStack;
 import net.skynet.common.Prices;
 
 public final class ChestProfit {
-   private static final Pattern COINS = Pattern.compile("([\\d,]+) Coins");
+
    private static final Pattern ESSENCE = Pattern.compile("(\\w+) Essence(?: x([\\d,]+))?");
-   private static final Pattern AMOUNT = Pattern.compile("\\sx([\\d,]+)$");
+
    private static final String[] CHESTS = new String[]{"Wood Chest", "Gold Chest", "Diamond Chest", "Emerald Chest", "Obsidian Chest", "Bedrock Chest"};
    private static final List<String> SKIP = List.of("Open Reward Chest", "Go Back", "Close", "Reroll Chest", "Previous Page", "Next Page", "Kismet Feather");
 
@@ -67,19 +67,7 @@ public final class ChestProfit {
                      }
                   }
                   if (name.equals("Open Reward Chest")) {
-                     for (String l : Gui.lore(st)) {
-                        Matcher m = COINS.matcher(l);
-                        if (m.find()) {
-                           cost += Double.parseDouble(m.group(1).replace(",", ""));
-                        }
-
-                        if (l.contains("Dungeon Chest Key")) {
-                           double k = Prices.value("DUNGEON_CHEST_KEY");
-                           if (!Double.isNaN(k)) {
-                              cost += k;
-                           }
-                        }
-                     }
+                     cost += Gamble.cost(Gui.lore(st));
                   } else {
                      String mcId = Gui.itemId(st);
                      if (!mcId.contains("glass_pane") && !mcId.equals("barrier") && (!mcId.equals("arrow") || !name.contains("Go Back"))) {
@@ -93,27 +81,10 @@ public final class ChestProfit {
                         }
 
                         if (!skip) {
-                           Matcher em = ESSENCE.matcher(name);
-                           String id = Gui.skyblockId(st);
-                           double v;
-                           if (!em.find() || id != null && !id.startsWith("ESSENCE")) {
-                              if (id == null) {
-                                 continue;
-                              }
-
-                              int n = st.getCount();
-                              Matcher am = AMOUNT.matcher(name);
-                              if (am.find()) {
-                                 n = Math.max(n, Integer.parseInt(am.group(1).replace(",", "")));
-                              }
-
-                              double per = Prices.value(id);
-                              v = Double.isNaN(per) ? Double.NaN : per * n;
-                           } else {
-                              int n = em.group(2) != null ? Integer.parseInt(em.group(2).replace(",", "")) : st.getCount();
-                              double per = Prices.value("ESSENCE_" + em.group(1).toUpperCase(Locale.ROOT));
-                              v = Double.isNaN(per) ? Double.NaN : per * n;
+                           if (Gamble.sbId(st, name) == null && !ESSENCE.matcher(name).find()) {
+                              continue;
                            }
+                           double v = Gamble.value(st, name, null);
 
                            boolean known = !Double.isNaN(v);
                            if (known) {

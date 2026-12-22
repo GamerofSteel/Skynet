@@ -21,6 +21,26 @@ public abstract class ClientPacketListenerMixin {
       }
    }
 
+   @Inject(method = "handleMovePlayer", at = @At("HEAD"))
+   private void skynet$beforeMove(net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.isSameThread() && mc.player != null) {
+         net.skynet.dungeons.TeleportMaze.before(mc.player.getX(), mc.player.getZ());
+      }
+   }
+
+   @Inject(method = "handleMovePlayer", at = @At("TAIL"))
+   private void skynet$moved(net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket packet, CallbackInfo ci) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.isSameThread() && mc.player != null) {
+         try {
+            net.skynet.dungeons.TeleportMaze.moved(mc.player.getX(), mc.player.getZ(), mc.player.getYRot(),
+               !packet.relatives().contains(net.minecraft.world.entity.Relative.Y_ROT));
+         } catch (Exception ignored) {
+         }
+      }
+   }
+
    @Inject(method = "handleParticleEvent", at = @At("HEAD"))
    private void skynet$particle(ClientboundLevelParticlesPacket packet, CallbackInfo ci) {
       if (Minecraft.getInstance().isSameThread()) {

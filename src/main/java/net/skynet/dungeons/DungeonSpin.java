@@ -48,7 +48,7 @@ public class DungeonSpin extends net.skynet.common.SpinScreen {
    @Override
    protected Screen afterWin() {
       return Config.D.gambleReveal && this.p.rank() >= 4
-         ? RevealScreen.dungeon(this.p.floor(), this.p.master(), this.p.name(), this.p.id(), this.p.rank(), this.p.value())
+         ? RevealScreen.dungeon(this.p.floor(), this.p.master(), this.p.name(), this.p.id(), this.p.rank(), this.p.value(), this.p.chest(), this.p.cost())
          : null;
    }
 

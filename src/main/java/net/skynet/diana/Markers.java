@@ -80,7 +80,7 @@ public final class Markers {
                      int col = warpTarget ? -11141121 : gs.color;
                      block(g, p, col, false);
                      beam(g, p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, col, main);
-                     String name = gs.echo ? "Echo" : (gs.combined ? "Guess §a✔" : "Guess" + (gs.index() > 0 ? " §8#" + (gs.index() + 1) : ""));
+                     String name = gs.echo ? "Echo" : "Guess" + (gs.step > 1 ? " " + gs.step + "/" + Burrows.chainLen : "") + (gs.combined ? " §a✔" : gs.index() > 0 ? " §8#" + (gs.index() + 1) : "");
                      label(g, mc.font, p.getX() + 0.5, p.getY() + 2.2, p.getZ() + 0.5, (warpTarget ? "§b§l" : "§f§l") + name + "§r" + dist(p), col, main);
                      if (Config.D.showSubGuesses) {
                         for (BlockPos s : gs.subs()) {

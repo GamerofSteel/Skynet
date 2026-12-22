@@ -30,7 +30,9 @@ public final class Gamble {
    private static final Pattern ESSENCE = Pattern.compile("(\\w+) Essence(?: x([\\d,]+))?");
    private static final Pattern BOOK = Pattern.compile("^([A-Za-z' -]+) ([IVX]+)$");
    private static final Pattern PET = Pattern.compile("^\\[Lvl \\d+\\] (.+)$");
-   private static final Pattern CROESUS = Pattern.compile("(Master Mode )?(?:The )?Catacombs.*?(?:Floor ([IVX]+)|Entrance)");
+   private static final Pattern CROESUS = Pattern.compile("(Master (?:Mode )?)?(?:The )?Catacombs.*?(?:Floor ([IVX]+)|Entrance)");
+   private static final Pattern REWARDS = Pattern.compile("^(?:WOOD|GOLD|DIAMOND|EMERALD|OBSIDIAN|BEDROCK) CHEST REWARDS$");
+   private static long rewardsAt = 0L;
    private static final LinkedHashSet<String> DONE = new LinkedHashSet<>();
    private static String lastFloor = "";
    private static String croesusFloor = "";
@@ -90,7 +92,83 @@ public final class Gamble {
       }
    }
 
-   public record Pending(String name, String id, int rank, int floor, boolean master, double value, String chest) {
+   public record Pending(String name, String id, int rank, int floor, boolean master, double value, String chest, double cost) {
+   }
+
+   private static Loot shard(String name, int rank) {
+      return new Loot(name + " Shard", rank, "SHARD_" + name.toUpperCase(Locale.ROOT).replace(' ', '_'));
+   }
+
+   /** SkyBlock-ID eines Kisten-Items. Shards heißen alle ATTRIBUTE_SHARD (oder gar nichts), gehandelt wird aber SHARD_NAME. */
+   static String sbId(ItemStack st, String name) {
+      String id = Gui.skyblockId(st);
+      String n = name.replaceAll("\\sx[\\d,]+$", "").trim();
+      if (!n.endsWith(" Shard") || id != null && !id.equals("ATTRIBUTE_SHARD")) {
+         return id;
+      }
+      return shardId(n);
+   }
+
+   /** ID zu einem Drop-Namen aus den Loot-Tabellen, sonst aus dem Bazaar */
+   static String idByName(String name) {
+      if (name.startsWith("[Lvl ") && name.endsWith(" Spirit")) {
+         return "PET_SPIRIT";
+      }
+      for (int f = 1; f <= 7; f++) {
+         for (Loot l : pool(f, true)) {
+            if (l.name().equalsIgnoreCase(name) && !l.id().equals("ENCHANTED_BOOK")) {
+               return l.id();
+            }
+         }
+      }
+      return net.skynet.bazaar.ItemId.byName(name);
+   }
+
+   static String shardId(String n) {
+      String r = net.skynet.bazaar.ItemId.resolve("ATTRIBUTE_SHARD", false, List.of(n));
+      return r != null && r.startsWith("SHARD_") ? r : "SHARD_" + n.substring(0, n.length() - 6).toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]+", "_");
+   }
+
+   /** Kosten der Kiste aus der Beschreibung des Öffnen-Knopfs: Coins und der Preis des Schlüssels. */
+   static double cost(List<String> lore) {
+      double cost = 0.0;
+      for (String l : lore) {
+         Matcher m = COINS.matcher(l);
+         if (m.find()) {
+            cost += Double.parseDouble(m.group(1).replace(",", ""));
+         }
+         if (l.contains("Dungeon Chest Key")) {
+            double k = Prices.value("DUNGEON_CHEST_KEY");
+            cost += Double.isNaN(k) ? 0.0 : k;
+         }
+      }
+      return cost;
+   }
+
+   /**
+    * Beim Kauf listet Hypixel den Inhalt im Chat auf. Shards tauchen danach nicht unbedingt im Inventar auf,
+    * deshalb zählt für sie (und alles andere mit gleichem Namen) die Chatzeile.
+    */
+   static void onChat(String line) {
+      long now = System.currentTimeMillis();
+      if (REWARDS.matcher(line).matches()) {
+         rewardsAt = now;
+         return;
+      }
+      if (now - rewardsAt > 2000L || view == null) {
+         return;
+      }
+      String n = line.replaceFirst("^RARE REWARD! ", "").replaceAll("\\sx[\\d,]+$", "").trim();
+      for (Seen s : view) {
+         if (s.key().equalsIgnoreCase(n)) {
+            List<Seen> left = new ArrayList<>(view);
+            left.remove(s);
+            view = left.isEmpty() ? null : left;
+            adjust(s.fk(), s.name(), 1);
+            DungeonsClient.msg("§7Drop saved: §f" + s.name() + " §8(" + s.fk() + ")");
+            return;
+         }
+      }
    }
 
    private record Item(String name, String id, String key, double value, int count) {
@@ -127,11 +205,11 @@ public final class Gamble {
       List.of(),
       List.of(
          recomb(5), new Loot("Bonzo's Staff", 4, "BONZO_STAFF"), new Loot("Bonzo's Mask", 3, "BONZO_MASK"), new Loot("Balloon Snake", 3, "BALLOON_SNAKE"),
-         book("Ultimate Jerry", "I", 3), new Loot("Red Nose", 2, "RED_NOSE"), fuming(2), book("Bank", "I", 2), brooch()
+         book("Ultimate Jerry", "I", 3), new Loot("Red Nose", 2, "RED_NOSE"), shard("Bonzo", 2), fuming(2), book("Bank", "I", 2), brooch()
       ),
       List.of(
-         new Loot("Adaptive Blade", 5, "STONE_BLADE"), recomb(4), new Loot("Red Scarf", 4, "RED_SCARF"), new Loot("Adaptive Belt", 3, "ADAPTIVE_BELT"),
-         new Loot("Scarf's Studies", 3, "SCARF_STUDIES"), fuming(2), book("Bank", "I", 2), book("Ultimate Wise", "I", 1), brooch()
+         recomb(5), new Loot("Adaptive Blade", 4, "STONE_BLADE"), new Loot("Red Scarf", 4, "RED_SCARF"), new Loot("Adaptive Belt", 3, "ADAPTIVE_BELT"),
+         new Loot("Scarf's Studies", 3, "SCARF_STUDIES"), shard("Scarf", 2), fuming(2), book("Bank", "I", 2), book("Ultimate Wise", "I", 1), brooch()
       ),
       List.of(
          new Loot("Adaptive Chestplate", 5, "ADAPTIVE_CHESTPLATE"), new Loot("Adaptive Leggings", 4, "ADAPTIVE_LEGGINGS"),
@@ -354,7 +432,7 @@ public final class Gamble {
 
    /** Wert eines Kisten-Items (inkl. Bücher, Essenz, Anzahl). NaN = unbekannt. */
    static double value(ItemStack st, String name, String[] outName) {
-      String id = Gui.skyblockId(st);
+      String id = sbId(st, name);
       Matcher em = ESSENCE.matcher(name);
       if (em.find() && (id == null || id.startsWith("ESSENCE"))) {
          int n = em.group(2) != null ? Integer.parseInt(em.group(2).replace(",", "")) : st.getCount();
@@ -390,6 +468,9 @@ public final class Gamble {
       Loot l = find(floor, master, it.key(), it.id());
       if (l != null) {
          return l.rank();
+      }
+      if (it.id().startsWith("SHARD_")) {
+         return it.value() >= 5.0E6 ? 3 : 2; // Shard, der noch in keiner Tabelle steht
       }
 
       return !Double.isNaN(it.value()) && it.value() >= 1.0E8 ? 4 : 0;
@@ -525,6 +606,7 @@ public final class Gamble {
 
       boolean titleOk = ChestProfit.isRewardChest(title);
       boolean hasOpen = false;
+      double cost = 0.0;
       List<Item> items = new ArrayList<>();
       StringBuilder sig = new StringBuilder(title);
 
@@ -537,6 +619,7 @@ public final class Gamble {
          String name = strip(Gui.name(st));
          if (isOpenButton(name)) {
             hasOpen = true;
+            cost = cost(Gui.lore(st));
             continue;
          }
 
@@ -546,7 +629,7 @@ public final class Gamble {
 
          String[] nm = new String[]{name};
          double v = value(st, name, nm);
-         String id = Gui.skyblockId(st);
+         String id = sbId(st, name);
          items.add(new Item(nm[0], id == null ? "" : id, keyOf(st), v, st.getCount()));
          sig.append('|').append(name).append('x').append(st.getCount());
       }
@@ -634,7 +717,7 @@ public final class Gamble {
       dbg(title, fl + ": Gamble mit '" + best.name() + "' (Rang " + bestRank + (sPlus ? ", Bedrock" : "") + ")");
 
       Loot l = find(floor, master, best.key(), best.id());
-      Pending p = new Pending(l != null ? l.name() : best.name(), l != null ? l.id() : best.id(), Math.max(1, bestRank), floor, master, best.value(), title);
+      Pending p = new Pending(l != null ? l.name() : best.name(), l != null ? l.id() : best.id(), Math.max(1, bestRank), floor, master, best.value(), title, cost);
       mc.player.closeContainer();
       mc.gui.setScreen(new DungeonSpin(p));
    }
@@ -688,7 +771,7 @@ public final class Gamble {
          any = true;
          String[] nm = new String[]{name};
          double v = value(st, name, nm);
-         String id = Gui.skyblockId(st);
+         String id = sbId(st, name);
          bestRank = Math.max(bestRank, rankOf(floor, master, new Item(nm[0], id == null ? "" : id, keyOf(st), v, st.getCount())));
       }
       if (!any) {
@@ -724,6 +807,6 @@ public final class Gamble {
    /** Test: /skynetd gamble f7|m7 – Spin mit dem Haupt-Drop des Floors. */
    public static void test(int floor, boolean master) {
       Loot best = table(floor, master).get(0);
-      testPending = new Pending(best.name(), best.id(), best.rank(), fc(floor), master, Double.NaN, "Bedrock Chest");
+      testPending = new Pending(best.name(), best.id(), best.rank(), fc(floor), master, Double.NaN, "Bedrock Chest", 2000000.0);
    }
 }

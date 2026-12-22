@@ -85,4 +85,9 @@ public final class Mc {
    public static void openUri(net.minecraft.util.Util.OS os, String url) {
       openUri(url);
    }
+
+   /** Ausschnitt (rw x rh ab u/v) einer Textur gestreckt auf w x h, eingefaerbt */
+   public static void tex(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.resources.Identifier id, int x, int y, float u, float v, int w, int h, int rw, int rh, int tw, int th, int tint) {
+      g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, id, x, y, u, v, w, h, rw, rh, tw, th, tint);
+   }
 }

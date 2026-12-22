@@ -285,6 +285,9 @@ public class DungeonsClient implements ClientModInitializer {
       );
       msg("§eSecrets: §f" + Secrets.list.size() + Theme.tr(" erkannt · ", " detected · ") + Secrets.roomLine() + " §7· " + Secrets.entityInfo);
       msg(Theme.tr("§eRaum: §f", "§eRoom: §f") + RoomMatcher.status() + (Puzzles.active.isEmpty() ? "" : " §7· Solver: §a" + Puzzles.active));
+      if (Puzzles.active.equals("Teleport Maze")) {
+         msg("§eMaze: §f" + TeleportMaze.debug());
+      }
       msg(Theme.tr("§eTüren: §f", "§eDoors: §f") + Doors.info + " §7· Wither " + Doors.wither.size());
       List<String> l;
       synchronized (Secrets.SKULL_DEBUG) {

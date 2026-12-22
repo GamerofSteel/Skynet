@@ -56,6 +56,20 @@ public final class ItemId {
       return r;
    }
 
+   /** Bazaar-ID zum Anzeigenamen, sonst Hypixels Item-Liste; null = unbekannt */
+   public static String byName(String name) {
+      String s = ids(Data.bazaar).id(name);
+      if (s != null) {
+         return s;
+      }
+      for (Data.Item i : Data.items.values()) {
+         if (Theme.clean(i.name()).equalsIgnoreCase(name)) {
+            return i.id();
+         }
+      }
+      return null;
+   }
+
    private static synchronized Ids ids(Map<String, Data.Bz> bz) {
       if (ids == null || from != bz || named != Data.items.size()) {
          Map<String, String> items = new HashMap<>();

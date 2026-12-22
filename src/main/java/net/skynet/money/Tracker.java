@@ -187,6 +187,10 @@ public final class Tracker {
       return PRICE.getOrDefault(item, Double.NaN);
    }
 
+   public static long activeTime() {
+      return activeMs;
+   }
+
    public static double sessionCoins() {
       double s = 0.0;
       for (Map.Entry<String, Long> e : COUNTS.entrySet()) {

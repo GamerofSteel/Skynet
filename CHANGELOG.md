@@ -1,5 +1,33 @@
 # Changelog
 
+## 5.0.203
+**Diana**
+- Dug burrows no longer come back or stay on screen: Hypixel sends a few more particles after digging, those are ignored now. The block you clicked with the spade decides which burrow is gone
+- Every guess knows its place in the chain ("Guess 4/10") and disappears with exactly that burrow, no matter how far off it was
+- Several chains at once: digging in one chain no longer removes the guess of the other
+- `diana-log.txt` now also lists every dug burrow, helpful for bug reports
+
+**Teleport Maze**
+- New solver without the FPS drops: marks are real boxes in the world now, the old screen drawing and the constant block search are gone
+- More exact: position and view direction are read straight from the teleport itself, and every jump narrows the answer down
+- Green is the right pad, yellow the ones still possible, red the used ones in your cell. A blue pad shows the way when you already know how to get there
+- All other dungeon lines (doors, paths, secrets, puzzles) are drawn with far less work too
+
+**Dungeons**
+- Bonzo Shard, Scarf Shard and all other shards are recognized in reward chests and count towards the chest profit, the drop tracker and the gamble animation
+- Croesus: open a run and every chest shows its profit right on the icon, the best one has a golden frame. The tooltip lists worth and cost
+- A drop you rolled now flies into its reward chest instead of your inventory, with the price for opening it
+- Floor 2: the Recombobulator 3000 is the golden drop now, the Adaptive Blade is RNGESUS
+- Fixed: Master Mode runs in Croesus used the loot table of the normal floor
+
+**Session history**
+- New: every session of 3 minutes and more is kept, also after a restart. Coins per day as a chart, the average and best hour of each method, and a list with the course of every session
+- Open it with `/skynet history`, from the stats menu or the History button in the session menus
+- With the chat open, session windows show how the running session compares to your average
+
+**Bug report**
+- New: `/skynet report` saves versions, errors, game messages and the Diana log in one file you can drop into Discord. Player names, player chat, ids and paths are taken out, nothing is sent
+
 ## 5.0.202
 **Pause and reset sessions**
 - Mining, Farming, Foraging, Fishing, Slayer, Zealot, Diana and Money sessions can be paused. Time, items, kills and coins during a pause don't count, lifetime stats still do

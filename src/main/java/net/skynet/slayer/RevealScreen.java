@@ -238,6 +238,17 @@ public final class RevealScreen extends Screen implements Cinematic {
       this(type, name, id, rank, 0, false, Double.NaN);
    }
 
+   /** Dungeon: der Drop liegt erst in der Kiste, ins Inventar kommt er nach dem Kauf. */
+   private String chest;
+   private double chestCost;
+
+   public static RevealScreen dungeon(int floor, boolean master, String name, String id, int rank, double price, String chest, double cost) {
+      RevealScreen r = dungeon(floor, master, name, id, rank, price);
+      r.chest = chest;
+      r.chestCost = cost;
+      return r;
+   }
+
    /** Dungeon-Reveal: gleiche Kinoszene, aber Floor-Boss, Floor-Look und Floor-Effekte (F1 Bonzo … F7 Necron). */
    public static RevealScreen dungeon(int floor, boolean master, String name, String id, int rank, double price) {
       return new RevealScreen(null, name, id, rank, Math.max(1, Math.min(7, floor)), master, price);
@@ -4173,13 +4184,15 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
    }
 
    private List<ItemStack> inv() {
-      if (this.from != null) {
+      if (this.from != null || this.floor > 0) {
          return null;
       }
 
       Minecraft mc = Minecraft.getInstance();
       return mc.player == null ? null : mc.player.getInventory().getNonEquipmentItems();
    }
+
+   private boolean shut;
 
    private void chooseTarget() {
       List<ItemStack> inv = this.inv();
@@ -4265,7 +4278,27 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
       float[] sl = slotLocal(this.tgt);
       float tx = pxp + sl[0] * ps;
       float ty = pyp + sl[1] * ps;
-      this.panel(g, pxp, pyp, ps, t);
+      boolean box = this.floor > 0;
+      float lid = box ? net.skynet.common.LootChest.lid(ct, this.landed ? t - this.landAt : -1L) : 0.0F;
+      if (box) {
+         tx = pxp + net.skynet.common.LootChest.X * ps;
+         ty = pyp + net.skynet.common.LootChest.MOUTH * ps;
+         glow(g, tx, ty, 90.0F * ps, this.col, (int)(30.0F + 70.0F * lid));
+         net.skynet.common.LootChest.back(g, this.chest, pxp, pyp, ps, lid, this.col);
+         long in = t - this.landAt;
+         if (this.landed && in < 320L) {
+            float k = easeIn(clamp(in / 320.0F));
+            this.item(g, tx, ty + 22.0F * ps * k, 16.0F * ps * (1.0F - 0.25F * k), 1.0F);
+         }
+         net.skynet.common.LootChest.front(g, this.chest, pxp, pyp, ps, lid, this.col);
+         if (this.landed && in >= 560L && !this.shut) {
+            this.shut = true;
+            snd("block.chest.close", 1.0F, 1.0F);
+            snd("block.iron_trapdoor.close", 0.8F, 0.6F);
+         }
+      } else {
+         this.panel(g, pxp, pyp, ps, t);
+      }
       float f = clamp((float)(ct - 350L) / 900.0F);
       float S = this.cardH * 0.46F;
       if (ct < 350L) {
@@ -4336,8 +4369,8 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
 
          float tf = clamp((float)(t - this.landAt) / 1100.0F);
          float outA = 1.0F - slideOut;
-         this.text(g, "+1 " + Theme.clean(this.name), tx, ty - s16 - 8.0F - 18.0F * easeOut(tf), 1.2F, a(this.col, (1.0F - tf * 0.4F) * outA));
-         String where = this.from != null
+         this.text(g, (box ? "" : "+1 ") + Theme.clean(this.name), tx, (box ? pyp - 20.0F : ty - s16 - 8.0F) - 18.0F * easeOut(tf), 1.2F, a(this.col, (1.0F - tf * 0.4F) * outA));
+         String where = box ? net.skynet.common.LootChest.label(this.chest, this.chestCost) : this.from != null
             ? "§b" + this.from + net.skynet.common.Theme.tr(" §7hat das gedroppt!", " §7got this drop!")
             : this.tgt < 0
             ?net.skynet.common.Theme.tr("Inventar voll – liegt am Boden", "Inventory full – it's on the ground")

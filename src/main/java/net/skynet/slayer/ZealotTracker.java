@@ -274,6 +274,10 @@ public final class ZealotTracker {
       }
    }
 
+   public static net.skynet.common.History.Now history() {
+      return new net.skynet.common.History.Now("", activeMs, 0.0, sessKills);
+   }
+
    public static void resetSession() {
       net.skynet.common.Sessions.clear("zealot");
       sessKills = 0L;

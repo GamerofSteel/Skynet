@@ -45,6 +45,10 @@ public final class Fishing {
       return lastCatch > net.skynet.common.World.levelAt() && System.currentTimeMillis() - lastCatch < 300_000L || castAt > 0L;
    }
 
+   public static net.skynet.common.History.Now history() {
+      return new net.skynet.common.History.Now("", activeMs, 0.0, sessionTotal);
+   }
+
    public static void reset() {
       Sessions.clear("fishing");
       SESSION.clear();

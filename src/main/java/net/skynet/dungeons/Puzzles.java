@@ -2,7 +2,6 @@ package net.skynet.dungeons;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -53,12 +52,6 @@ public final class Puzzles {
    private static volatile Set<BlockPos> beamDone = new HashSet<>();
    /** Letzte noch nicht feste Paarung; zweimal gleich = fest. */
    private static String beamPending = "";
-   private static volatile List<BlockPos> pads = new ArrayList<>();
-   private static final Set<BlockPos> usedPads = Collections.synchronizedSet(new HashSet<>());
-   private static volatile Set<BlockPos> padCands = new HashSet<>();
-   private static double[] lastPos = null;
-   private static long padScanAt = 0L;
-   private static int padJumps = 0;
    private static volatile List<int[]> icePath = new ArrayList<>();
    private static volatile String iceKey = "";
    private static volatile int iceY = 0;
@@ -76,13 +69,9 @@ public final class Puzzles {
       beamCreeper = null;
       beamPending = "";
       beamDone = new HashSet<>();
-      pads = new ArrayList<>();
-      usedPads.clear();
-      padCands = new HashSet<>();
-      padJumps = 0;
       icePath = new ArrayList<>();
       iceKey = "";
-      lastPos = null;
+      TeleportMaze.reset();
       Puzzles2.reset();
       Quiz.refresh();
    }
@@ -148,9 +137,7 @@ public final class Puzzles {
                case "creeper-room":
                   creeperTick(mc);
                   break;
-               case "teleport-pad-room":
-                  padsTick(mc);
-                  break;
+
                case "ice-path":
                   iceTick(mc);
                   break;
@@ -182,17 +169,7 @@ public final class Puzzles {
    }
 
    public static void fastTick(Minecraft mc) {
-      if (mc.player != null) {
-         double[] now = new double[]{mc.player.getX(), mc.player.getY(), mc.player.getZ()};
-         if (lastPos != null && (room().equals("teleport-pad-room") || "Teleport Maze".equals(active))) {
-            double d = Math.sqrt(Math.pow(now[0] - lastPos[0], 2.0) + Math.pow(now[2] - lastPos[2], 2.0));
-            if (d > 4.0 && d < 60.0 && (pads.isEmpty() || nearestPad(lastPos) != null && nearestPad(now) != null)) {
-               padJump(mc, lastPos, now);
-            }
-         }
-
-         lastPos = now;
-      }
+      TeleportMaze.tick(mc);
    }
 
    public static void onChat(String raw) {
@@ -301,9 +278,7 @@ public final class Puzzles {
                case "Creeper Beams":
                   creeperDraw(g);
                   break;
-               case "Teleport Maze":
-                  padsDraw(g, f);
-                  break;
+
                case "Ice Fill":
                   iceDraw(g);
                   break;
@@ -671,108 +646,6 @@ public final class Puzzles {
             Markers.outline(g, b.getX(), b.getY(), b.getZ(), b.getX() + 1, b.getY() + 1, b.getZ() + 1, col);
             Markers.wline(g, a.getX() + 0.5, a.getY() + 0.5, a.getZ() + 0.5, b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 2, Theme.alpha(col, 192));
          }
-      }
-   }
-
-   private static void padsTick(Minecraft mc) {
-      long now = System.currentTimeMillis();
-      if (now - padScanAt >= (pads.size() >= 20 ? 3000 : 1000)) {
-         padScanAt = now;
-         List<BlockPos> out = new ArrayList<>();
-         BlockPos c = mc.player.blockPosition();
-
-         for (int dx = -34; dx <= 34; dx++) {
-            for (int dz = -34; dz <= 34; dz++) {
-               for (int dy = -3; dy <= 3; dy++) {
-                  BlockPos p = c.offset(dx, dy, dz);
-                  if (mc.level.getBlockState(p).getBlock() == Blocks.END_PORTAL_FRAME && Secrets.inRoom(p.getX() + 0.5, p.getZ() + 0.5)) {
-                     out.add(p.immutable());
-                  }
-               }
-            }
-         }
-
-         if (out.size() >= pads.size()) {
-            pads = out;
-         }
-      }
-   }
-
-   private static void padJump(Minecraft mc, double[] from, double[] to) {
-      BlockPos a = nearestPad(from);
-      BlockPos b = nearestPad(to);
-      if (a != null) {
-         usedPads.add(a);
-      }
-
-      if (b != null) {
-         usedPads.add(b);
-      }
-
-      double yaw = Math.toRadians(mc.player.getYRot());
-      double fx = -Math.sin(yaw);
-      double fz = Math.cos(yaw);
-      Set<BlockPos> now = new HashSet<>();
-
-      for (BlockPos p : pads) {
-         if (!usedPads.contains(p)) {
-            double dx = p.getX() + 0.5 - to[0];
-            double dz = p.getZ() + 0.5 - to[2];
-            double len = Math.hypot(dx, dz);
-            if (!(len < 3.0)) {
-               double cos = (dx * fx + dz * fz) / len;
-               if (cos > Math.cos(Math.toRadians(6.0))) {
-                  now.add(p);
-               }
-            }
-         }
-      }
-
-      Set<BlockPos> prev = padCands;
-      Set<BlockPos> inter = new HashSet<>(prev);
-      inter.retainAll(now);
-      padCands = !prev.isEmpty() && !inter.isEmpty() ? inter : now;
-      padCands.removeIf(usedPads::contains);
-      padJumps++;
-   }
-
-   private static BlockPos nearestPad(double[] p) {
-      BlockPos best = null;
-      double bd = 6.25;
-
-      for (BlockPos b : pads) {
-         double d = Math.pow(b.getX() + 0.5 - p[0], 2.0) + Math.pow(b.getZ() + 0.5 - p[2], 2.0);
-         if (d < bd) {
-            bd = d;
-            best = b;
-         }
-      }
-
-      return best;
-   }
-
-   private static void padsDraw(GuiGraphicsExtractor g, Font f) {
-      synchronized (usedPads) {
-         for (BlockPos p : usedPads) {
-            Markers.outline(g, p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 0.8, p.getZ() + 1, -303249);
-         }
-      }
-
-      Set<BlockPos> c = padCands;
-      boolean sure = c.size() == 1;
-
-      for (BlockPos p : c) {
-         int col = sure ? -13315175 : -10390;
-         Markers.outline(g, p.getX(), p.getY(), p.getZ(), p.getX() + 1, p.getY() + 0.8, p.getZ() + 1, col);
-         if (sure) {
-            Markers.label(g, f, p.getX() + 0.5, p.getY() + 1.6, p.getZ() + 0.5, Theme.tr("§a§l✔ Dieses Pad", "§a§l✔ This pad"), col);
-            Markers.wline(g, p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, p.getX() + 0.5, p.getY() + 12, p.getZ() + 0.5, 3, Theme.alpha(col, 144));
-         }
-      }
-
-      if (!sure && c.size() > 1) {
-         BlockPos p = c.iterator().next();
-         Markers.label(g, f, p.getX() + 0.5, p.getY() + 1.6, p.getZ() + 0.5, "§e" + c.size() + Theme.tr(" mögliche Pads", " possible pads"), -10390);
       }
    }
 

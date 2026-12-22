@@ -43,6 +43,13 @@ public class QolClient implements ClientModInitializer {
       WarpMenu.register();
       Safe.run("helpers init", Helpers::register);
       Safe.run("waypoints init", Pins::register);
+      ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynet").then(ClientCommands.literal("history").executes(c -> {
+         net.skynet.common.History.show();
+         return 1;
+      })).then(ClientCommands.literal("report").executes(c -> {
+         net.skynet.common.Report.write();
+         return 1;
+      }))));
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynet").then(ClientCommands.literal("session")
          .then(ClientCommands.literal("pause").executes(c -> {
             net.skynet.common.Sessions.pauseShown();

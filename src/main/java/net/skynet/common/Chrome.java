@@ -208,6 +208,9 @@ public final class Chrome {
             bx += pill(g, font, bx, fy, p, held, ac, mx, my, hits, () -> Sessions.toggle(id)) + 6;
          }
       }
+      if (Sessions.known(id) && bx + font.width("History") + 22 < cx) {
+         bx += pill(g, font, bx, fy, "History", false, ac, mx, my, hits, () -> Minecraft.getInstance().gui.setScreen(new HistoryScreen(id))) + 6;
+      }
       pill(g, font, cx, fy, cl, true, ac, mx, my, hits, close);
       String foot = Fmt.tr("§8Nur Anzeige · keine Automatisierung", "§8Display only · no automation");
       int fw = font.width(foot);
