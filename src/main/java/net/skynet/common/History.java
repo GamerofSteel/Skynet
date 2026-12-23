@@ -127,7 +127,7 @@ public final class History {
          ALL.remove(0);
       }
       try {
-         JsonFile.write(file, GSON.toJson(ALL));
+         JsonFile.later(file, GSON.toJson(ALL));
       } catch (Exception e) {
          dirty = true;
       }

@@ -252,7 +252,7 @@ public final class Garden {
 
    // ---- Visitor-Menü ----
 
-   private static Object seenMenu;
+   private static final net.skynet.common.Weak seenMenu = new net.skynet.common.Weak();
    private static long seenAt = 0L;
    private static Offer shown;
    private static String visitor = "";
@@ -262,8 +262,8 @@ public final class Garden {
          return;
       }
       long now = System.currentTimeMillis();
-      if (seenMenu != s || now - seenAt > 500L) {
-         seenMenu = s;
+      if (!seenMenu.is(s) || now - seenAt > 500L) {
+         seenMenu.set(s);
          seenAt = now;
          shown = null;
          ItemStack accept = null;

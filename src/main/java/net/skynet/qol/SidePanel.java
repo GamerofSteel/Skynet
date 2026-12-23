@@ -79,11 +79,13 @@ public final class SidePanel {
    }
 
    public void paint(GuiGraphicsExtractor g, Font f, int w, int h) {
-      BarArt.rrect(g::fill, 1, 2, w, h, 5, 0x50000000);
-      BarArt.rrect(g::fill, 0, 0, w, h, 5, BarArt.mix(this.accent, 0xFFFFFFFF, 0.15F), BarArt.mix(this.accent, 0xFF10141E, 0.6F));
-      BarArt.rrect(g::fill, 1, 1, w - 2, h - 2, 4, 0xFF141926, 0xFF0D111A);
-      g.fillGradient(3, 1, w - 3, 16, BarArt.alpha(this.accent, 0x50), BarArt.alpha(this.accent, 0x10));
-      g.fill(5, 16, w - 5, 17, BarArt.alpha(this.accent, 0x90));
+      BarArt.Px px = net.skynet.gui.Boxes::add;
+      BarArt.rrect(px, 1, 2, w, h, 5, 0x50000000);
+      BarArt.rrect(px, 0, 0, w, h, 5, BarArt.mix(this.accent, 0xFFFFFFFF, 0.15F), BarArt.mix(this.accent, 0xFF10141E, 0.6F));
+      BarArt.rrect(px, 1, 1, w - 2, h - 2, 4, 0xFF141926, 0xFF0D111A);
+      net.skynet.gui.Boxes.add(3, 1, w - 3, 16, BarArt.alpha(this.accent, 0x50), BarArt.alpha(this.accent, 0x10));
+      net.skynet.gui.Boxes.add(5, 16, w - 5, 17, BarArt.alpha(this.accent, 0x90));
+      net.skynet.gui.Boxes.flush(g);
       g.text(f, "§l" + this.title, 7, 5, 0xFFF2F5FA, true);
       int y = 21;
       for (Row r : this.rows) {

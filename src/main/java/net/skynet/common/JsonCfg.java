@@ -65,7 +65,9 @@ public final class JsonCfg<T> {
       this.dirty = false;
       this.lastSave = System.currentTimeMillis();
       try {
-         JsonFile.write(this.path(), GSON.toJson(this.data));
+         JsonFile.later(this.path(), GSON.toJson(this.data));
+      } catch (java.util.ConcurrentModificationException e) {
+         this.dirty = true; // Daten wurden gerade geändert: beim nächsten Mal
       } catch (Throwable t) {
          LoggerFactory.getLogger("SkyNet").warn("Could not save " + this.file, t);
       }

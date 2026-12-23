@@ -23,7 +23,7 @@ public final class ChestValues {
    private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+)\\)$");
    private static final Pattern COINS = Pattern.compile("^([\\d,]+) Coins$");
 
-   private static Object screen;
+   private static final net.skynet.common.Weak screen = new net.skynet.common.Weak();
    private static long at;
    private static final Map<Integer, Value> VALUES = new HashMap<>();
    private static int best = -1;
@@ -101,10 +101,10 @@ public final class ChestValues {
 
    private static void scan(AbstractContainerScreen<?> s) {
       long now = System.currentTimeMillis();
-      if (s == screen && now - at < 500L) {
+      if (screen.is(s) && now - at < 500L) {
          return;
       }
-      screen = s;
+      screen.set(s);
       at = now;
       VALUES.clear();
       best = -1;
@@ -172,7 +172,7 @@ public final class ChestValues {
    }
 
    public static void tooltip(ItemStack st, List<Component> lines) {
-      if (!Config.D.chestProfit || !(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s) || s != screen || VALUES.isEmpty()
+      if (!Config.D.chestProfit || !(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s) || !screen.is(s) || VALUES.isEmpty()
          || !CHEST.matcher(Gui.name(st)).matches()) {
          return;
       }

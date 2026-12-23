@@ -1,5 +1,6 @@
 package net.skynet.qol;
 
+import net.skynet.gui.Boxes;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.awt.image.BufferedImage;
@@ -243,14 +244,14 @@ public final class WarpScreen extends Screen {
    public void extractBackground(GuiGraphicsExtractor g) {
       long now = System.currentTimeMillis();
       int mid = this.height * 6 / 10;
-      g.fillGradient(0, 0, this.width, mid, 0xFF080B22, 0xFF1C1648);
-      g.fillGradient(0, mid, this.width, this.height, 0xFF1C1648, 0xFF43235F);
+      Boxes.add(0, 0, this.width, mid, 0xFF080B22, 0xFF1C1648);
+      Boxes.add(0, mid, this.width, this.height, 0xFF1C1648, 0xFF43235F);
       Random r = new Random(7L);
       for (int i = 0; i < 110; i++) {
          int x = r.nextInt(Math.max(1, this.width));
          int y = r.nextInt(Math.max(1, this.height));
          int a = (int)(70 + 60 * Math.sin(now / (600.0 + r.nextInt(900)) + i));
-         g.fill(x, y, x + 1, y + 1, Theme.alpha(0xFFFFFFFF, Math.max(10, a)));
+         Boxes.add(x, y, x + 1, y + 1, Theme.alpha(0xFFFFFFFF, Math.max(10, a)));
       }
       // Wolkenbänke ziehen langsam vorbei
       for (int i = 0; i < 9; i++) {
@@ -260,9 +261,10 @@ public final class WarpScreen extends Screen {
          int y = this.height / 5 + r.nextInt(Math.max(1, this.height * 3 / 4));
          for (int j = 0; j < 4; j++) {
             int in = j == 0 ? cw / 4 : j == 1 ? cw / 9 : j == 2 ? 0 : cw / 6;
-            g.fill(x + in, y + j * 3, x + cw - in, y + j * 3 + 3, 0x12C9B8FF);
+            Boxes.add(x + in, y + j * 3, x + cw - in, y + j * 3 + 3, 0x12C9B8FF);
          }
       }
+      Boxes.flush(g);
    }
 
    @Override
@@ -352,9 +354,10 @@ public final class WarpScreen extends Screen {
             float t = (s + (now % 1400L) / 1400.0F) / n;
             int x = hx + (int)(dx * t);
             int y = hy + (int)(dy * t);
-            g.fill(x, y, x + 2, y + 1, Theme.alpha(on ? Gui.GOLD : 0xFFBFAEFF, on ? 0xC0 : 0x2C));
+            Boxes.add(x, y, x + 2, y + 1, Theme.alpha(on ? Gui.GOLD : 0xFFBFAEFF, on ? 0xC0 : 0x2C));
          }
       }
+      Boxes.flush(g);
    }
 
    private float rank(Isle i) {
@@ -437,8 +440,13 @@ public final class WarpScreen extends Screen {
       String cnt = i.warps().length > 1 ? String.valueOf(i.warps().length) : "";
       int tail = cnt.isEmpty() ? 0 : this.font.width(cnt) + 5;
       int nw = this.font.width(name) + 12 + tail;
-      Theme.rrect(g, x - nw / 2, ly, nw, 13, 5, over ? 0xF0362A78 : 0xD0120E30);
-      Theme.ring(g, x - nw / 2, ly, nw, 13, 5, here ? 0xFF7CFF9A : over ? Gui.GOLD : 0x607A4CFF);
+      Boxes.hold();
+      try {
+         Theme.rrect(g, x - nw / 2, ly, nw, 13, 5, over ? 0xF0362A78 : 0xD0120E30);
+         Theme.ring(g, x - nw / 2, ly, nw, 13, 5, here ? 0xFF7CFF9A : over ? Gui.GOLD : 0x607A4CFF);
+      } finally {
+         Boxes.release(g);
+      }
       g.text(this.font, name, x - nw / 2 + 6, ly + 3, !lit ? Theme.DIM : over ? Gui.GOLD : Theme.TEXT, false);
       if (tail > 0) {
          g.text(this.font, cnt, x - nw / 2 + nw - 6 - this.font.width(cnt), ly + 3, lit ? AC : Theme.DIM, false);
@@ -526,9 +534,10 @@ public final class WarpScreen extends Screen {
             int d = Math.max(1, Math.round(size * m.block(width)));
             int x = Math.round(o[0]) - d / 2;
             int y = Math.round(o[1]) - d / 2;
-            g.fill(x, y, x + d, y + d, (int)(255 * al) << 24 | e.rgb());
+            Boxes.add(x, y, x + d, y + d, (int)(255 * al) << 24 | e.rgb());
          }
       }
+      Boxes.flush(g);
    }
 
    private void close() {

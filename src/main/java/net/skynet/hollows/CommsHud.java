@@ -22,7 +22,7 @@ public final class CommsHud {
    private static final int DEFAULT_XP = 400;
    static final Comms RUN = new Comms();
    private static boolean widget = true;
-   private static Object readMenu;
+   private static final net.skynet.common.Weak readMenu = new net.skynet.common.Weak();
    private static HudBox box;
 
    private CommsHud() {
@@ -65,11 +65,11 @@ public final class CommsHud {
          RUN.update(l, System.currentTimeMillis());
       }
       if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && Gui.title(s).equals("Commissions")) {
-         if (readMenu != s) {
+         if (!readMenu.is(s)) {
             learn(s);
          }
       } else {
-         readMenu = null;
+         readMenu.set(null);
       }
    }
 
@@ -106,7 +106,7 @@ public final class CommsHud {
          return; // noch leer, nächster Tick
       }
       if (min > 0) {
-         readMenu = s;
+         readMenu.set(s);
          if (min != Config.D.commissionHotmXp) {
             Config.D.commissionHotmXp = min;
             Config.save();

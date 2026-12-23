@@ -13,7 +13,8 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.skynet.common.Look;
 
 public final class Config {
-   private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+   // kompakt: der Drop-Verlauf macht die Datei groß, sie wird während der Jagd laufend gespeichert
+   private static final Gson GSON = new GsonBuilder().create();
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("skynet-diana.json");
    public static Config.Data D = new Config.Data();
 
@@ -85,10 +86,13 @@ public final class Config {
    }
 
    public static void save() {
-      try {
-         net.skynet.common.JsonFile.write(FILE, GSON.toJson(D));
-      } catch (Exception var1) {
-      }
+      net.skynet.common.JsonFile.soon(FILE, () -> GSON.toJson(D));
+   }
+
+   /** Ohne die 3 s Sammelzeit, z. B. nach einem Drop. */
+   static void saveNow() {
+      save();
+      net.skynet.common.JsonFile.now(FILE);
    }
 
    public static final class Data {

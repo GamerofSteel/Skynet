@@ -67,7 +67,7 @@ public final class MoneyConfig {
       dirty = false;
       lastSave = System.currentTimeMillis();
       try {
-         net.skynet.common.JsonFile.write(file(), GSON.toJson(D));
+         net.skynet.common.JsonFile.later(file(), GSON.toJson(D));
       } catch (Exception e) {
          dirty = true; // beim nächsten Speichern erneut versuchen
       }

@@ -1,5 +1,6 @@
 package net.skynet.slayer;
 
+import net.skynet.gui.Boxes;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.util.ArrayList;
@@ -599,9 +600,10 @@ public final class RevealScreen extends Screen implements Cinematic {
          }
 
          if (hi > lo) {
-            g.fill(Math.round(lo), y, Math.round(hi), y + step, c);
+            Boxes.add(Math.round(lo), y, Math.round(hi), y + step, c);
          }
       }
+      Boxes.flush(g);
    }
 
    static void ellipse(GuiGraphicsExtractor g, float cx, float cy, float rx, float ry, int c) {
@@ -612,12 +614,13 @@ public final class RevealScreen extends Screen implements Cinematic {
             float yc = (y + step * 0.5F) / ry;
             float hw = rx * (float)Math.sqrt(Math.max(0.0F, 1.0F - yc * yc));
             if (hw >= 0.5F) {
-               g.fill(Math.round(cx - hw), Math.round(cy + y), Math.round(cx + hw), Math.round(cy + y) + step, c);
+               Boxes.add(Math.round(cx - hw), Math.round(cy + y), Math.round(cx + hw), Math.round(cy + y) + step, c);
             }
          }
       } else {
-         g.fill(Math.round(cx), Math.round(cy), Math.round(cx) + 1, Math.round(cy) + 1, c);
+         Boxes.add(Math.round(cx), Math.round(cy), Math.round(cx) + 1, Math.round(cy) + 1, c);
       }
+      Boxes.flush(g);
    }
 
    static void disc(GuiGraphicsExtractor g, float cx, float cy, float r, int c) {

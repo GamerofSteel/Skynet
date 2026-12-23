@@ -209,7 +209,7 @@ public final class StatusBars {
       int lx = sw / 2 - 91;
       int rx = sw / 2 + 10;
       long now = System.currentTimeMillis();
-      BarArt.Px px = (x0, y0, x1, y1, c) -> g.fill(x0, y0, x1, y1, c);
+      BarArt.Px px = net.skynet.gui.Boxes::add; // ein Balken = ein Element statt über hundert
 
       // Leben: rot bis zum Maximum, Absorption gold dahinter
       boolean rift = s.vit >= 0 && s.hp < 0;
@@ -233,6 +233,7 @@ public final class StatusBars {
       int hpCol = rift ? 0xFF8CFFB0 : cur > max ? 0xFFFFD45A : 0xFFFF7A88;
       out.add(new Part("bar_health", new int[]{lx - 2, y - 11, W + 4, 18}, () -> {
          BarArt.line(px, lx, y, W, base * k, rift ? BarArt.GREEN : BarArt.RED, extra * k, BarArt.GOLD, now);
+         net.skynet.gui.Boxes.flush(g);
          label(g, f, hpL, lx, ty, sc, hpCol);
       }));
 
@@ -246,6 +247,7 @@ public final class StatusBars {
          float km = preview ? 1.0F : mb + mo > 0.0F ? shownMana / (mb + mo) : 0.0F;
          out.add(new Part("bar_mana", new int[]{rx - 2, y - 11, W + 4, 18}, () -> {
             BarArt.line(px, rx, y, W, mb * km, BarArt.BLUE, mo * km, BarArt.TEAL, now);
+            net.skynet.gui.Boxes.flush(g);
             label(g, f, manaL, rx + W - f.width(manaL) * sc, ty, sc, 0xFF8CD2FF);
          }));
       }
@@ -273,6 +275,7 @@ public final class StatusBars {
          out.add(new Part("bar_vitality", new int[]{vx - 2, y - 11, vw + 4, 18}, () -> {
             label(g, f, v, lx - 5 - f.width(v) * sc, ty, sc, 0xFFFF8A70);
             BarArt.line(px, vx, y, vw, vs, BarArt.VITAL, 0.0F, BarArt.VITAL, now);
+            net.skynet.gui.Boxes.flush(g);
          }));
       } else if (QolConfig.D.vitality >= 0 && !rift) {
          String v = "♨ " + fmt(QolConfig.D.vitality);

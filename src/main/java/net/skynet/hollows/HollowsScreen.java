@@ -1,5 +1,6 @@
 package net.skynet.hollows;
 
+import net.skynet.gui.Boxes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,7 +32,7 @@ public class HollowsScreen extends Screen {
    }
 
    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float pt) {
-      g.fill(0, 0, this.width, this.height, -184088305);
+      Boxes.add(0, 0, this.width, this.height, -184088305);
       long now = System.currentTimeMillis();
       Crystal[] cs = Crystal.values();
 
@@ -39,7 +40,7 @@ public class HollowsScreen extends Screen {
          int x0 = this.width * i / cs.length;
          int x1 = this.width * (i + 1) / cs.length;
          float pu = (float)(0.5 + 0.5 * Math.sin(now / 1200.0 + i));
-         g.fillGradient(x0, 0, x1, 70, Theme.alpha(cs[i].color, (int)(16.0F + 16.0F * pu)), Theme.alpha(cs[i].color, 0));
+         Boxes.add(x0, 0, x1, 70, Theme.alpha(cs[i].color, (int)(16.0F + 16.0F * pu)), Theme.alpha(cs[i].color, 0));
       }
 
       Random r = new Random(11L);
@@ -52,9 +53,10 @@ public class HollowsScreen extends Screen {
          float x = sx + (float)Math.sin(now / 1600.0 + ph) * 5.0F;
          int a = (int)(50.0 + 70.0 * Math.abs(Math.sin(now / 650.0 + ph)));
          int c = Theme.alpha(cs[i % cs.length].color, a);
-         g.fill((int)x, (int)y, (int)x + 1, (int)y + 3, c);
-         g.fill((int)x - 1, (int)y + 1, (int)x + 2, (int)y + 2, c);
+         Boxes.add((int)x, (int)y, (int)x + 1, (int)y + 3, c);
+         Boxes.add((int)x - 1, (int)y + 1, (int)x + 2, (int)y + 2, c);
       }
+      Boxes.flush(g);
    }
 
    private boolean over(int mx, int my, int x, int y, int w, int h) {

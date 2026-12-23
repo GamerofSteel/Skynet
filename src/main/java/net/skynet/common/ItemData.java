@@ -3,6 +3,7 @@ package net.skynet.common;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -20,10 +21,12 @@ import java.util.Map.Entry;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.zip.GZIPInputStream;
 import net.fabricmc.loader.api.FabricLoader;
 
 public final class ItemData {
    private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).followRedirects(Redirect.NORMAL).build();
+   public static final String URL = "https://api.hypixel.net/v2/resources/skyblock/items";
    private static final Path CACHE = FabricLoader.getInstance().getConfigDir().resolve("skynet").resolve("sb-items.json");
    private static final Map<String, String> NAME_TO_ID = new ConcurrentHashMap<>();
    private static final Map<String, String> ID_TO_NAME = new ConcurrentHashMap<>();
@@ -53,27 +56,20 @@ public final class ItemData {
          CompletableFuture.runAsync(
             () -> {
                try {
-                  if (Files.exists(CACHE)) {
-                     parse(Files.readString(CACHE, StandardCharsets.UTF_8));
+                  if (!fresh() && Files.exists(CACHE)) {
+                     parse(Files.readString(CACHE, StandardCharsets.UTF_8)); // schon nutzbar, bis die neue Liste da ist
                   }
-               } catch (Exception var5) {
+               } catch (Exception e) {
+                  // wird gleich neu geladen
                }
 
                try {
-                  HttpResponse<String> r = HTTP.send(
-                     HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/resources/skyblock/items"))
-                        .header("User-Agent", "SkyNet/1")
-                        .timeout(Duration.ofSeconds(30L))
-                        .GET()
-                        .build(),
-                     BodyHandlers.ofString()
-                  );
-                  if (r.statusCode() == 200) {
-                     parse(r.body());
-                     Files.createDirectories(CACHE.getParent());
-                     Files.writeString(CACHE, r.body(), StandardCharsets.UTF_8);
-                  } else {
-                     started = false;
+                  String s = body();
+                  try {
+                     parse(s);
+                  } catch (RuntimeException e) {
+                     Files.deleteIfExists(CACHE); // beschädigt
+                     parse(body());
                   }
                } catch (Exception e) {
                   started = !RAW.isEmpty();
@@ -83,6 +79,46 @@ public final class ItemData {
             }
          );
       }
+   }
+
+   private static boolean fresh() {
+      try {
+         return Files.size(CACHE) > 1_000_000L && System.currentTimeMillis() - Files.getLastModifiedTime(CACHE).toMillis() < 12L * 3600000L;
+      } catch (Exception e) {
+         return false;
+      }
+   }
+
+   /** Hypixels Item-Liste als JSON-Text: höchstens alle 12 h geladen (gepackt), sonst die gespeicherte Datei. Nur im Hintergrund aufrufen. */
+   public static synchronized String body() throws Exception {
+      if (fresh()) {
+         return Files.readString(CACHE, StandardCharsets.UTF_8);
+      }
+      HttpResponse<byte[]> r = HTTP.send(
+         HttpRequest.newBuilder(URI.create(URL))
+            .header("User-Agent", "SkyNet/1")
+            .header("Accept-Encoding", "gzip")
+            .timeout(Duration.ofSeconds(30L))
+            .GET()
+            .build(),
+         BodyHandlers.ofByteArray()
+      );
+      if (r.statusCode() != 200) {
+         throw new IllegalStateException("HTTP " + r.statusCode());
+      }
+      byte[] b = r.body();
+      if ("gzip".equalsIgnoreCase(r.headers().firstValue("Content-Encoding").orElse(""))) {
+         try (GZIPInputStream in = new GZIPInputStream(new ByteArrayInputStream(b))) {
+            b = in.readAllBytes();
+         }
+      }
+      String s = new String(b, StandardCharsets.UTF_8);
+      try {
+         JsonFile.write(CACHE, s);
+      } catch (Exception e) {
+         // dann eben ohne Zwischenspeicher
+      }
+      return s;
    }
 
    static String clean(String s) {

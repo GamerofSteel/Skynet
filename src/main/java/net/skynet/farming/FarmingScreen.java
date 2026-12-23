@@ -1,5 +1,6 @@
 package net.skynet.farming;
 
+import net.skynet.gui.Boxes;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -185,8 +186,9 @@ public class FarmingScreen extends SkillScreen {
          int a = (int)(50.0 + 60.0 * Math.abs(Math.sin(now / 700.0 + ph)));
          int c = Theme.alpha(cols[i % cols.length], a);
          boolean flip = Math.sin(now / 400.0 + ph) > 0;
-         g.fill(x, (int)y, x + 3, (int)y + 1, c);
-         g.fill(flip ? x + 1 : x, (int)y + 1, flip ? x + 4 : x + 2, (int)y + 2, c);
+         Boxes.add(x, (int)y, x + 3, (int)y + 1, c);
+         Boxes.add(flip ? x + 1 : x, (int)y + 1, flip ? x + 4 : x + 2, (int)y + 2, c);
       }
+      Boxes.flush(g);
    }
 }

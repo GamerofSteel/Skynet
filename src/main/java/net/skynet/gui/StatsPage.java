@@ -410,7 +410,7 @@ public class StatsPage extends Page {
          for (String b : new String[]{"diamond", "platinum", "gold", "silver", "bronze"}) {
             int c = len(ub, b);
             if (c > 0) {
-               rows.add(row(Fmt.tr("Bestes " + cap(b) + " (Crops)", "Best " + cap(b) + " (crops)"), c + "/10"));
+               rows.add(row(Fmt.tr("Bestes " + cap(b) + " (Crops)", "Best " + cap(b) + " (crops)"), String.valueOf(c)));
             }
          }
       }

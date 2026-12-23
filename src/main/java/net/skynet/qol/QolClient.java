@@ -162,6 +162,7 @@ public class QolClient implements ClientModInitializer {
       });
       ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Safe.run("library hud off", SkyblockerOff::removeHud));
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
+         StoragePreview.save();
          QolConfig.flush();
          Auctions.flush();
       });

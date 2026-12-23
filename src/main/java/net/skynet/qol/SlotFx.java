@@ -212,8 +212,9 @@ public final class SlotFx {
    static void fuelBar(GuiGraphicsExtractor g, int x, int y, float f) {
       int w = Math.round(13 * f);
       int c = f < 0.2F ? 0xFFFF5C5C : f < 0.5F ? 0xFFFFC938 : 0xFF5CD0FF;
-      g.fill(x + 2, y + 13, x + 15, y + 15, 0xFF0E0A2A);
-      g.fill(x + 2, y + 13, x + 2 + w, y + 14, c);
+      net.skynet.gui.Boxes.add(x + 2, y + 13, x + 15, y + 15, 0xFF0E0A2A);
+      net.skynet.gui.Boxes.add(x + 2, y + 13, x + 2 + w, y + 14, c);
+      net.skynet.gui.Boxes.flush(g);
    }
 
    private static int parse(String s) {
@@ -249,10 +250,15 @@ public final class SlotFx {
    /** Kristall-Hintergrund: Verlauf nach unten heller, feiner Rand, Facette oben links. */
    static void crystal(GuiGraphicsExtractor g, int x, int y, int c, int opacityPct) {
       int a = Math.max(0, Math.min(255, opacityPct * 255 / 100));
-      Theme.rrect(g, x, y, 16, 16, 3, Theme.alpha(c, a * 22 / 100), Theme.alpha(c, a * 62 / 100));
-      Theme.ring(g, x, y, 16, 16, 3, Theme.alpha(c, a * 80 / 100));
-      g.fill(x + 2, y + 2, x + 6, y + 3, Theme.alpha(0xFFFFFFFF, a * 30 / 100));
-      g.fill(x + 2, y + 3, x + 3, y + 6, Theme.alpha(0xFFFFFFFF, a * 22 / 100));
+      net.skynet.gui.Boxes.hold();
+      try {
+         Theme.rrect(g, x, y, 16, 16, 3, Theme.alpha(c, a * 22 / 100), Theme.alpha(c, a * 62 / 100));
+         Theme.ring(g, x, y, 16, 16, 3, Theme.alpha(c, a * 80 / 100));
+         net.skynet.gui.Boxes.add(x + 2, y + 2, x + 6, y + 3, Theme.alpha(0xFFFFFFFF, a * 30 / 100));
+         net.skynet.gui.Boxes.add(x + 2, y + 3, x + 3, y + 6, Theme.alpha(0xFFFFFFFF, a * 22 / 100));
+      } finally {
+         net.skynet.gui.Boxes.release(g);
+      }
    }
 
    /** Vor dem Item: Zahlen, Cooldown, Such-Abdunkeln. */

@@ -306,7 +306,7 @@ public final class Gamble {
    }
 
    static String strip(String s) {
-      return s == null ? "" : s.replaceAll("§.", "").trim();
+      return net.skynet.common.Theme.strip(s).trim();
    }
 
    private static int romanToInt(String r) {

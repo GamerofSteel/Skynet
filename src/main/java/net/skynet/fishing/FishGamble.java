@@ -1,5 +1,6 @@
 package net.skynet.fishing;
 
+import net.skynet.gui.Boxes;
 import it.unimi.dsi.fastutil.ints.IntList;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -223,23 +224,23 @@ public final class FishGamble {
 
    public static String styleName(SeaCreature c) {
       return switch (styleFor(c)) {
-         case TIKI -> "Tiki-Turm";
+         case TIKI -> net.skynet.Fmt.tr("Tiki-Turm", "Tiki tower");
          case SNIPE -> "Sniper";
-         case STORM -> "Gewitter";
-         case JAWS -> "Ausbruch";
-         case REAPER -> "Sense";
-         case SHARK -> "Hai-Angriff";
-         case TIDE -> "Flut";
-         case ICE -> "Eisblock";
+         case STORM -> net.skynet.Fmt.tr("Gewitter", "Thunderstorm");
+         case JAWS -> net.skynet.Fmt.tr("Ausbruch", "Breach");
+         case REAPER -> net.skynet.Fmt.tr("Sense", "Scythe");
+         case SHARK -> net.skynet.Fmt.tr("Hai-Angriff", "Shark attack");
+         case TIDE -> net.skynet.Fmt.tr("Flut", "Flood");
+         case ICE -> net.skynet.Fmt.tr("Eisblock", "Ice block");
          case METEOR -> "Meteor";
-         case GATOR -> "Todesrolle";
-         case GEYSER -> "Lava-Geysir";
-         case SCUTTLE -> "Krabbler";
-         case PHANTOM -> "Spuk";
-         case INK -> "Tinte";
-         case HYDRA -> "Drei Köpfe";
-         case DRAKE -> "Sturzflug";
-         default -> "3D-Walze";
+         case GATOR -> net.skynet.Fmt.tr("Todesrolle", "Death roll");
+         case GEYSER -> net.skynet.Fmt.tr("Lava-Geysir", "Lava geyser");
+         case SCUTTLE -> net.skynet.Fmt.tr("Krabbler", "Crawler");
+         case PHANTOM -> net.skynet.Fmt.tr("Spuk", "Haunting");
+         case INK -> net.skynet.Fmt.tr("Tinte", "Ink");
+         case HYDRA -> net.skynet.Fmt.tr("Drei Köpfe", "Three heads");
+         case DRAKE -> net.skynet.Fmt.tr("Sturzflug", "Dive bomb");
+         default -> net.skynet.Fmt.tr("3D-Walze", "3D reel");
       };
    }
 
@@ -1255,8 +1256,9 @@ public final class FishGamble {
          float bx = (float)(sw * (0.12 + 0.26 * i) + 30 * Math.sin(ts * 0.3 + i));
          for (int y = 0; y < sh * 0.62; y += 4) {
             int x = (int)(bx + y * 0.42F);
-            g.fill(x, y, x + 18 + y / 16, y + 4, tint(0xFFF4C8, (int)(A * (0.05 + 0.025 * Math.sin(ts * 1.2 + i)) * (1.0 - fr.scope))));
+            Boxes.add(x, y, x + 18 + y / 16, y + 4, tint(0xFFF4C8, (int)(A * (0.05 + 0.025 * Math.sin(ts * 1.2 + i)) * (1.0 - fr.scope))));
          }
+         Boxes.flush(g);
       }
       }
       // Zielfernrohr: schwarzer Rand außerhalb des Kreises + Spyglass-Ring
@@ -1266,11 +1268,17 @@ public final class FishGamble {
          int cx = sw / 2, cy = sh / 2;
          g.fill(0, 0, sw, Math.max(0, cy - R), tint(0x000000, sa));
          g.fill(0, cy + R, sw, sh, tint(0x000000, sa));
-         for (int dy = -R; dy < R; dy++) {
+         for (int dy = -R; dy < R; ) {
             int hw = (int)Math.sqrt(Math.max(0, R * R - dy * dy));
-            g.fill(0, cy + dy, cx - hw, cy + dy + 1, tint(0x000000, sa));
-            g.fill(cx + hw, cy + dy, sw, cy + dy + 1, tint(0x000000, sa));
+            int e = dy + 1;
+            while (e < R && (int)Math.sqrt(Math.max(0, R * R - e * e)) == hw) {
+               e++; // gleich breite Zeilen zusammen
+            }
+            Boxes.add(0, cy + dy, cx - hw, cy + e, tint(0x000000, sa));
+            Boxes.add(cx + hw, cy + dy, sw, cy + e, tint(0x000000, sa));
+            dy = e;
          }
+         Boxes.flush(g);
          g.blit(RenderPipelines.GUI_TEXTURED, SCOPE, cx - R, cy - R, 0.0F, 0.0F, 2 * R, 2 * R, 256, 256, 256, 256, tint(0xFFFFFF, sa));
          // Fadenkreuz: rot kurz vor dem Schuss
          int cc = tint(fr.armed ? 0xFF3030 : 0x101010, sa);

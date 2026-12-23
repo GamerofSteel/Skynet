@@ -236,13 +236,11 @@ public final class Profit {
       rawLogged++;
       try {
          java.nio.file.Path f = net.minecraft.client.Minecraft.getInstance().gameDirectory.toPath().resolve("config/skynet/sacks-log.txt");
-         java.nio.file.Files.createDirectories(f.getParent());
          StringBuilder sb = new StringBuilder(String.format("%tT %s%n", System.currentTimeMillis(), plain));
          for (String h : hovers) {
             sb.append("  H: ").append(h.replace("\n", "\n     ")).append('\n');
          }
-         java.nio.file.Files.writeString(f, sb, java.nio.charset.StandardCharsets.UTF_8,
-            java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+         net.skynet.common.JsonFile.append(f, sb.toString(), 2_000_000L, false);
       } catch (Exception ex) {
          // optional
       }

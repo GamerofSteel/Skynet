@@ -127,7 +127,7 @@ public final class Drops {
             Config.D.drops.remove(0);
          }
 
-         Config.save();
+         Config.saveNow();
       }
 
       synchronized (WATCH) {

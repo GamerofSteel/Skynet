@@ -5,6 +5,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public final class Theme {
+   private static final net.skynet.common.Cleaner CLEAN = new net.skynet.common.Cleaner("✔✖✦⏣");
    public static final int BG = -184088305;
    public static final int CARD = -15789022;
    public static final int CARD2 = -15393746;
@@ -88,6 +89,6 @@ public final class Theme {
    }
 
    public static String clean(String s) {
-      return s == null ? "" : s.replaceAll("§.", "").replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Zs}✔✖✦⏣]", "").trim();
+      return CLEAN.of(s);
    }
 }

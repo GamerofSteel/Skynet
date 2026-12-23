@@ -12,7 +12,7 @@ import net.minecraft.world.item.ItemStack;
 /** Spoiler-Schutz: verdeckt eine Dungeon-Reward-Chest, bis Gamble entschieden hat (Spin startet oder nicht). */
 public final class ChestVeil implements ClientModInitializer {
     static final long HOLD = 500, MAX = 2500;
-    private static Object screen;
+    private static final net.skynet.common.Weak screen = new net.skynet.common.Weak();
     private static long opened, changed;
     private static String sig;
     private static boolean shown;
@@ -43,7 +43,7 @@ public final class ChestVeil implements ClientModInitializer {
     private static void draw(AbstractContainerScreen<?> cs, GuiGraphicsExtractor g, Minecraft mc) {
         if (Config.D == null || !Config.D.gamble) return;
         long now = System.currentTimeMillis();
-        if (cs != screen) { screen = cs; opened = now; changed = now; sig = null; shown = false; }
+        if (!screen.is(cs)) { screen.set(cs); opened = now; changed = now; sig = null; shown = false; }
         boolean reward = ChestProfit.isRewardChest(Gamble.strip(Gui.title(cs)));
         StringBuilder sb = new StringBuilder();
         for (Slot sl : Gui.chestSlots(cs)) {

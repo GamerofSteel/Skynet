@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.0.210
+**Faster**
+- The mod does much less work per frame. Measured in game on 26.4.1 (old → new, per frame): open chest 1.10 → 0.13 ms, Diana window and markers 0.28 → 0.09 ms, fishing menu 1.64 → 0.25 ms, foraging menu 1.04 → 0.11 ms, warp map 0.86 → 0.30 ms, trophy hall 0.43 → 0.06 ms, Titanoboa animation 1.51 → 0.48 ms
+- World markers, status bars, info windows, quick navigation and menu backgrounds are drawn in one piece instead of hundreds of small ones
+- Settings, statistics and logs are written in the background, so a dug burrow or a drop no longer causes a small stutter
+- Less memory: islands you left and menus you closed are no longer kept
+
+**Fixes**
+- Music: rewinding and restarting a song works for MP3 streams too (SoundCloud), it was ignored before
+- Music menu: the module tabs fit into the window, "Stats" was cut off
+- 26.4: the path to the blood room and the glow on the blood door stay until you enter the blood room
+- Stats: best contest crops no longer says "of 10", there are more crops now
+- Museum helper, fishing and mining menu: the remaining German texts are translated
+
 ## 5.0.209
 **New: auction helper**
 - Manage Auctions: a panel with all your auctions, compared with the lowest BIN. Undercut items get a red frame, sold ones a green frame, plus the coins waiting to be collected

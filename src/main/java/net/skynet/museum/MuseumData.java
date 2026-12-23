@@ -310,7 +310,7 @@ final class MuseumData {
    }
 
    static String strip(String s) {
-      return s == null ? "" : s.replaceAll("§.", "").trim();
+      return net.skynet.common.Theme.strip(s).trim();
    }
 
    static String norm(String s) {

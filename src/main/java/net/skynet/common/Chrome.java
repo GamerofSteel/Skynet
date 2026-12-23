@@ -1,5 +1,6 @@
 package net.skynet.common;
 
+import net.skynet.gui.Boxes;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -70,11 +71,11 @@ public final class Chrome {
 
    /** Hintergrund: Abdunkeln, pulsierender Akzent-Verlauf, aufsteigende Funken in Modulfarbe. */
    public static void background(GuiGraphicsExtractor g, int width, int height, int accent) {
-      g.fill(0, 0, width, height, -200865520);
+      Boxes.add(0, 0, width, height, -200865520);
       long now = System.currentTimeMillis();
       float pu = (float)(0.5 + 0.5 * Math.sin(now / 1400.0));
-      g.fillGradient(0, 0, width, height / 3, Theme.alpha(accent, (int)(22 + 14 * pu)), Theme.alpha(accent, 0));
-      g.fillGradient(0, height * 2 / 3, width, height, Theme.alpha(accent, 0), Theme.alpha(accent, 18));
+      Boxes.add(0, 0, width, height / 3, Theme.alpha(accent, (int)(22 + 14 * pu)), Theme.alpha(accent, 0));
+      Boxes.add(0, height * 2 / 3, width, height, Theme.alpha(accent, 0), Theme.alpha(accent, 18));
       Random r = new Random(11L);
       for (int i = 0; i < 26; i++) {
          float sp = 0.012F + r.nextFloat() * 0.02F;
@@ -82,8 +83,9 @@ public final class Chrome {
          float y = height - ((now * sp + r.nextFloat() * height) % (height + 20));
          int a = (int)(40 + 50 * Math.sin(now / 600.0 + i * 1.7));
          int s = 1 + r.nextInt(2);
-         g.fill((int)x, (int)y, (int)x + s, (int)y + s, Theme.alpha(i % 3 == 0 ? -1 : accent, Math.max(0, a)));
+         Boxes.add((int)x, (int)y, (int)x + s, (int)y + s, Theme.alpha(i % 3 == 0 ? -1 : accent, Math.max(0, a)));
       }
+      Boxes.flush(g);
    }
 
    /** Kopf: Icon + SkyNet, Tagline, großer Name, Status, Modul-Tabs, Chips rechts. */
@@ -119,7 +121,7 @@ public final class Chrome {
       g.text(font, Theme.fit(font, status, W - hx - 20), hx, 44, -1446409, false);
 
       // Modul-Tabs (dieselbe Leiste wie in Music)
-      ModuleTabs.strip(g, font, hx, 57, id, mx, my, hits);
+      ModuleTabs.strip(g, font, hx, 57, W - 10, id, mx, my, hits);
 
       // Chips rechts oben
       if (chips != null) {
@@ -140,15 +142,20 @@ public final class Chrome {
 
    /** Karte mit Akzentkante, wanderndem Glanz und Titel. */
    public static void card(GuiGraphicsExtractor g, Font font, int x, int y, int w, int h, String title, int ac) {
-      g.fill(x + 3, y + h, x + w - 3, y + h + 2, 805306368);
-      Theme.box(g, x, y, w, h, -15789022, -14735552);
-      g.fillGradient(x + 2, y + 2, x + w - 2, y + Math.min(h - 2, 40), Theme.alpha(ac, 30), Theme.alpha(ac, 0));
-      g.fill(x + 3, y + 1, x + w - 3, y + 2, Theme.alpha(ac, 204));
-      int sx = (int)(System.currentTimeMillis() / 7L % (w + 60)) - 30;
-      if (sx > 3 && sx < w - 23) {
-         g.fill(x + sx, y + 1, x + sx + 20, y + 2, -855638017);
+      Boxes.hold();
+      try {
+         Boxes.add(x + 3, y + h, x + w - 3, y + h + 2, 805306368);
+         Theme.box(g, x, y, w, h, -15789022, -14735552);
+         Boxes.add(x + 2, y + 2, x + w - 2, y + Math.min(h - 2, 40), Theme.alpha(ac, 30), Theme.alpha(ac, 0));
+         Boxes.add(x + 3, y + 1, x + w - 3, y + 2, Theme.alpha(ac, 204));
+         int sx = (int)(System.currentTimeMillis() / 7L % (w + 60)) - 30;
+         if (sx > 3 && sx < w - 23) {
+            Boxes.add(x + sx, y + 1, x + sx + 20, y + 2, -855638017);
+         }
+         Boxes.add(x + 10, y + 11, x + 13, y + 14, ac);
+      } finally {
+         Boxes.release(g);
       }
-      g.fill(x + 10, y + 11, x + 13, y + 14, ac);
       g.text(font, Theme.fit(font, title.toUpperCase(Locale.ROOT), w - 30), x + 17, y + 9, -7892824, false);
    }
 

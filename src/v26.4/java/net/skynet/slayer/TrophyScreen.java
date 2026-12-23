@@ -1,5 +1,6 @@
 package net.skynet.slayer;
 
+import net.skynet.gui.Boxes;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -168,20 +169,23 @@ public class TrophyScreen extends Screen {
       int gap = 124;
       for (int i = -1; i <= this.W / gap + 2; i++) {
          int x = Math.round(i * gap - (shift % gap + gap) % gap);
-         g.fillGradient(x + 26, 60, x + gap - 2, hor, 0x28000000, 0x60000000); // Nische
+         Boxes.hold();
+         Boxes.add(x + 26, 60, x + gap - 2, hor, 0x28000000, 0x60000000); // Nische
          RevealScreen.ellipse(g, x + 12 + gap / 2.0F, 62, (gap - 28) / 2.0F, 20, 0x24000000);
-         g.fillGradient(x, 40, x + 24, hor, 0xFF1B2034, 0xFF323A58);
-         g.fillGradient(x + 3, 40, x + 7, hor, 0x10FFFFFF, 0x26FFFFFF);
-         g.fillGradient(x + 17, 40, x + 24, hor, 0x30000000, 0x60000000);
-         g.fill(x - 4, hor - 10, x + 28, hor, 0xFF3A4364);
-         g.fill(x - 4, hor - 10, x + 28, hor - 9, 0x40FFFFFF);
-         g.fill(x - 4, hor, x + 28, hor + 26, 0x12A0B0E0); // Spiegelung
+         Boxes.add(x, 40, x + 24, hor, 0xFF1B2034, 0xFF323A58);
+         Boxes.add(x + 3, 40, x + 7, hor, 0x10FFFFFF, 0x26FFFFFF);
+         Boxes.add(x + 17, 40, x + 24, hor, 0x30000000, 0x60000000);
+         Boxes.add(x - 4, hor - 10, x + 28, hor, 0xFF3A4364);
+         Boxes.add(x - 4, hor - 10, x + 28, hor - 9, 0x40FFFFFF);
+         Boxes.add(x - 4, hor, x + 28, hor + 26, 0x12A0B0E0); // Spiegelung
+         Boxes.release(g);
       }
       for (int i = 0; i < 9; i++) { // Fugen im Boden
          float k = i / 8.0F;
          int y = hor + (int)((this.H - hor) * k * k);
-         g.fill(0, y, this.W, y + 1, 0x14FFFFFF);
+         Boxes.add(0, y, this.W, y + 1, 0x14FFFFFF);
       }
+      Boxes.flush(g);
       for (int i = -14; i <= 14; i++) {
          float o = i * 60.0F - shift % 60.0F;
          RevealScreen.line(g, this.W / 2.0F + o, hor, this.W / 2.0F + o * 4.2F, this.H, 1.0F, 0x12FFFFFF);
@@ -195,8 +199,9 @@ public class TrophyScreen extends Screen {
          float y = hor + 60 - (RevealScreen.rnd(i + 90) * (hor + 20) + now % 3600000L / 1000.0F * sp) % (hor + 20);
          float x = RevealScreen.rnd(i + 40) * this.W + (float)Math.sin(now / 1700.0 + i) * 9.0F;
          float tw = 0.4F + 0.6F * (float)Math.abs(Math.sin(now / 900.0 + i * 1.7));
-         g.fill((int)x, (int)y, (int)x + 1 + i % 2, (int)y + 1 + i % 2, RevealScreen.a(RevealScreen.mix(c, -1, 0.5F), (int)(110 * tw)));
+         Boxes.add((int)x, (int)y, (int)x + 1 + i % 2, (int)y + 1 + i % 2, RevealScreen.a(RevealScreen.mix(c, -1, 0.5F), (int)(110 * tw)));
       }
+      Boxes.flush(g);
    }
 
    private void podests(GuiGraphicsExtractor g, int mx, int my, long now) {

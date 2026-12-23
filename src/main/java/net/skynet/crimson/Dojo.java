@@ -41,7 +41,7 @@ public final class Dojo {
 
    static String test = "";
    private static long since;
-   private static Object level;
+   private static final net.skynet.common.Weak level = new net.skynet.common.Weak();
    private static final Map<BlockPos, Long> BLOCKS = new HashMap<>();
    private static final Map<Integer, Long> BORN = new HashMap<>();
    private static final Map<Integer, Vec3> STARTS = new HashMap<>();
@@ -78,9 +78,9 @@ public final class Dojo {
       if (test.isEmpty() || mc.player == null || mc.level == null) {
          return;
       }
-      if (level != mc.level) {
-         boolean fresh = level == null;
-         level = mc.level;
+      if (!level.is(mc.level)) {
+         boolean fresh = level.unset();
+         level.set(mc.level);
          if (!fresh && System.currentTimeMillis() - since > 5000L) {
             clear();
             return;

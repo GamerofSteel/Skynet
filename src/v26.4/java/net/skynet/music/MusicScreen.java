@@ -1,5 +1,6 @@
 package net.skynet.music;
 
+import net.skynet.gui.Boxes;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
@@ -262,8 +263,9 @@ public class MusicScreen extends Screen {
    private static void triRight(GuiGraphicsExtractor g, int x, int y, int h, int c) {
       for (int i = 0; i < h; i++) {
          int w = i < h / 2 ? i + 1 : h - i;
-         g.fill(x, y + i, x + w, y + i + 1, c);
+         Boxes.add(x, y + i, x + w, y + i + 1, c);
       }
+      Boxes.flush(g);
    }
 
    private static void triLeft(GuiGraphicsExtractor g, int x, int y, int h, int c) {
@@ -271,8 +273,9 @@ public class MusicScreen extends Screen {
 
       for (int i = 0; i < h; i++) {
          int w = i < h / 2 ? i + 1 : h - i;
-         g.fill(x + maxW - w, y + i, x + maxW, y + i + 1, c);
+         Boxes.add(x + maxW - w, y + i, x + maxW, y + i + 1, c);
       }
+      Boxes.flush(g);
    }
 
    private void iconButton(GuiGraphicsExtractor g, int x, int y, int s, int kind, boolean primary, int mx, int my, Runnable r) {
@@ -331,8 +334,9 @@ public class MusicScreen extends Screen {
          float yy = this.H - (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.H + 20);
          float xx = sx + (float)Math.sin(now / 1700.0 + ph) * 5.0F;
          int a = (int)(35.0 + 45.0 * Math.abs(Math.sin(now / 700.0 + ph)));
-         g.fill((int)xx, (int)yy, (int)xx + 1, (int)yy + 2, Theme.alpha(i % 3 == 0 ? -18905 : acc, a));
+         Boxes.add((int)xx, (int)yy, (int)xx + 1, (int)yy + 2, Theme.alpha(i % 3 == 0 ? -18905 : acc, a));
       }
+      Boxes.flush(g);
 
       // keine eigene Seitenleisten-Fläche mehr: gleicher Hintergrund wie in den anderen Modul-Menüs
       g.pose().popMatrix();

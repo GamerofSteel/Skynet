@@ -2,6 +2,9 @@ package net.skynet.qol;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
@@ -19,6 +22,7 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.skynet.common.JsonFile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,8 +37,17 @@ public final class StoragePreview {
    static final int COUNT = 27;
    private static final ItemStack[][] STORES = new ItemStack[COUNT][];
    private static String loadedFor = null;
-   private static boolean dirty = false;
+   /** Geänderte Seiten, die noch nicht gespeichert sind (die Arrays werden nie verändert, nur ersetzt). */
+   private static final Map<Integer, Page> CHANGED = new HashMap<>();
    private static long dirtyAt = 0L;
+   /**
+    * Nur im Speicher-Thread: Inhalt der Datei. Jede Seite wird genau einmal verschlüsselt, mit den Registries des Servers,
+    * auf dem sie geöffnet war – nach einem Serverwechsel ließen sich ihre Items sonst nicht mehr speichern.
+    */
+   private static CompoundTag root = new CompoundTag();
+
+   private record Page(RegistryOps<Tag> ops, ItemStack[] items) {
+   }
 
    private StoragePreview() {
    }
@@ -102,19 +115,19 @@ public final class StoragePreview {
                      a[i - 9] = menu.getSlot(i).getItem().copy();
                   }
                   STORES[idx] = a;
-                  dirty = true;
+                  CHANGED.put(idx, new Page(RegistryOps.create(NbtOps.INSTANCE, mc.level.registryAccess()), a));
                   dirtyAt = System.currentTimeMillis();
                }
             }
          }
       }
-      if (dirty && System.currentTimeMillis() - dirtyAt > 2000L) {
-         save(mc);
+      if (!CHANGED.isEmpty() && System.currentTimeMillis() - dirtyAt > 2000L) {
+         save();
       }
    }
 
-   private static Path file(Minecraft mc) {
-      return FabricLoader.getInstance().getConfigDir().resolve("skynet-storage").resolve(mc.player.getUUID() + ".nbt");
+   private static Path file(String who) {
+      return FabricLoader.getInstance().getConfigDir().resolve("skynet-storage").resolve(who + ".nbt");
    }
 
    private static void ensureLoaded(Minecraft mc) {
@@ -122,20 +135,31 @@ public final class StoragePreview {
       if (who.equals(loadedFor)) {
          return;
       }
-      if (dirty && loadedFor != null) {
-         return; // erst die alte Person speichern (passiert im nächsten save)
-      }
+      save(); // erst die Seiten der alten Person
       loadedFor = who;
-      for (int i = 0; i < COUNT; i++) {
-         STORES[i] = null;
-      }
-      Path f = file(mc);
+      Arrays.fill(STORES, null);
+      Path f = file(who);
+      RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, mc.level.registryAccess());
+      JsonFile.io(() -> {
+         ItemStack[][] got = read(f, ops);
+         mc.execute(() -> {
+            for (int i = 0; i < COUNT && who.equals(loadedFor); i++) {
+               if (STORES[i] == null) {
+                  STORES[i] = got[i];
+               }
+            }
+         });
+      });
+   }
+
+   private static ItemStack[][] read(Path f, RegistryOps<Tag> ops) {
+      ItemStack[][] got = new ItemStack[COUNT][];
+      root = new CompoundTag();
       if (!Files.exists(f)) {
-         return;
+         return got;
       }
       try {
-         CompoundTag root = NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap());
-         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, mc.level.registryAccess());
+         root = NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap());
          for (int i = 0; i < COUNT; i++) {
             if (!root.contains("s" + i)) {
                continue;
@@ -145,41 +169,40 @@ public final class StoragePreview {
             for (int k = 0; k < l.size(); k++) {
                a[k] = ItemStack.OPTIONAL_CODEC.parse(ops, l.get(k)).result().orElse(ItemStack.EMPTY);
             }
-            STORES[i] = a;
+            got[i] = a;
          }
       } catch (Exception e) {
-         net.skynet.common.JsonFile.broken(f, e);
+         JsonFile.broken(f, e);
       }
+      return got;
    }
 
-   private static void save(Minecraft mc) {
-      dirty = false;
-      if (loadedFor == null || mc.level == null) {
+   /** Beim Beenden: offene Seiten sofort. */
+   static void save() {
+      if (CHANGED.isEmpty()) {
          return;
       }
-      try {
-         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, mc.level.registryAccess());
-         CompoundTag root = new CompoundTag();
-         for (int i = 0; i < COUNT; i++) {
-            if (STORES[i] == null) {
-               continue;
-            }
-            ListTag l = new ListTag();
-            for (ItemStack st : STORES[i]) {
-               l.add(ItemStack.OPTIONAL_CODEC.encodeStart(ops, st == null ? ItemStack.EMPTY : st).result().orElse(new CompoundTag()));
-            }
-            root.put("s" + i, l);
+      Map<Integer, Page> pages = new HashMap<>(CHANGED);
+      CHANGED.clear();
+      Path f = file(loadedFor);
+      JsonFile.io(() -> {
+         try {
+            pages.forEach((i, p) -> {
+               ListTag l = new ListTag();
+               for (ItemStack st : p.items()) {
+                  l.add(ItemStack.OPTIONAL_CODEC.encodeStart(p.ops(), st).result().orElseGet(CompoundTag::new));
+               }
+               root.put("s" + i, l);
+            });
+            Files.createDirectories(f.getParent());
+            Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+            NbtIo.writeCompressed(root, tmp);
+            Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+         } catch (Exception e) {
+            LOG.warn("SkyNet: could not save storage preview: {}", e.toString());
          }
-         Path f = FabricLoader.getInstance().getConfigDir().resolve("skynet-storage").resolve(loadedFor + ".nbt");
-         Files.createDirectories(f.getParent());
-         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
-         NbtIo.writeCompressed(root, tmp);
-         Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-      } catch (Exception e) {
-         LOG.warn("SkyNet: could not save storage preview: {}", e.toString());
-      }
+      });
    }
-
    /** Mixin (extractTooltip): true = Vorschau gezeichnet, normaler Tooltip entfällt. */
    public static boolean draw(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Slot hovered, int mx, int my) {
       if (!QolConfig.D.storagePreview || hovered == null || !(s.getMenu() instanceof ChestMenu)) {

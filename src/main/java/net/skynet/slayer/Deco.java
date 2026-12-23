@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.skynet.gui.Boxes;
 
 /**
  * Slayer-Deko ohne Figuren/Köpfe: ein Effekt je Slayer, der am Kasten hängt (Schleim-/Bluttropfen, Netz,
@@ -42,6 +43,7 @@ public final class Deco {
          } catch (Throwable ex) {
             // Deko optional
          }
+         Boxes.flush(g);
       }
       switch (t) {
          case REVENANT -> drips(g, w, h, now, 0xFF7CFF3A, 0xFF2A8A18, true);
@@ -57,6 +59,7 @@ public final class Deco {
          default -> {
          }
       }
+      Boxes.flush(g);
       // Keine schwebenden Köpfe/Figuren mehr (User-Wunsch): nur Effekte, die am Kasten selbst hängen.
    }
 
@@ -79,13 +82,13 @@ public final class Deco {
             int x = x0 - i * 2 / 3 - i / 3;
             int y = y0 + i;
             double taper = Math.sin(Math.PI * i / Math.max(1, len - k));
-            g.fill(x - 1, y, x + 2, y + 1, withA(0xFF2A0404, (int)(scar * taper)));
-            g.fill(x, y, x + 1, y + 1, withA(0xFFB81E1E, (int)(scar * taper)));
+            Boxes.add(x - 1, y, x + 2, y + 1, withA(0xFF2A0404, (int)(scar * taper)));
+            Boxes.add(x, y, x + 1, y + 1, withA(0xFFB81E1E, (int)(scar * taper)));
             if (taper > 0.5) {
-               g.fill(x + 1, y, x + 2, y + 1, withA(0xFFFF9A8A, (int)(scar * 0.6 * taper)));
+               Boxes.add(x + 1, y, x + 2, y + 1, withA(0xFFFF9A8A, (int)(scar * 0.6 * taper)));
             }
             if (flash > 0) {
-               g.fill(x - 2, y - 1, x + 3, y + 2, withA(0xFFFFFFFF, flash / 3));
+               Boxes.add(x - 2, y - 1, x + 3, y + 2, withA(0xFFFFFFFF, flash / 3));
             }
          }
       }
@@ -109,11 +112,11 @@ public final class Deco {
 
    private static void paw(GuiGraphicsExtractor g, int x, int y, int a) {
       int c = withA(0xFFB9C6D6, a);
-      g.fill(x, y, x + 1, y + 1, c);
-      g.fill(x + 2, y - 1, x + 3, y, c);
-      g.fill(x + 4, y, x + 5, y + 1, c);
-      g.fill(x + 1, y + 2, x + 4, y + 4, c);
-      g.fill(x + 2, y + 4, x + 3, y + 5, c);
+      Boxes.add(x, y, x + 1, y + 1, c);
+      Boxes.add(x + 2, y - 1, x + 3, y, c);
+      Boxes.add(x + 4, y, x + 5, y + 1, c);
+      Boxes.add(x + 1, y + 2, x + 4, y + 4, c);
+      Boxes.add(x + 2, y + 4, x + 3, y + 5, c);
    }
 
    /**
@@ -132,7 +135,7 @@ public final class Deco {
       int mid = blend(bright, dark);
       int y0 = h - 1;
       // Spalten gleicher Dicke zusammenfassen (vorher 4 Rechtecke pro Pixelspalte)
-      g.fill(1, y0, w - 1, y0 + 1, withA(bright, 255));
+      Boxes.add(1, y0, w - 1, y0 + 1, withA(bright, 255));
       int runX = 1;
       int runTh = -1;
       for (int x = 1; x <= w - 1; x++) {
@@ -143,9 +146,9 @@ public final class Deco {
          }
          if (th != runTh) {
             if (runTh > 0) {
-               g.fill(runX, y0 + runTh, x, y0 + runTh + 2, withA(bright, 40));
-               g.fill(runX, y0 + 1, x, y0 + runTh - 1, withA(mid, 235));
-               g.fill(runX, y0 + runTh - 1, x, y0 + runTh, withA(dark, 235));
+               Boxes.add(runX, y0 + runTh, x, y0 + runTh + 2, withA(bright, 40));
+               Boxes.add(runX, y0 + 1, x, y0 + runTh - 1, withA(mid, 235));
+               Boxes.add(runX, y0 + runTh - 1, x, y0 + runTh, withA(dark, 235));
             }
             runX = x;
             runTh = th;
@@ -161,28 +164,28 @@ public final class Deco {
             // wachsen: Hals wird länger, Kugel dicker
             int len = (int)(p / 0.7 * 9);
             int r = len > 5 ? 2 : 1;
-            g.fill(x - 1, y0 + 1, x + 2, top + len, withA(mid, 235));
-            g.fill(x, y0 + 1, x + 1, top + len, withA(bright, 200));
+            Boxes.add(x - 1, y0 + 1, x + 2, top + len, withA(mid, 235));
+            Boxes.add(x, y0 + 1, x + 1, top + len, withA(bright, 200));
             blob(g, x, top + len, r, bright, mid, dark, 255);
          } else {
             // Kugel löst sich und fällt, Stummel zieht sich zurück
             double q = (p - 0.7) / 0.3;
             int stub = (int)((1 - q) * 4);
-            g.fill(x - 1, y0 + 1, x + 2, top + stub, withA(mid, 235));
+            Boxes.add(x - 1, y0 + 1, x + 2, top + stub, withA(mid, 235));
             int fy = top + 9 + (int)(q * q * 26);
             blob(g, x, fy, 2, bright, mid, dark, (int)(255 * (1 - q)));
-            g.fill(x, fy - 4, x + 1, fy - 2, withA(bright, (int)(120 * (1 - q))));
+            Boxes.add(x, fy - 4, x + 1, fy - 2, withA(bright, (int)(120 * (1 - q))));
          }
       }
    }
 
    /** Runder Tropfen mit Glow, dunklem Rand und Glanzpunkt. r=1: 3 px, r=2: 5 px. */
    private static void blob(GuiGraphicsExtractor g, int x, int y, int r, int bright, int mid, int dark, int a) {
-      g.fill(x - r - 1, y - r, x + r + 2, y + r + 2, withA(bright, a / 6));
-      g.fill(x - r, y - r + 1, x + r + 1, y + r, withA(dark, a));
-      g.fill(x - r + 1, y - r, x + r, y + r + 1, withA(dark, a));
-      g.fill(x - r + 1, y - r + 1, x + r, y + r, withA(mid, a));
-      g.fill(x - r + 1, y - r + 1, x - r + 2, y - r + 2, withA(0xFFFFFFFF, a * 3 / 4));
+      Boxes.add(x - r - 1, y - r, x + r + 2, y + r + 2, withA(bright, a / 6));
+      Boxes.add(x - r, y - r + 1, x + r + 1, y + r, withA(dark, a));
+      Boxes.add(x - r + 1, y - r, x + r, y + r + 1, withA(dark, a));
+      Boxes.add(x - r + 1, y - r + 1, x + r, y + r, withA(mid, a));
+      Boxes.add(x - r + 1, y - r + 1, x - r + 2, y - r + 2, withA(0xFFFFFFFF, a * 3 / 4));
    }
 
    private static int blend(int a, int b) {
@@ -190,12 +193,12 @@ public final class Deco {
    }
 
    private static void flames(GuiGraphicsExtractor g, int w, long now) {
-      g.fill(2, -2, w - 2, 0, 0x30FF8A1A); // Glut-Saum in einem Stück statt pro Flamme
+      Boxes.add(2, -2, w - 2, 0, 0x30FF8A1A); // Glut-Saum in einem Stück statt pro Flamme
       for (int x = 3; x < w - 3; x += 3) {
          double n = Math.sin(x * 0.7 + now / 110.0) + Math.sin(x * 0.23 - now / 170.0);
          int fh = (int)(3 + 3 * (n + 2) / 2);
-         g.fill(x, -fh, x + 2, 0, 0xB0FF7A1A);
-         g.fill(x, -Math.max(1, fh / 2), x + 2, 0, 0xD0FFD84A);
+         Boxes.add(x, -fh, x + 2, 0, 0xB0FF7A1A);
+         Boxes.add(x, -Math.max(1, fh / 2), x + 2, 0, 0xD0FFD84A);
       }
    }
 
@@ -206,8 +209,8 @@ public final class Deco {
          double t = ((now + seed * 13) % 3000) / 3000.0;
          int y = (int)(h - 2 - t * (h - 4));
          int a = (int)(220 * (1 - t));
-         g.fill(x - 1, y - 1, x + 2, y + 2, withA(col, a / 5));
-         g.fill(x, y, x + 1, y + 1, withA(col, a));
+         Boxes.add(x - 1, y - 1, x + 2, y + 2, withA(col, a / 5));
+         Boxes.add(x, y, x + 1, y + 1, withA(col, a));
       }
    }
 
@@ -222,7 +225,7 @@ public final class Deco {
             }
             if (on) {
                // gespiegelt: Spalten c..e-1 → x+len-e .. x+len-c
-               g.fill(x + row.length() - e, y + r, x + row.length() - c, y + r + 1, col);
+               Boxes.add(x + row.length() - e, y + r, x + row.length() - c, y + r + 1, col);
             }
             c = e;
          }
@@ -255,7 +258,7 @@ public final class Deco {
             if (ch != '.' && ch != ' ') {
                for (int k = 0; k + 1 < pal.length; k += 2) {
                   if ((Character)pal[k] == ch) {
-                     g.fill(x + c, yy, x + e, yy + 1, withA((Integer)pal[k + 1], a));
+                     Boxes.add(x + c, yy, x + e, yy + 1, withA((Integer)pal[k + 1], a));
                      break;
                   }
                }
@@ -297,7 +300,7 @@ public final class Deco {
       int x = (int)Math.round(spX);
       // dünner Faden nach oben, wenn sie steht (wie frisch abgeseilt)
       if (!moving) {
-         g.fill(x + 4, -9, x + 5, -5, 0x40E0E0E0);
+         Boxes.add(x + 4, -9, x + 5, -5, 0x40E0E0E0);
       }
       sprite(g, f, x, -5, 255, 1, 'x', 0xFF1A1418, 'b', 0xFF3A2C40, 'e', 0xFFFF3A3A);
    }
@@ -336,19 +339,19 @@ public final class Deco {
          int look = ph < 1300L ? -1 : ph < 2100L ? 1 : 0;
          int ey = y + 4;
          if (ey < 0) {
-            g.fill(wolfX + 2, ey, wolfX + 3, ey + 1, 0xFF2A2A2A);
-            g.fill(wolfX + 8, ey, wolfX + 9, ey + 1, 0xFF2A2A2A);
-            g.fill(wolfX + 2 + look, ey - 1, wolfX + 3 + look, ey, 0xFFFFD23C);
-            g.fill(wolfX + 8 + look, ey - 1, wolfX + 9 + look, ey, 0xFFFFD23C);
+            Boxes.add(wolfX + 2, ey, wolfX + 3, ey + 1, 0xFF2A2A2A);
+            Boxes.add(wolfX + 8, ey, wolfX + 9, ey + 1, 0xFF2A2A2A);
+            Boxes.add(wolfX + 2 + look, ey - 1, wolfX + 3 + look, ey, 0xFFFFD23C);
+            Boxes.add(wolfX + 8 + look, ey - 1, wolfX + 9 + look, ey, 0xFFFFD23C);
          }
       }
       // Pfoten krallen sich an die Kante
       if (rise >= 6) {
          for (int px : new int[]{wolfX - 4, wolfX + 12}) {
-            g.fill(px, -2, px + 3, 1, 0xFFB9C3CF);
-            g.fill(px, -2, px + 3, -1, 0xFFE6ECF2);
-            g.fill(px, 1, px + 1, 2, 0xFF6A7280);
-            g.fill(px + 2, 1, px + 3, 2, 0xFF6A7280);
+            Boxes.add(px, -2, px + 3, 1, 0xFFB9C3CF);
+            Boxes.add(px, -2, px + 3, -1, 0xFFE6ECF2);
+            Boxes.add(px, 1, px + 1, 2, 0xFF6A7280);
+            Boxes.add(px + 2, 1, px + 3, 2, 0xFF6A7280);
          }
       }
    }
@@ -388,7 +391,7 @@ public final class Deco {
          int a = since < 380L ? (int)(255 * (since - 120) / 260.0) : 255;
          sprite(g, ENDER, xNew, -12, a, 1, 'k', 0xFF120C18, 'p', 0xFFE07BFF);
          // Augen-Glow
-         g.fill(xNew + 1, -11, xNew + 6, -8, withA(0xFFC86BFF, a / 6));
+         Boxes.add(xNew + 1, -11, xNew + 6, -8, withA(0xFFC86BFF, a / 6));
          if (since < 520L) {
             burst(g, xNew + 3, -6, (since - 120) / 400.0);
          }
@@ -407,7 +410,7 @@ public final class Deco {
          int r = (int)(2 + p * 9);
          int x = cx + (int)(Math.cos(ang) * r);
          int y = cy + (int)(Math.sin(ang) * r * 0.8);
-         g.fill(x, y, x + 1, y + 1, withA(i % 3 == 0 ? 0xFFFFFFFF : 0xFFC86BFF, a));
+         Boxes.add(x, y, x + 1, y + 1, withA(i % 3 == 0 ? 0xFFFFFFFF : 0xFFC86BFF, a));
       }
    }
 
@@ -443,7 +446,7 @@ public final class Deco {
       int y = -14 + (int)Math.round(down * 10) + shake; // Biss: Fangspitzen bei y≈+2 (im Kasten)
       if (down > 0) {
          sprite(g, JAW, jawX, y, 255, 99, 'r', 0xFF7A0010, 'w', 0xFFF4EFE6);
-         g.fill(jawX + 1, y + 1, jawX + 14, y + 2, 0x60FF4A5A);
+         Boxes.add(jawX + 1, y + 1, jawX + 14, y + 2, 0x60FF4A5A);
       }
       // Blut an den Bissstellen
       if (ph > 350L) {
@@ -451,8 +454,8 @@ public final class Deco {
          int a = (int)(230 * (1 - q * q));
          for (int fx : new int[]{jawX + 2, jawX + 12}) {
             int by = 3 + (int)(q * 8);
-            g.fill(fx, 2, fx + 1, by, withA(0xFF9A0018, a));
-            g.fill(fx - 1, by, fx + 2, by + 2, withA(0xFFC8102A, a));
+            Boxes.add(fx, 2, fx + 1, by, withA(0xFF9A0018, a));
+            Boxes.add(fx - 1, by, fx + 2, by + 2, withA(0xFFC8102A, a));
          }
       }
    }}

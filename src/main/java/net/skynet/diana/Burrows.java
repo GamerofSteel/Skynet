@@ -1,17 +1,10 @@
 package net.skynet.diana;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.loader.api.FabricLoader;
@@ -76,12 +69,6 @@ public final class Burrows {
    /** Trefferquote dieser Sitzung: genau / alle Guesses, zu denen der Burrow danach gegraben wurde. */
    private static int exactHits = 0;
    private static int checked = 0;
-
-   private static final ExecutorService LOG = Executors.newSingleThreadExecutor(r -> {
-      Thread t = new Thread(r, "SkyNet Diana log");
-      t.setDaemon(true);
-      return t;
-   });
 
    private Burrows() {
    }
@@ -731,18 +718,7 @@ public final class Burrows {
             b.append("\n  ").append(v.x()).append(' ').append(v.y()).append(' ').append(v.z());
          }
       }
-      String line = b.append('\n').toString();
-      LOG.execute(() -> {
-         try {
-            Path f = FabricLoader.getInstance().getConfigDir().resolve("skynet").resolve("diana-log.txt");
-            Files.createDirectories(f.getParent());
-            if (Files.exists(f) && Files.size(f) > 2_000_000L) {
-               Files.move(f, f.resolveSibling("diana-log.old.txt"), StandardCopyOption.REPLACE_EXISTING);
-            }
-            Files.writeString(f, line, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-         } catch (Exception ignored) {
-         }
-      });
+      net.skynet.common.JsonFile.append(FabricLoader.getInstance().getConfigDir().resolve("skynet").resolve("diana-log.txt"), b.append('\n').toString(), 2_000_000L, true);
    }
 
    static boolean validGround(ClientLevel level, BlockPos p) {

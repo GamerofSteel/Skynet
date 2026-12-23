@@ -13,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.skynet.gui.Boxes;
 import net.skynet.gui.Theme;
 
 /**
@@ -58,7 +59,7 @@ public final class QuickNav {
    private static long clickedAt = 0L;
    private static String clickedCmd = "";
    private static long openedAt = 0L;
-   private static Object lastScreen = null;
+   private static final net.skynet.common.Weak lastScreen = new net.skynet.common.Weak();
 
    private QuickNav() {
    }
@@ -148,8 +149,8 @@ public final class QuickNav {
       if (!shown(s)) {
          return;
       }
-      if (lastScreen != s) {
-         lastScreen = s;
+      if (!lastScreen.is(s)) {
+         lastScreen.set(s);
          openedAt = System.currentTimeMillis();
       }
       long now = System.currentTimeMillis();
@@ -159,6 +160,8 @@ public final class QuickNav {
       Font f = Minecraft.getInstance().font;
       Hit hov = null;
       int idx = 0;
+      List<Look> top = new ArrayList<>(TOP.size());
+      List<Look> bottom = new ArrayList<>(BOTTOM.size());
       for (Hit hit : layout(s)) {
          boolean on = active(hit.tab(), title);
          boolean over = !on && mx >= hit.x() && mx < hit.x() + TW && my >= hit.y() && my < hit.y() + TH;
@@ -168,8 +171,14 @@ public final class QuickNav {
          // gestaffeltes Einblenden: jeder Reiter gleitet etwas später hinein
          float k = Math.max(0.0F, Math.min(1.0F, intro * 1.6F - idx * 0.06F));
          int slide = (int)((1.0F - k) * 6.0F) * (hit.top() ? 1 : -1);
-         tab(g, hit, on, over, now, slide, idx++);
+         Tab t = hit.tab();
+         int y = hit.y() + slide + (over ? (hit.top() ? -2 : 2) : 0);
+         boolean sent = clickedCmd.equals(t.cmd()) && now - clickedAt < 600L;
+         (hit.top() ? top : bottom).add(new Look(t, hit.x(), y, on, over, sent, (float)(0.5 + 0.5 * Math.sin(now / 520.0 + idx)), idx));
+         idx++;
       }
+      row(g, top, true, now);
+      row(g, bottom, false, now);
       if (hov != null) {
          Tab t = hov.tab();
          g.setComponentTooltipForNextFrame(f, List.of(
@@ -180,13 +189,44 @@ public final class QuickNav {
       }
    }
 
-   private static void tab(GuiGraphicsExtractor g, Hit hit, boolean on, boolean over, long now, int slide, int idx) {
-      Tab t = hit.tab();
-      int x = hit.x();
-      int y = hit.y() + slide + (over ? (hit.top() ? -2 : 2) : 0);
-      int c = t.color();
-      float pulse = (float)(0.5 + 0.5 * Math.sin(now / 520.0 + idx));
-      boolean sent = clickedCmd.equals(t.cmd()) && now - clickedAt < 600L;
+   /** Ein Reiter, so wie er in diesem Bild aussieht. */
+   private record Look(Tab tab, int x, int y, boolean on, boolean over, boolean sent, float pulse, int idx) {
+   }
+
+   /** Eine Reihe: alle Hintergründe als ein Element, dann die Icons, dann die Effekte. */
+   private static void row(GuiGraphicsExtractor g, List<Look> row, boolean top, long now) {
+      if (row.isEmpty()) {
+         return;
+      }
+      Boxes.hold();
+      try {
+         for (Look l : row) {
+            back(g, l, top);
+         }
+      } finally {
+         Boxes.release(g);
+      }
+      for (Look l : row) {
+         ItemStack st = icon(l.tab());
+         if (!st.isEmpty()) {
+            g.item(st, l.x() + (TW - 16) / 2, l.y() + (TH - 16) / 2);
+         }
+      }
+      for (Look l : row) {
+         if (l.on() || l.sent()) {
+            front(g, l, now);
+         }
+      }
+   }
+
+   private static void back(GuiGraphicsExtractor g, Look l, boolean topRow) {
+      int x = l.x();
+      int y = l.y();
+      int c = l.tab().color();
+      float pulse = l.pulse();
+      boolean on = l.on();
+      boolean over = l.over();
+      boolean sent = l.sent();
       // Schein hinter dem Reiter
       if (on || over || sent) {
          Theme.rrect(g, x - 2, y - 2, TW + 4, TH + 4, 7, Theme.alpha(c, (int)((on ? 60 : 45) + 40 * pulse)));
@@ -197,23 +237,27 @@ public final class QuickNav {
       // Kristallfacetten: zwei schräge Lichtbänder
       int fa = on ? 0x30 : 0x18;
       for (int i = 0; i < 3; i++) {
-         g.fill(x + 4 + i * 6, y + 2, x + 6 + i * 6, y + TH - 2, Theme.alpha(c, fa / (i + 1)));
+         Boxes.add(x + 4 + i * 6, y + 2, x + 6 + i * 6, y + TH - 2, Theme.alpha(c, fa / (i + 1)));
       }
       Theme.ring(g, x, y, TW, TH, 6, on ? Gui.GOLD : Theme.alpha(over ? c : Gui.VIOLET, over ? 0xFF : 0xB0));
       // Akzentlinie zum Menü hin
-      int ly = hit.top() ? y + TH - 3 : y + 2;
-      g.fill(x + 5, ly, x + TW - 5, ly + 1, Theme.alpha(on ? Gui.GOLD : c, on ? 0xFF : (int)(0x60 + 0x50 * pulse)));
-      ItemStack st = icon(t);
-      if (!st.isEmpty()) {
-         g.item(st, x + (TW - 16) / 2, y + (TH - 16) / 2);
-      }
-      if (on) {
+      int ly = topRow ? y + TH - 3 : y + 2;
+      Boxes.add(x + 5, ly, x + TW - 5, ly + 1, Theme.alpha(on ? Gui.GOLD : c, on ? 0xFF : (int)(0x60 + 0x50 * pulse)));
+   }
+
+   private static void front(GuiGraphicsExtractor g, Look l, long now) {
+      int x = l.x();
+      int y = l.y();
+      int c = l.tab().color();
+      int idx = l.idx();
+      float pulse = l.pulse();
+      if (l.on()) {
          // wanderndes Funkeln auf dem aktiven Reiter
          int sx = x + 3 + (int)((now / 40L + idx * 7) % (TW - 6));
          Gui.sparkle(g, sx, y + 3, 1, Theme.alpha(0xFFFFFFFF, (int)(0x90 * pulse)));
          Gui.sparkle(g, x + TW - 4, y + TH - 5, 1, Theme.alpha(Gui.GOLD, 0xC0));
       }
-      if (sent) {
+      if (l.sent()) {
          float k = (now - clickedAt) / 600.0F;
          int a = (int)(0xC0 * (1.0F - k));
          Theme.ring(g, x - (int)(k * 4), y - (int)(k * 4), TW + (int)(k * 8), TH + (int)(k * 8), 8, Theme.alpha(c, a));

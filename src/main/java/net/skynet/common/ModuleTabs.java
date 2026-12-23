@@ -43,19 +43,32 @@ public final class ModuleTabs {
 
    /** Schmale Modul-Leiste für Menüs ohne Chrome-Kopf (z. B. Music): gleiche Tabs, kleinere Höhe. */
    public static void strip(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int x, int y, String id, int mx, int my, Chrome.Hits hits) {
+      strip(g, font, x, y, 100000, id, mx, my, hits);
+   }
+
+   /** Wie oben, aber höchstens bis maxX: Reicht der Platz nicht, werden die Tabs schmaler statt rechts abgeschnitten. */
+   public static void strip(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, int x, int y, int maxX, String id, int mx, int my, Chrome.Hits hits) {
+      List<String[]> mods = visible();
+      int text = 0;
+      for (String[] m : mods) {
+         text += font.width(m[1]);
+      }
+      int n = Math.max(1, mods.size());
+      int gap = text + n * 12 + (n - 1) * 3 <= maxX - x ? 3 : 2;
+      int pad = Math.max(4, Math.min(12, (maxX - x - text - (n - 1) * gap) / n));
       int tx = x;
-      for (String[] m : visible()) {
+      for (String[] m : mods) {
          String t = m[0];
          int mc = Integer.parseInt(m[2]);
          boolean sel = t.equals(id);
-         int tw = font.width(m[1]) + 12;
+         int tw = font.width(m[1]) + pad;
          boolean hov = mx >= tx && mx < tx + tw && my >= y && my < y + 16;
          net.skynet.gui.Theme.box(g, tx, y, tw, 16, sel ? net.skynet.gui.Theme.alpha(mc, 210) : (hov ? net.skynet.gui.Theme.alpha(mc, 70) : -15393746), sel || hov ? mc : -13945515);
-         g.text(font, m[1], tx + 6, y + 4, sel ? -16316145 : (hov ? -1446409 : net.skynet.gui.Theme.mix(mc, -7892824, 0.5F)), false);
+         g.text(font, m[1], tx + pad / 2, y + 4, sel ? -16316145 : (hov ? -1446409 : net.skynet.gui.Theme.mix(mc, -7892824, 0.5F)), false);
          if (!sel) {
             hits.add(tx, y, tw, 16, () -> go(t));
          }
-         tx += tw + 3;
+         tx += tw + gap;
       }
    }
 

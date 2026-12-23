@@ -125,7 +125,7 @@ public final class Gui {
    }
 
    public static String strip(String s) {
-      return s == null ? "" : s.replaceAll("§.", "").trim();
+      return net.skynet.common.Theme.strip(s).trim();
    }
 
    public static String title(AbstractContainerScreen<?> s) {
@@ -211,21 +211,27 @@ public final class Gui {
 
    /** Kristall-Panel: dunkler Verlauf, violetter Rand, leuchtender Kantenschein. */
    public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int accent, float glow) {
-      if (glow > 0.0F) {
-         Theme.rrect(g, x - 2, y - 2, w + 4, h + 4, 6, Theme.alpha(accent, (int)(70 * glow)));
+      net.skynet.gui.Boxes.hold();
+      try {
+         if (glow > 0.0F) {
+            Theme.rrect(g, x - 2, y - 2, w + 4, h + 4, 6, Theme.alpha(accent, (int)(70 * glow)));
+         }
+         Theme.rrect(g, x, y, w, h, 5, 0xF01A1240, 0xF00E0A2A);
+         Theme.ring(g, x, y, w, h, 5, Theme.alpha(accent, 0xD0));
+         // Lichtkante oben
+         net.skynet.gui.Boxes.add(x + 4, y + 1, x + w - 4, y + 2, Theme.alpha(0xFFFFFFFF, 0x28));
+      } finally {
+         net.skynet.gui.Boxes.release(g);
       }
-      Theme.rrect(g, x, y, w, h, 5, 0xF01A1240, 0xF00E0A2A);
-      Theme.ring(g, x, y, w, h, 5, Theme.alpha(accent, 0xD0));
-      // Lichtkante oben
-      g.fill(x + 4, y + 1, x + w - 4, y + 2, Theme.alpha(0xFFFFFFFF, 0x28));
    }
 
    /** Kleiner Kristallsplitter (Raute) als Funkeln. */
    public static void sparkle(GuiGraphicsExtractor g, int cx, int cy, int r, int c) {
-      g.fill(cx - r, cy, cx + r + 1, cy + 1, c);
-      g.fill(cx, cy - r, cx + 1, cy + r + 1, c);
+      net.skynet.gui.Boxes.add(cx - r, cy, cx + r + 1, cy + 1, c);
+      net.skynet.gui.Boxes.add(cx, cy - r, cx + 1, cy + r + 1, c);
       if (r >= 2) {
-         g.fill(cx - 1, cy - 1, cx + 2, cy + 2, Theme.alpha(c, (c >>> 24) / 2));
+         net.skynet.gui.Boxes.add(cx - 1, cy - 1, cx + 2, cy + 2, Theme.alpha(c, (c >>> 24) / 2));
       }
+      net.skynet.gui.Boxes.flush(g);
    }
 }

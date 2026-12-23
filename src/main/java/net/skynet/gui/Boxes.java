@@ -12,6 +12,7 @@ public final class Boxes {
    private static final int N = 6;
    private static int[] buf = new int[64 * N];
    private static int n = 0;
+   private static int held = 0;
    /** false = alles einzeln zeichnen (nur zum Vergleichen im Test) */
    public static boolean batch = true;
 
@@ -40,7 +41,20 @@ public final class Boxes {
       n++;
    }
 
+   /** Ab hier alles zu einem Element sammeln, bis release() kommt. Dazwischen nur Flächen, keine Texte oder Items (try/finally!). */
+   public static void hold() {
+      held++;
+   }
+
+   public static void release(GuiGraphicsExtractor g) {
+      held = Math.max(0, held - 1);
+      flush(g);
+   }
+
    public static void flush(GuiGraphicsExtractor g) {
+      if (held > 0) {
+         return;
+      }
       int k = n;
       n = 0;
       if (k == 0 || k > 1 && batch && Quads.fills(g, Arrays.copyOf(buf, k * N), k)) {
@@ -51,6 +65,9 @@ public final class Boxes {
 
    /** Einzeln abgeben: für weit auseinander liegende Flächen, deren gemeinsamer Rahmen über anderem läge */
    static void each(GuiGraphicsExtractor g) {
+      if (held > 0) {
+         return;
+      }
       int k = n;
       n = 0;
       draw(g, k);

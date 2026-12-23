@@ -211,9 +211,10 @@ public class SkyNetScreen extends Screen {
          float yy = this.H - (now % 3600000L / 1000.0F * speed + ph * 3.0F) % (this.H + 20);
          float xx = sx + (float)Math.sin(now / 1700.0 + ph) * 5.0F;
          int a = (int)(40.0 + 50.0 * Math.abs(Math.sin(now / 700.0 + ph)));
-         g.fill((int)xx, (int)yy, (int)xx + 1 + (i % 4 == 0 ? 1 : 0), (int)yy + 1 + (i % 4 == 0 ? 1 : 0), Theme.alpha(sp[i % 3], a));
+         Boxes.add((int)xx, (int)yy, (int)xx + 1 + (i % 4 == 0 ? 1 : 0), (int)yy + 1 + (i % 4 == 0 ? 1 : 0), Theme.alpha(sp[i % 3], a));
       }
 
+      Boxes.flush(g);
       g.fillGradient(0, 0, this.SIDE, this.H, 0xFF0B0822, 0xFF170C38);
       g.fillGradient(0, this.H - 140, this.SIDE, this.H, 0, Theme.alpha(0xFF7A4CFF, 38));
       int gy = (int)(now / 12L % (this.H + 200)) - 100;
@@ -414,23 +415,24 @@ public class SkyNetScreen extends Screen {
 
    private static void dashed(GuiGraphicsExtractor g, int x, int y, int w, int h, int c) {
       for (int i = 3; i < w - 3; i += 4) {
-         g.fill(x + i, y, x + Math.min(w - 3, i + 2), y + 1, c);
-         g.fill(x + i, y + h - 1, x + Math.min(w - 3, i + 2), y + h, c);
+         Boxes.add(x + i, y, x + Math.min(w - 3, i + 2), y + 1, c);
+         Boxes.add(x + i, y + h - 1, x + Math.min(w - 3, i + 2), y + h, c);
       }
 
       for (int j = 3; j < h - 3; j += 4) {
-         g.fill(x, y + j, x + 1, y + Math.min(h - 3, j + 2), c);
-         g.fill(x + w - 1, y + j, x + w, y + Math.min(h - 3, j + 2), c);
+         Boxes.add(x, y + j, x + 1, y + Math.min(h - 3, j + 2), c);
+         Boxes.add(x + w - 1, y + j, x + w, y + Math.min(h - 3, j + 2), c);
       }
 
-      g.fill(x + 1, y + 1, x + 3, y + 2, c);
-      g.fill(x + 1, y + 1, x + 2, y + 3, c);
-      g.fill(x + w - 3, y + 1, x + w - 1, y + 2, c);
-      g.fill(x + w - 2, y + 1, x + w - 1, y + 3, c);
-      g.fill(x + 1, y + h - 2, x + 3, y + h - 1, c);
-      g.fill(x + 1, y + h - 3, x + 2, y + h - 1, c);
-      g.fill(x + w - 3, y + h - 2, x + w - 1, y + h - 1, c);
-      g.fill(x + w - 2, y + h - 3, x + w - 1, y + h - 1, c);
+      Boxes.add(x + 1, y + 1, x + 3, y + 2, c);
+      Boxes.add(x + 1, y + 1, x + 2, y + 3, c);
+      Boxes.add(x + w - 3, y + 1, x + w - 1, y + 2, c);
+      Boxes.add(x + w - 2, y + 1, x + w - 1, y + 3, c);
+      Boxes.add(x + 1, y + h - 2, x + 3, y + h - 1, c);
+      Boxes.add(x + 1, y + h - 3, x + 2, y + h - 1, c);
+      Boxes.add(x + w - 3, y + h - 2, x + w - 1, y + h - 1, c);
+      Boxes.add(x + w - 2, y + h - 3, x + w - 1, y + h - 1, c);
+      Boxes.flush(g);
    }
 
    private MouseButtonEvent v(MouseButtonEvent e) {

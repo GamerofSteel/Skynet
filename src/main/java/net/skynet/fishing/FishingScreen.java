@@ -1,5 +1,6 @@
 package net.skynet.fishing;
 
+import net.skynet.gui.Boxes;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -279,6 +280,15 @@ public class FishingScreen extends SkillScreen {
    }
 
    protected void particles(GuiGraphicsExtractor g, long now, Random r) {
+      Boxes.hold(); // Blasen und Wellen als ein Element
+      try {
+         this.sea(g, now, r);
+      } finally {
+         Boxes.release(g);
+      }
+   }
+
+   private void sea(GuiGraphicsExtractor g, long now, Random r) {
       for (int i = 0; i < 46; i++) {
          float sx = r.nextFloat() * this.width;
          float sp = 10.0F + r.nextFloat() * 18.0F;
@@ -291,10 +301,17 @@ public class FishingScreen extends SkillScreen {
       }
       for (int k = 0; k < 3; k++) {
          int base = this.height - 18 + k * 6;
+         int from = 0;
+         int last = Integer.MIN_VALUE;
          for (int x = 0; x < this.width; x += 3) {
             int yy = base + (int)(Math.sin(x / 22.0 + now / (600.0 + k * 200) + k) * 3.0);
-            g.fill(x, yy, x + 3, yy + 1, Theme.alpha(-16733526, 40 - k * 10));
+            if (yy != last) { // gleich hohe Stücke zusammenfassen
+               Boxes.add(from, last, x, last + 1, Theme.alpha(-16733526, 40 - k * 10));
+               from = x;
+               last = yy;
+            }
          }
+         Boxes.add(from, last, this.width, last + 1, Theme.alpha(-16733526, 40 - k * 10));
       }
    }
 }

@@ -69,6 +69,10 @@ public final class BarArt {
          return;
       }
       r = Math.min(r, Math.min(w, h) / 2);
+      // gleiche Zeilen (Farbe und Einzug) zu einem Rechteck zusammenfassen
+      int from = 0;
+      int lastIn = -1;
+      int lastC = 0;
       for (int i = 0; i < h; i++) {
          float t = h == 1 ? 0.0F : (float)i / (h - 1);
          int c;
@@ -80,10 +84,32 @@ public final class BarArt {
             c = t < 0.5F ? mix(cols[0], cols[1], t * 2.0F) : mix(cols[1], cols[2], (t - 0.5F) * 2.0F);
          }
          int in = inset(i, h, r);
-         if (w - 2 * in > 0) {
-            p.fill(x + in, y + i, x + w - in, y + i + 1, c);
+         if (i == 0) {
+            lastIn = in;
+            lastC = c;
+         } else if (in != lastIn || c != lastC) {
+            if (w - 2 * lastIn > 0) {
+               p.fill(x + lastIn, y + from, x + w - lastIn, y + i, lastC);
+            }
+            from = i;
+            lastIn = in;
+            lastC = c;
          }
       }
+      if (w - 2 * lastIn > 0) {
+         p.fill(x + lastIn, y + from, x + w - lastIn, y + h, lastC);
+      }
+   }
+
+   /** Wie rrect, direkt auf den Bildschirm und als ein einziges Element. */
+   public static void rrect(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int... cols) {
+      rrect(net.skynet.gui.Boxes::add, x, y, w, h, r, cols);
+      net.skynet.gui.Boxes.flush(g);
+   }
+
+   public static void ring(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int c) {
+      ring(net.skynet.gui.Boxes::add, x, y, w, h, r, c);
+      net.skynet.gui.Boxes.flush(g);
    }
 
    /** Schlanker Balken im SkyNet-Panel-Stil: dunkle Spur mit farbigem Rand, Füllung a (dahinter b) mit Lichtkante. */
@@ -163,6 +189,14 @@ public final class BarArt {
          int in = inset(i, h, r);
          if (i == 0 || i == h - 1) {
             p.fill(x + in, y + i, x + w - in, y + i + 1, c);
+            continue;
+         }
+         if (i > r && i < h - 1 - r) {
+            // gerade Seiten in einem Stück
+            int end = h - 1 - r;
+            p.fill(x, y + i, x + 1, y + end, c);
+            p.fill(x + w - 1, y + i, x + w, y + end, c);
+            i = end - 1;
             continue;
          }
          int up = inset(i - 1, h, r);

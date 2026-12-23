@@ -1,9 +1,6 @@
 package net.skynet.slayer;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -384,10 +381,6 @@ public final class BlazeSolver {
       lastRec = now;
       try {
          Path f = mc.gameDirectory.toPath().resolve("config/skynet/blaze-log.txt");
-         Files.createDirectories(f.getParent());
-         if (Files.exists(f) && Files.size(f) > 2_000_000L) {
-            Files.delete(f);
-         }
          StringBuilder sb = new StringBuilder(String.format(Locale.ROOT, "%tT act=%s held=%d slots=%d/%d modes=%s/%s foes=%d pillar=%s wrong=%d%n", now, s.act, s.held,
             s.slots[0], s.slots[1], s.modes[0], s.modes[1], s.foes.size(), s.pillar, s.wrong));
          for (Entity e : mc.level.entitiesForRendering()) {
@@ -395,7 +388,7 @@ public final class BlazeSolver {
                sb.append(String.format(Locale.ROOT, "  A %.1f/%.1f/%.1f %s%n", e.getX(), e.getY(), e.getZ(), Theme.strip(e.getCustomName().getString())));
             }
          }
-         Files.writeString(f, sb, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+         net.skynet.common.JsonFile.append(f, sb.toString(), 2_000_000L, false);
       } catch (Exception ex) {
          // optional
       }

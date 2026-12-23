@@ -438,23 +438,51 @@ public final class AudioPlayer {
    }
 
    private static void playMp3(String url, int gen) throws Exception {
-      HttpResponse<InputStream> r = get(url, BodyHandlers.ofInputStream());
       Pcm out = new Pcm();
+      boolean rewound = false;
+      try {
+         long from = 0L;
+         while (from >= 0L && alive(gen)) {
+            from = mp3From(url, gen, out, from);
+            rewound |= from >= 0L;
+         }
+         if (alive(gen)) {
+            out.finish(true);
+         }
+      } catch (Exception e) {
+         if (rewound && alive(gen)) {
+            // Adresse inzwischen abgelaufen: ab 1 s holt SoundCloud eine neue, statt den Song als kaputt zu überspringen
+            positionMs = Math.max(positionMs, 1000L);
+         }
+         throw e;
+      } finally {
+         out.finish(false);
+      }
+   }
 
+   /**
+    * Spielt den MP3-Stream ab der Stelle from (ms). Der Stream läuft nur vorwärts: Beim Zurückspulen kommt die neue
+    * Stelle zurück, und er wird neu geöffnet. -1 = Song zu Ende.
+    */
+   private static long mp3From(String url, int gen, Pcm out, long from) throws Exception {
+      HttpResponse<InputStream> r = get(url, BodyHandlers.ofInputStream());
       try (InputStream in = new BufferedInputStream(r.body(), 65536)) {
          Bitstream bs = new Bitstream(in);
          javazoom.jl.decoder.Decoder dec = new javazoom.jl.decoder.Decoder();
-         long skipUntil = -1L;
-         long decodedMs = 0L;
+         double skipUntil = from > 0L ? from : -1.0;
+         double decodedMs = 0.0;
          byte[] buf = new byte[0];
 
          while (alive(gen)) {
-            if (seekTo >= 0L) {
-               if (seekTo > decodedMs) {
-                  skipUntil = seekTo;
-               }
-
+            long want = seekTo;
+            if (want >= 0L) {
                seekTo = -1L;
+               out.setBase(want);
+               positionMs = want;
+               if (want < decodedMs) {
+                  return want;
+               }
+               skipUntil = want;
             }
 
             Header hd = bs.readFrame();
@@ -462,13 +490,13 @@ public final class AudioPlayer {
                break;
             }
 
-            float ms = hd.ms_per_frame();
+            double ms = hd.ms_per_frame();
             if (skipUntil > decodedMs) {
-               decodedMs += (long)ms;
+               decodedMs += ms;
                bs.closeFrame();
                if (decodedMs >= skipUntil) {
-                  out.setBase(decodedMs);
-                  skipUntil = -1L;
+                  out.setBase((long)decodedMs);
+                  skipUntil = -1.0;
                }
             } else {
                waitWhilePaused(out, gen);
@@ -485,18 +513,15 @@ public final class AudioPlayer {
                }
 
                out.write(buf, n * 2, sbuf.getSampleFrequency(), sbuf.getChannelCount(), gain, () -> alive(gen) && seekTo < 0L);
-               decodedMs += (long)ms;
-               positionMs = out.positionMs();
+               decodedMs += ms;
+               if (seekTo < 0L) {
+                  positionMs = out.positionMs();
+               }
                bs.closeFrame();
             }
          }
-
-         if (alive(gen)) {
-            out.finish(true);
-         }
-      } finally {
-         out.finish(false);
       }
+      return -1L;
    }
 
    private record Chunk(int index, byte[] data) {

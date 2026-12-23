@@ -109,9 +109,9 @@ public final class VampireSolver {
 
    static void paint(GuiGraphicsExtractor g, Font f, Cue c) {
       float p = (float)(0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 130.0));
-      BarArt.rrect(g::fill, -2, -2, 174, 42, 7, BarArt.alpha(c.color, (int)(40 + 60 * p)));
-      BarArt.rrect(g::fill, 0, 0, 170, 38, 5, c.color, BarArt.mix(c.color, 0xFF10141E, 0.6F));
-      BarArt.rrect(g::fill, 1, 1, 168, 36, 4, 0xF0201522, 0xF0100B14);
+      BarArt.rrect(g, -2, -2, 174, 42, 7, BarArt.alpha(c.color, (int)(40 + 60 * p)));
+      BarArt.rrect(g, 0, 0, 170, 38, 5, c.color, BarArt.mix(c.color, 0xFF10141E, 0.6F));
+      BarArt.rrect(g, 1, 1, 168, 36, 4, 0xF0201522, 0xF0100B14);
       Theme.bigCentered(g, f, "§l" + c.act, 85, 5, 1.6F, BarArt.mix(c.color, 0xFFFFFFFF, 0.3F));
       String s = c.sub + (c.left < 0.0 ? "" : String.format(Locale.ROOT, " · %.1fs", c.left));
       g.text(f, s, 85 - f.width(s) / 2, 21, 0xFFB4BECF, true);

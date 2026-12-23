@@ -1,5 +1,6 @@
 package net.skynet.foraging;
 
+import net.skynet.gui.Boxes;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -275,9 +276,10 @@ public class ForagingScreen extends SkillScreen {
          float y = (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.height + 20) - 10;
          int x = (int)(sx + Math.sin(now / 1100.0 + ph) * 18.0);
          int c = Theme.alpha(cols[i % cols.length], (int)(45.0 + 55.0 * Math.abs(Math.sin(now / 800.0 + ph))));
-         g.fill(x + 1, (int)y, x + 4, (int)y + 1, c);
-         g.fill(x, (int)y + 1, x + 4, (int)y + 3, c);
-         g.fill(x, (int)y + 3, x + 2, (int)y + 4, c);
+         Boxes.add(x + 1, (int)y, x + 4, (int)y + 1, c);
+         Boxes.add(x, (int)y + 1, x + 4, (int)y + 3, c);
+         Boxes.add(x, (int)y + 3, x + 2, (int)y + 4, c);
       }
+      Boxes.flush(g);
    }
 }

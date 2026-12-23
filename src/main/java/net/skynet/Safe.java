@@ -87,11 +87,7 @@ public final class Safe {
             n++;
          }
          java.nio.file.Path p = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("skynet").resolve("perf.txt");
-         java.nio.file.Files.createDirectories(p.getParent());
-         if (java.nio.file.Files.exists(p) && java.nio.file.Files.size(p) > 300000L) {
-            java.nio.file.Files.delete(p);
-         }
-         java.nio.file.Files.writeString(p, sb.toString(), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+         net.skynet.common.JsonFile.append(p, sb.toString(), 300_000L, false);
       } catch (Throwable ignored) {
       }
    }

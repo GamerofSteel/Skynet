@@ -109,6 +109,41 @@ public final class Quads {
       }
    }
 
+   /** Freie einfarbige Vierecke als ein Element. v: je Ecke x, y (Reihenfolge wie bei draw), c: ARGB je Ecke; die Arrays werden übernommen. */
+   public static boolean shapes(GuiGraphicsExtractor g, float[] v, int[] c, int quads) {
+      if (broken) {
+         return false;
+      }
+      try {
+         init();
+         float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
+         for (int i = 0; i < quads * 8; i += 2) {
+            x0 = Math.min(x0, v[i]);
+            x1 = Math.max(x1, v[i]);
+            y0 = Math.min(y0, v[i + 1]);
+            y1 = Math.max(y1, v[i + 1]);
+         }
+         x0 = Math.max(-8192.0F, x0);
+         y0 = Math.max(-8192.0F, y0);
+         x1 = Math.min(8192.0F, x1);
+         y1 = Math.min(8192.0F, y1);
+         ScreenRectangle sc = (ScreenRectangle)peek.invoke(scissor.get(g));
+         Matrix3x2f pose = new Matrix3x2f(g.pose());
+         ScreenRectangle b = new ScreenRectangle((int)x0 - 1, (int)y0 - 1, Math.max(1, (int)(x1 - x0) + 3), Math.max(1, (int)(y1 - y0) + 3)).transformMaxBounds(pose);
+         if (sc != null) {
+            b = sc.intersection(b);
+         }
+         if (b != null) {
+            ((GuiRenderState)state.get(g)).addGuiElement(new Shapes(TextureSetup.noTexture(), pose, v, c, quads, sc, b));
+         }
+         return true;
+      } catch (Throwable e) {
+         broken = true;
+         System.err.println("[SkyNet] line batch unavailable: " + e);
+         return false;
+      }
+   }
+
    private record Fills(TextureSetup textureSetup, Matrix3x2f pose, int[] b, int count, ScreenRectangle scissorArea, ScreenRectangle bounds)
       implements GuiElementRenderState {
       @Override
@@ -119,6 +154,21 @@ public final class Quads {
             o.addVertexWith2DPose(this.pose, x0, y1).setColor(u);
             o.addVertexWith2DPose(this.pose, x1, y1).setColor(u);
             o.addVertexWith2DPose(this.pose, x1, y0).setColor(t);
+         }
+      }
+
+      @Override
+      public RenderPipeline pipeline() {
+         return RenderPipelines.GUI;
+      }
+   }
+
+   private record Shapes(TextureSetup textureSetup, Matrix3x2f pose, float[] v, int[] c, int quads, ScreenRectangle scissorArea, ScreenRectangle bounds)
+      implements GuiElementRenderState {
+      @Override
+      public void buildVertices(VertexConsumer o) {
+         for (int i = 0; i < this.quads * 4; i++) {
+            o.addVertexWith2DPose(this.pose, this.v[i * 2], this.v[i * 2 + 1]).setColor(this.c[i]);
          }
       }
 

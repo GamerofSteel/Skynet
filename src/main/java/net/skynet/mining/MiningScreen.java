@@ -1,5 +1,6 @@
 package net.skynet.mining;
 
+import net.skynet.gui.Boxes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +54,7 @@ public class MiningScreen extends SkillScreen {
       return new String[][]{
          {"Gems", ItemSession.num(s.items(Mining::isGem))},
          {"Corpses", String.valueOf(Mining.sessionCorpses)},
-         {"Zeit", ItemSession.time(s.activeMs)},
+         {net.skynet.Fmt.tr("Zeit", "Time"), ItemSession.time(s.activeMs)},
          {"Coins/h", ItemSession.coinsFmt(s.perHour(s.estCoins()))}
       };
    }
@@ -205,8 +206,9 @@ public class MiningScreen extends SkillScreen {
          int c = GEMS[i % GEMS.length];
          int a = (int)(40.0 + 80.0 * Math.abs(Math.sin(now / 500.0 + ph)));
          int x = (int)(sx + Math.sin(now / 1500.0 + ph) * 4.0);
-         g.fill(x, (int)y, x + 2, (int)y + 2, Theme.alpha(c, a));
-         g.fill(x - 1, (int)y + 1, x + 3, (int)y + 1 + 1, Theme.alpha(c, a / 2));
+         Boxes.add(x, (int)y, x + 2, (int)y + 2, Theme.alpha(c, a));
+         Boxes.add(x - 1, (int)y + 1, x + 3, (int)y + 1 + 1, Theme.alpha(c, a / 2));
       }
+      Boxes.flush(g);
    }
 }

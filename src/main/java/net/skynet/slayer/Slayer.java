@@ -900,7 +900,7 @@ public final class Slayer {
             for (Component c : lore.lines()) {
                sb.append(Theme.clean(c.getString())).append("\n");
             }
-            java.nio.file.Files.writeString(f, sb.toString(), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            net.skynet.common.JsonFile.append(f, sb.toString(), 1_000_000L, false);
          } catch (Exception ignored) {
          }
       }

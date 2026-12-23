@@ -26,6 +26,7 @@ public final class LocalIcons {
    public static final LocalIcons SLAYER = new LocalIcons("slayer");
    public static final LocalIcons DIANA = new LocalIcons("diana");
    private static final int SIZE = 64;
+   private static final Map<String, String> KEYS = new ConcurrentHashMap<>();
    public final Path DIR;
    private final String part;
    private final Map<String, LocalIcons.Tex> ready = new ConcurrentHashMap<>();
@@ -37,7 +38,15 @@ public final class LocalIcons {
    }
 
    static String key(String name) {
-      return name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+      String k = KEYS.get(name);
+      if (k == null) {
+         k = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+         if (KEYS.size() > 4096) {
+            KEYS.clear();
+         }
+         KEYS.put(name, k);
+      }
+      return k;
    }
 
    public void reload() {

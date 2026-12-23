@@ -1,5 +1,6 @@
 package net.skynet.common;
 
+import net.skynet.gui.Boxes;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
@@ -247,8 +248,9 @@ public abstract class SkillScreen extends Screen {
          int hx = this.x + 7;
          int hw = this.w - 14;
          for (int i = 0; i < hw; i++) {
-            this.g.fill(hx + i, this.y + 21, hx + i + 1, this.y + 30, 0xFF000000 | java.awt.Color.HSBtoRGB(i / (float)hw, 0.8F, 1.0F));
+            Boxes.add(hx + i, this.y + 21, hx + i + 1, this.y + 30, 0xFF000000 | java.awt.Color.HSBtoRGB(i / (float)hw, 0.8F, 1.0F));
          }
+         Boxes.flush(this.g);
          this.pick(hx, this.y + 21, hw, 9, () -> java.awt.Color.HSBtoRGB(Math.max(0, Math.min(hw - 1, SkillScreen.this.mx - hx)) / (float)hw, 0.8F, 1.0F) & 0xFFFFFF, set, save);
          this.y += 39;
       }

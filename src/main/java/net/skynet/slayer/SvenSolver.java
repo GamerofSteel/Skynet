@@ -1,10 +1,6 @@
 package net.skynet.slayer;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -312,10 +308,6 @@ public final class SvenSolver {
       lastRec = now;
       try {
          Path f = mc.gameDirectory.toPath().resolve("config/skynet/sven-log.txt");
-         Files.createDirectories(f.getParent());
-         if (Files.exists(f) && Files.size(f) > 3_000_000L) {
-            Files.move(f, f.resolveSibling("sven-log.old.txt"), StandardCopyOption.REPLACE_EXISTING);
-         }
          Wolf bw = bossWolf;
          StringBuilder sb = new StringBuilder();
          sb.append(String.format(Locale.ROOT, "%tT v2 boss=%s hp=%s wolf=%s phase=%d target=%d %s vuln=%d fangs=%d%n", now,
@@ -331,7 +323,7 @@ public final class SvenSolver {
                sb.append(String.format(Locale.ROOT, "  T %.1f/%.1f/%.1f %s%n", a.getX(), a.getY(), a.getZ(), Theme.strip(a.getCustomName().getString())));
             }
          }
-         Files.writeString(f, sb, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+         net.skynet.common.JsonFile.append(f, sb.toString(), 3_000_000L, true);
       } catch (Exception ex) {
          // Mitschnitt optional
       }

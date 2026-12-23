@@ -3,14 +3,9 @@ package net.skynet.museum;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonParser;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -45,7 +40,6 @@ import net.skynet.qol.Gui;
  * die billigsten fehlenden Items (Sets = Summe der Teile). /skynetmuseum dump | reset.
  */
 public final class Museum {
-   private static final String API = "https://api.hypixel.net/v2/resources/skyblock/items";
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    private static final int PANEL_W = 178;
    private static final String OVERLAY_ID = "museum";
@@ -62,7 +56,7 @@ public final class Museum {
    /** Aktuelle Seite: Slot-Index → Eintrag und Zustand (1 gespendet, 0 fehlt). */
    private static final Map<Integer, MuseumData.Entry> pageEntry = new HashMap<>();
    private static final Map<Integer, Integer> pageState = new HashMap<>();
-   private static AbstractContainerScreen<?> pageScreen;
+   private static final net.skynet.common.Weak pageScreen = new net.skynet.common.Weak();
    private static boolean pageActive;
    private static long scannedAt;
    private static String lastSig = "";
@@ -125,7 +119,7 @@ public final class Museum {
             states().clear();
             save();
             missingCache = null;
-            msg("§7Museum-Daten für Profil §f" + profile + " §7gelöscht.");
+            msg(Fmt.tr("§7Museum-Daten für Profil §f" + profile + " §7gelöscht.", "§7Museum data for profile §f" + profile + " §7deleted."));
             return 1;
          }))));
    }
@@ -185,13 +179,7 @@ public final class Museum {
          loading = true;
          CompletableFuture.runAsync(() -> {
             try {
-               HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-               HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(30)).header("User-Agent", "SkyNet").GET().build();
-               HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-               if (res.statusCode() != 200) {
-                  throw new IllegalStateException("HTTP " + res.statusCode());
-               }
-               data = MuseumData.parse(JsonParser.parseString(res.body()).getAsJsonObject());
+               data = MuseumData.parse(JsonParser.parseString(net.skynet.common.ItemData.body()).getAsJsonObject());
             } catch (Throwable t) {
                loadFailedAt = System.currentTimeMillis();
             } finally {
@@ -256,11 +244,11 @@ public final class Museum {
          }
       }
       String sg = sig.toString();
-      if (sg.equals(lastSig) && s == pageScreen) {
+      if (sg.equals(lastSig) && pageScreen.is(s)) {
          return;
       }
       lastSig = sg;
-      pageScreen = s;
+      pageScreen.set(s);
       pageEntry.clear();
       pageState.clear();
       List<String> dumpLines = new ArrayList<>();
@@ -325,7 +313,7 @@ public final class Museum {
          migrate(d);
       }
       long now = System.currentTimeMillis();
-      if (s != pageScreen || now - scannedAt > 250L) {
+      if (!pageScreen.is(s) || now - scannedAt > 250L) {
          scannedAt = now;
          scan(s, d);
       }
@@ -427,14 +415,16 @@ public final class Museum {
       long noPrice = missing.stream().filter(r -> r.price <= 0).count();
       List<String> lines = new ArrayList<>();
       lines.add("§6§lSkyNet Museum");
-      lines.add("§7Erfasst §f" + seen + "§7/" + d.entries.size() + " §8· §a" + donated + " §7gespendet §8· §c" + missing.size() + " §7fehlen");
+      lines.add("§7" + Fmt.tr("Erfasst", "Seen") + " §f" + seen + "§7/" + d.entries.size() + " §8· §a" + donated + " §7" + Fmt.tr("gespendet", "donated")
+         + " §8· §c" + missing.size() + " §7" + Fmt.tr("fehlen", "missing"));
       if (missing.isEmpty()) {
-         lines.add(seen == 0 ? "§7Blätter die Museum-Seiten durch," : "§aKeine fehlenden Items gesehen.");
+         lines.add(seen == 0 ? Fmt.tr("§7Blätter die Museum-Seiten durch,", "§7Open the museum pages once,")
+            : Fmt.tr("§aKeine fehlenden Items gesehen.", "§aNo missing items seen."));
          if (seen == 0) {
-            lines.add("§7ich merke mir, was fehlt.");
+            lines.add(Fmt.tr("§7ich merke mir, was fehlt.", "§7I remember what is missing."));
          }
       } else {
-         lines.add("§eBilligstes nächstes:");
+         lines.add(Fmt.tr("§eBilligstes nächstes:", "§eCheapest next:"));
       }
       List<Row> priced = missing.stream().filter(r -> r.price > 0).toList();
       int shown = Math.min(SHOW, priced.size());
@@ -478,11 +468,11 @@ public final class Museum {
       }
       ly = rowsY + shown * 18;
       if (noPrice > 0) {
-         g.text(f, "§8+ " + noPrice + " ohne Preis (nicht kaufbar)", x + 5, ly + 2, -1, true);
+         g.text(f, "§8+ " + noPrice + Fmt.tr(" ohne Preis (nicht kaufbar)", " without a price (not for sale)"), x + 5, ly + 2, -1, true);
          ly += 12;
       }
       if (more) {
-         g.text(f, cut(f, "§8Weitere Seiten öffnen für mehr", PANEL_W - 10), x + 5, ly + 2, -1, true);
+         g.text(f, cut(f, Fmt.tr("§8Weitere Seiten öffnen für mehr", "§8Open more pages to see more"), PANEL_W - 10), x + 5, ly + 2, -1, true);
       }
    }
 
@@ -519,12 +509,13 @@ public final class Museum {
    private static void summary() {
       MuseumData d = data();
       if (d == null) {
-         msg("§7Lade Museum-Liste … gleich nochmal.");
+         msg(Fmt.tr("§7Lade Museum-Liste … gleich nochmal.", "§7Loading the museum list … try again in a moment."));
          return;
       }
       List<Row> m = missing(d);
       long seen = states().keySet().stream().filter(d.entries::containsKey).count();
-      msg("§7Profil §f" + profile + "§7: §f" + seen + "§7/" + d.entries.size() + " erfasst, §c" + m.size() + " §7fehlen.");
+      msg("§7" + Fmt.tr("Profil", "Profile") + " §f" + profile + "§7: §f" + seen + "§7/" + d.entries.size() + Fmt.tr(" erfasst, §c", " seen, §c") + m.size()
+            + Fmt.tr(" §7fehlen.", " §7missing."));
       int n = 0;
       for (Row r : m) {
          if (r.price <= 0 || n++ >= 5) {
@@ -559,9 +550,9 @@ public final class Museum {
             }
          }
          Files.writeString(p, DUMPS.isEmpty() ? "(noch keine Museum-Kiste geöffnet)" : String.join("\n", all));
-         msg("§7" + DUMPS.size() + " Museum-Seiten gespeichert: §fconfig/skynet-museum-dump.txt");
+         msg("§7" + DUMPS.size() + Fmt.tr(" Museum-Seiten gespeichert: ", " museum pages saved: ") + "§fconfig/skynet-museum-dump.txt");
       } catch (Throwable t) {
-         msg("§cDump fehlgeschlagen: " + t.getMessage());
+         msg(Fmt.tr("§cDump fehlgeschlagen: ", "§cDump failed: ") + t.getMessage());
       }
    }
 
@@ -591,7 +582,7 @@ public final class Museum {
 
    private static void save() {
       try {
-         net.skynet.common.JsonFile.write(file(), GSON.toJson(store));
+         net.skynet.common.JsonFile.later(file(), GSON.toJson(store));
       } catch (Throwable ignored) {
       }
    }

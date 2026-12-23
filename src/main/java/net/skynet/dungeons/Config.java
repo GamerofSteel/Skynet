@@ -84,10 +84,7 @@ public final class Config {
    }
 
    public static void save() {
-      try {
-         net.skynet.common.JsonFile.write(FILE, GSON.toJson(D));
-      } catch (Exception var1) {
-      }
+      net.skynet.common.JsonFile.soon(FILE, () -> GSON.toJson(D));
    }
 
    public static final class Data {

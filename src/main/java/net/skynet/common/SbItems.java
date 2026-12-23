@@ -4,6 +4,7 @@ import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.Identifier;
@@ -23,26 +24,58 @@ public final class SbItems {
    private static final Map<String, ItemStack> CACHE = new HashMap<>();
    private static final Map<String, Long> MISS = new HashMap<>();
    private static final Map<String, String> ALIAS = Map.of("titanoboa_shed", "titanboa_shed");
+   private static final Map<String, String> KEYS = new ConcurrentHashMap<>();
+   /** Ergebnis von pack(name, id), auch „nichts gefunden“ (ItemStack.EMPTY): die Fenster fragen in jedem Bild. */
+   private static final Map<Ask, ItemStack> PACKED = new HashMap<>();
+   private static long checkedAt;
    private static long indexedAt;
+   private static int packs;
+   private static int generation;
    private static Method repoGet;
    private static boolean repoTried;
+
+   private record Ask(String name, String id) {
+   }
 
    private SbItems() {
    }
 
    /** „Emperor's Skull“ → emperors_skull. */
    public static String key(String name) {
-      String l = name.replaceAll("§.", "").toLowerCase(Locale.ROOT).replace("'", "").trim();
-      l = l.replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
-      return ALIAS.getOrDefault(l, l);
+      String c = KEYS.get(name);
+      if (c == null) {
+         String l = Theme.strip(name).toLowerCase(Locale.ROOT).replace("'", "").trim();
+         l = l.replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
+         c = ALIAS.getOrDefault(l, l);
+         if (KEYS.size() > 4096) {
+            KEYS.clear();
+         }
+         KEYS.put(name, c);
+      }
+      return c;
    }
 
+   /** Zählt hoch, sobald andere Ressourcenpakete geladen sind (dann können Modelle dazukommen oder fehlen). */
+   static int generation() {
+      index();
+      return generation;
+   }
+
+   /** Verzeichnis nur neu aufbauen, wenn sich die geladenen Pakete geändert haben: das Auflisten kostet mehrere ms. */
    private static void index() {
       long now = System.currentTimeMillis();
-      if (!PACK.isEmpty() && now - indexedAt < 60_000L || now - indexedAt < 5_000L) {
+      if (now - checkedAt < 2_000L) {
          return;
       }
+      checkedAt = now;
+      int sig = packs();
+      if (sig == packs && (!PACK.isEmpty() || now - indexedAt < 5_000L)) {
+         return;
+      }
+      packs = sig;
       indexedAt = now;
+      generation++;
+      PACKED.clear();
       try {
          Map<String, Identifier> m = new HashMap<>();
          for (Identifier id : Minecraft.getInstance().getResourceManager()
@@ -67,6 +100,15 @@ public final class SbItems {
          PACK.putAll(m);
       } catch (Throwable ignored) {
       }
+   }
+
+   private static int packs() {
+      int[] h = {1};
+      try {
+         Minecraft.getInstance().getResourceManager().listPacks().forEach(p -> h[0] = 31 * h[0] + System.identityHashCode(p));
+      } catch (Throwable ignored) {
+      }
+      return h[0];
    }
 
    /** Item direkt per NEU-ID (z. B. TITANOBOA_SC = Kopf der Sea Creature), sonst null. */
@@ -100,6 +142,11 @@ public final class SbItems {
    /** Wie pack(name), versucht zusätzlich die SkyBlock-ID (das Paket benennt manche Items nach ihr, z. B. chocolate_chip). */
    public static ItemStack pack(String name, String id) {
       index();
+      Ask ask = new Ask(name, id);
+      ItemStack hit = PACKED.get(ask);
+      if (hit != null) {
+         return hit.isEmpty() ? null : hit;
+      }
       for (String n : new String[]{name, id, id == null ? null : id.replaceAll(";\\d+$", "")}) {
          if (n == null) {
             continue;
@@ -113,10 +160,22 @@ public final class SbItems {
             model = HEADS.get(k);
          }
          if (model != null) {
-            return stackFor(k, model);
+            ItemStack st = stackFor(k, model);
+            if (st != null) {
+               remember(ask, st);
+            }
+            return st;
          }
       }
+      remember(ask, ItemStack.EMPTY);
       return null;
+   }
+
+   private static void remember(Ask ask, ItemStack st) {
+      if (PACKED.size() > 4096) {
+         PACKED.clear();
+      }
+      PACKED.put(ask, st);
    }
 
    private static ItemStack stackFor(String k, Identifier model) {

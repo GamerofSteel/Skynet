@@ -19,7 +19,7 @@ public final class FitText {
          return this.size() > 300;
       }
    };
-   private static Screen screen;
+   private static final Weak screen = new Weak();
    private static long since;
 
    private FitText() {
@@ -27,8 +27,8 @@ public final class FitText {
 
    public static String cut(Font f, String s, int w) {
       Screen now = Minecraft.getInstance().gui.screen();
-      if (now != screen) {
-         screen = now;
+      if (!screen.is(now)) {
+         screen.set(now);
          since = System.currentTimeMillis();
       }
       if (now == null || w < 30 || !now.getClass().getName().startsWith("net.skynet.")) {

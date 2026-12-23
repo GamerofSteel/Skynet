@@ -6,6 +6,7 @@ import com.google.gson.stream.JsonReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.StringReader;
 import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -19,6 +20,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import net.skynet.common.ItemData;
 
 public final class Http {
    private static final ExecutorService POOL = Executors.newFixedThreadPool(6, r -> {
@@ -37,6 +39,18 @@ public final class Http {
    }
 
    public static <T> CompletableFuture<T> read(String url, Http.ReadFn<T> fn) {
+      if (ItemData.URL.equals(url)) {
+         // Item-Liste (5 MB) liegt meist schon da und ändert sich selten: nicht alle 30 min neu laden
+         return CompletableFuture.supplyAsync(() -> {
+            try (JsonReader r = new JsonReader(new StringReader(ItemData.body()))) {
+               return fn.apply(r);
+            } catch (RuntimeException e) {
+               throw e;
+            } catch (Exception e) {
+               throw new RuntimeException(e.getMessage(), e);
+            }
+         }, POOL);
+      }
       HttpRequest req = HttpRequest.newBuilder(URI.create(url))
          .header("User-Agent", "SkyNet-Mod/2.0")
          .header("Accept", "application/json")

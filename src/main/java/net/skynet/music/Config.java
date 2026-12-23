@@ -66,10 +66,11 @@ public final class Config {
    }
 
    public static synchronized void save() {
-      try {
-         net.skynet.common.JsonFile.write(FILE, GSON.toJson(D));
-      } catch (Exception var1) {
-      }
+      net.skynet.common.JsonFile.soon(FILE, () -> {
+         synchronized (Config.class) {
+            return GSON.toJson(D);
+         }
+      });
    }
 
    public static final class Data {

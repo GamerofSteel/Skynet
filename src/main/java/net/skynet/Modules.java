@@ -100,7 +100,7 @@ public final class Modules {
             o.addProperty(e.getKey(), e.getValue());
          }
 
-         net.skynet.common.JsonFile.write(file(), GSON.toJson(o));
+         net.skynet.common.JsonFile.later(file(), GSON.toJson(o));
       } catch (Exception e) {
          LoggerFactory.getLogger("SkyNet").warn("Could not save skynet-modules.json", e);
       }

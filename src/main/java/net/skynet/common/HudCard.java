@@ -49,15 +49,16 @@ public final class HudCard {
                      int y0 = y + r * scale;
                      int w = (j - i) * scale;
                      if (pass == 0) {
-                        g.fill(x0 + 1, y0 + 1, x0 + w + 1, y0 + scale + 1, 0x90000000);
+                        net.skynet.gui.Boxes.add(x0 + 1, y0 + 1, x0 + w + 1, y0 + scale + 1, 0x90000000);
                      } else {
-                        g.fill(x0, y0, x0 + w, y0 + scale, c == '+' ? hi : c == 'o' ? lo : col);
+                        net.skynet.gui.Boxes.add(x0, y0, x0 + w, y0 + scale, c == '+' ? hi : c == 'o' ? lo : col);
                      }
                   }
                   i = j;
                }
             }
          }
+         net.skynet.gui.Boxes.flush(g);
       }
    }
 
@@ -286,7 +287,7 @@ public final class HudCard {
          }
 
          public void draw(GuiGraphicsExtractor g, Font f, int x, int y, int w) {
-            BarArt.rrect(g::fill, x, y, w, 13, 2, BarArt.alpha(col, 0x48), BarArt.alpha(col, 0x28));
+            BarArt.rrect(g, x, y, w, 13, 2, BarArt.alpha(col, 0x48), BarArt.alpha(col, 0x28));
             g.fill(x, y + 2, x + 2, y + 11, col);
             g.text(f, "§l" + s, x + (w - f.width("§l" + s)) / 2 + 1, y + 3, col, true);
          }
@@ -324,28 +325,31 @@ public final class HudCard {
    }
 
    private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int col) {
-      BarArt.rrect(g::fill, x, y, w, h, 3, BarArt.mix(0xFF2A3346, col, 0.18F), 0xFF1C2332);
-      BarArt.rrect(g::fill, x + 1, y + 1, w - 2, h - 2, 2, BarArt.mix(0xFF1D2433, col, 0.07F), 0xFF151A26);
+      BarArt.rrect(net.skynet.gui.Boxes::add, x, y, w, h, 3, BarArt.mix(0xFF2A3346, col, 0.18F), 0xFF1C2332);
+      BarArt.rrect(g, x + 1, y + 1, w - 2, h - 2, 2, BarArt.mix(0xFF1D2433, col, 0.07F), 0xFF151A26);
    }
 
    private static void bar(GuiGraphicsExtractor g, int x, int y, int w, double frac, int col) {
-      g.fill(x, y, x + w, y + 3, 0xFF0A0D14);
+      net.skynet.gui.Boxes.add(x, y, x + w, y + 3, 0xFF0A0D14);
       int fw = (int)Math.round(w * Math.max(0.0, Math.min(1.0, frac)));
       if (fw > 0) {
-         g.fill(x, y, x + fw, y + 3, col);
-         g.fill(x, y, x + fw, y + 1, BarArt.mix(col, 0xFFFFFFFF, 0.4F));
+         net.skynet.gui.Boxes.add(x, y, x + fw, y + 3, col);
+         net.skynet.gui.Boxes.add(x, y, x + fw, y + 1, BarArt.mix(col, 0xFFFFFFFF, 0.4F));
       }
+      net.skynet.gui.Boxes.flush(g);
    }
 
    /** Deckender Rahmen aller Info-Fenster; head = Höhe des farbigen Kopfes. */
    static void frame(GuiGraphicsExtractor g, int w, int h, int head, int accent) {
-      BarArt.rrect(g::fill, 1, 2, w, h, 5, 0x50000000);
-      BarArt.rrect(g::fill, 0, 0, w, h, 5, BarArt.mix(accent, 0xFFFFFFFF, 0.15F), BarArt.mix(accent, 0xFF10141E, 0.55F), BarArt.mix(accent, 0xFF10141E, 0.75F));
-      BarArt.rrect(g::fill, 1, 1, w - 2, h - 2, 4, 0xFF141926, 0xFF0D111A);
+      BarArt.Px px = net.skynet.gui.Boxes::add;
+      BarArt.rrect(px, 1, 2, w, h, 5, 0x50000000);
+      BarArt.rrect(px, 0, 0, w, h, 5, BarArt.mix(accent, 0xFFFFFFFF, 0.15F), BarArt.mix(accent, 0xFF10141E, 0.55F), BarArt.mix(accent, 0xFF10141E, 0.75F));
+      BarArt.rrect(px, 1, 1, w - 2, h - 2, 4, 0xFF141926, 0xFF0D111A);
       if (head > 2) {
-         g.fillGradient(3, 1, w - 3, head, BarArt.alpha(accent, 0x50), BarArt.alpha(accent, 0x10));
-         g.fill(5, head, w - 5, head + 1, BarArt.alpha(accent, 0x90));
+         net.skynet.gui.Boxes.add(3, 1, w - 3, head, BarArt.alpha(accent, 0x50), BarArt.alpha(accent, 0x10));
+         net.skynet.gui.Boxes.add(5, head, w - 5, head + 1, BarArt.alpha(accent, 0x90));
       }
+      net.skynet.gui.Boxes.flush(g);
    }
 
    int width(Font f) {
@@ -380,7 +384,7 @@ public final class HudCard {
          int sw = f.width(s);
          int x = w - PAD - sw;
          float p = this.live ? (float)(0.55 + 0.45 * Math.sin(System.currentTimeMillis() / 300.0)) : 1.0F;
-         BarArt.rrect(g::fill, x - 6, 6, 4, 4, 1, BarArt.alpha(c, (int)(255 * Math.max(0.25F, p))));
+         BarArt.rrect(g, x - 6, 6, 4, 4, 1, BarArt.alpha(c, (int)(255 * Math.max(0.25F, p))));
          g.text(f, s, x, 4, c, true);
       }
       int y = HEAD + 5;

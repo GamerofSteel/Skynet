@@ -15,6 +15,7 @@ import net.skynet.diana.Config.Drop;
 public final class Hud {
    static final int W = 200;
    static int lastH = 120;
+   private static final List<MythMob> RARE = java.util.Arrays.stream(MythMob.values()).filter(MythMob::elusive).toList();
 
    private Hud() {
    }
@@ -50,10 +51,10 @@ public final class Hud {
             g.pose().pushMatrix();
             g.pose().scale(s, s);
             if (!chat) {
-               Markers.draw(g, vw, vh, pt);
+               net.skynet.Safe.run("diana markers", () -> Markers.draw(g, vw, vh, pt));
             }
             if (Config.D.hud && (Burrows.active() || net.skynet.common.Sessions.keep("diana"))) {
-               box(g, mc, mc.font, vw, vh);
+               net.skynet.Safe.run("diana box", () -> box(g, mc, mc.font, vw, vh));
                int[] at = position(vw, vh, lastH);
                net.skynet.common.Sessions.drawn("diana", Math.round(at[0] * s), Math.round(at[1] * s), Math.round(W * s), Math.round(lastH * s), s);
             }
@@ -124,13 +125,8 @@ public final class Hud {
       Share.Waypoint wp = mc.player != null ? Share.nearest(mc.player.position()) : null;
       List<Hud.Sum> drops = Config.D.hudDrops ? drops() : List.of();
       int dropRows = Math.min(4, drops.size());
-      List<MythMob> rare = new ArrayList<>();
+      List<MythMob> rare = RARE;
 
-      for (MythMob t : MythMob.values()) {
-         if (t.elusive()) {
-            rare.add(t);
-         }
-      }
 
       int h = 30;
       if (Config.D.hudTarget) {

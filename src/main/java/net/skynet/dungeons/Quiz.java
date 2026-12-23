@@ -12,7 +12,6 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -324,8 +323,7 @@ public final class Quiz {
    static void logUnknown(Result r) {
       try {
          Path p = FabricLoader.getInstance().getConfigDir().resolve("skynet").resolve("quiz-unknown.txt");
-         Files.createDirectories(p.getParent());
-         Files.writeString(p, r.question() + " | " + String.join(" | ", r.options()) + "\n", StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+         net.skynet.common.JsonFile.append(p, r.question() + " | " + String.join(" | ", r.options()) + "\n", 500_000L, false);
       } catch (Exception e) {
       }
    }

@@ -71,10 +71,27 @@ public final class ViewButton {
    }
 
    private static String strip(String s) {
-      return s == null ? "" : s.replaceAll("§.", "").trim();
+      return net.skynet.common.Theme.strip(s).trim();
    }
 
+   private static int emScreen;
+   private static int emIndex = -1;
+   private static long emAt;
+
+   /** Das Emblem nur alle 0,25 s suchen, nicht in jedem Bild über alle Slots. */
    private static Slot emblem(AbstractContainerScreen<?> acs) {
+      long now = System.currentTimeMillis();
+      int id = System.identityHashCode(acs);
+      if (id != emScreen || now - emAt > 250L) {
+         emScreen = id;
+         emAt = now;
+         Slot found = findEmblem(acs);
+         emIndex = found == null ? -1 : acs.getMenu().slots.indexOf(found);
+      }
+      return emIndex >= 0 && emIndex < acs.getMenu().slots.size() ? acs.getMenu().slots.get(emIndex) : null;
+   }
+
+   private static Slot findEmblem(AbstractContainerScreen<?> acs) {
       for (Slot sl : acs.getMenu().slots) {
          ItemStack it = sl.getItem();
          if (it != null && !it.isEmpty() && strip(it.getHoverName().getString()).toLowerCase(Locale.ROOT).contains("emblem")) {
@@ -165,9 +182,14 @@ public final class ViewButton {
       boolean hov = mx >= x && mx < x + w && my >= y && my < y + h;
       long now = System.currentTimeMillis();
       float pu = (float)(0.5 + 0.5 * Math.sin(now / 450.0));
-      Theme.rrect(g, x - 1, y - 1, w + 2, h + 2, 6, Theme.alpha(0xFFB57CFF, (int)((hov ? 140.0F : 50.0F + 40.0F * pu))));
-      Theme.rrect(g, x, y, w, h, 5, hov ? 0xFF2B1A6E : 0xFF1A1240, hov ? 0xFF1E1352 : 0xFF0E0A2A);
-      Theme.ring(g, x, y, w, h, 5, hov ? 0xFFFFC938 : 0xFF7A4CFF);
+      Boxes.hold();
+      try {
+         Theme.rrect(g, x - 1, y - 1, w + 2, h + 2, 6, Theme.alpha(0xFFB57CFF, (int)((hov ? 140.0F : 50.0F + 40.0F * pu))));
+         Theme.rrect(g, x, y, w, h, 5, hov ? 0xFF2B1A6E : 0xFF1A1240, hov ? 0xFF1E1352 : 0xFF0E0A2A);
+         Theme.ring(g, x, y, w, h, 5, hov ? 0xFFFFC938 : 0xFF7A4CFF);
+      } finally {
+         Boxes.release(g);
+      }
       Mystic.tex(g, Mystic.logoNow(), x + 2, y + 2, 14, 14, 192, 192, -1);
       g.text(f, lbl, x + 18, y + 5, hov ? 0xFFFFE08A : 0xFFE9DDFF, true);
       if (hov) {

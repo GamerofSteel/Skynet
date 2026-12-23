@@ -20,7 +20,7 @@ import net.skynet.common.ItemSession;
 public final class MinionMenu {
    static final Pattern TITLE = Pattern.compile("^(.+ Minion) ([IVX]+)$");
    static final Pattern HELD = Pattern.compile("^Held Coins: ([\\d,.]+)");
-   private static Object screen;
+   private static final net.skynet.common.Weak screen = new net.skynet.common.Weak();
    private static long at = 0L;
    private static String key = "";
    private static double lastValue = -1.0;
@@ -38,8 +38,8 @@ public final class MinionMenu {
          return;
       }
       long now = System.currentTimeMillis();
-      if (screen != s) {
-         screen = s;
+      if (!screen.is(s)) {
+         screen.set(s);
          lastValue = -1.0;
          at = 0L;
          key = where(Gui.title(s));

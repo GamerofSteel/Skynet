@@ -3,10 +3,8 @@ package net.skynet;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -73,18 +71,11 @@ public final class Store {
    }
 
    public static synchronized void save() {
-      try {
-         Path tmp = FILE.resolveSibling(FILE.getFileName() + ".tmp");
-         Files.writeString(tmp, GSON.toJson(S), StandardCharsets.UTF_8);
-
-         try {
-            Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-         } catch (AtomicMoveNotSupportedException e) {
-            Files.move(tmp, FILE, StandardCopyOption.REPLACE_EXISTING);
+      net.skynet.common.JsonFile.soon(FILE, () -> {
+         synchronized (Store.class) {
+            return GSON.toJson(S);
          }
-      } catch (Exception e) {
-         LoggerFactory.getLogger("SkyNet").warn("skynet.json konnte nicht gespeichert werden", e);
-      }
+      });
    }
 
    public static boolean addUnique(String id, String uuid) {

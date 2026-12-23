@@ -176,8 +176,13 @@ public final class Theme {
       if (bg == border) {
          rrect(g, x, y, w, h, r, bg);
       } else {
-         rrect(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), bg);
-         ring(g, x, y, w, h, r, border);
+         Boxes.hold();
+         try {
+            rrect(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), bg);
+            ring(g, x, y, w, h, r, border);
+         } finally {
+            Boxes.release(g);
+         }
       }
    }
 
@@ -189,18 +194,28 @@ public final class Theme {
       if (bg == border) {
          rrect(g, x, y, w, h, h / 2, bg);
       } else {
-         rrect(g, x + 1, y + 1, w - 2, h - 2, h / 2 - 1, bg);
-         ring(g, x, y, w, h, h / 2, border);
+         Boxes.hold();
+         try {
+            rrect(g, x + 1, y + 1, w - 2, h - 2, h / 2 - 1, bg);
+            ring(g, x, y, w, h, h / 2, border);
+         } finally {
+            Boxes.release(g);
+         }
       }
    }
 
    public static void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-      for (int k = 1; k <= 3; k++) {
-         rrect(g, x + 2, y + 2 + k, w - 4, h, 5, alpha(-16777216, 40));
-      }
+      Boxes.hold();
+      try {
+         for (int k = 1; k <= 3; k++) {
+            rrect(g, x + 2, y + 2 + k, w - 4, h, 5, alpha(-16777216, 40));
+         }
 
       rrect(g, x + 1, y + 1, w - 2, h - 2, 4, -15393746, -15789022);
       ring(g, x, y, w, h, 5, -14735552);
+      } finally {
+         Boxes.release(g);
+      }
    }
 
    public static int cardHead(GuiGraphicsExtractor g, Font f, int x, int y, String icon, int color, String title) {
@@ -255,10 +270,11 @@ public final class Theme {
                   c++;
                }
 
-               g.fill(x + s, y + r, x + c, y + r + 1, color);
+               Boxes.add(x + s, y + r, x + c, y + r + 1, color);
             }
          }
       }
+      Boxes.flush(g);
    }
 
    public static void big(GuiGraphicsExtractor g, Font f, String s, int x, int y, float scale, int color) {

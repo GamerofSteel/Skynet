@@ -20,7 +20,7 @@ import net.skynet.gui.Theme;
 public final class ChestValue {
    static final Pattern TITLE = Pattern.compile(
       "^(?:Chest|Large Chest|Trapped Chest|Barrel|Personal Vault|Ender Chest.*|.*Backpack.*|.* Minion [IVXL]+|Shulker Box|Minion Chest)$");
-   private static Object lastScreen = null;
+   private static final net.skynet.common.Weak lastScreen = new net.skynet.common.Weak();
    private static long lastAt = 0L;
    private static double total = 0.0;
    private static int missing = 0;
@@ -35,10 +35,10 @@ public final class ChestValue {
 
    private static void compute(AbstractContainerScreen<?> s) {
       long now = System.currentTimeMillis();
-      if (lastScreen == s && now - lastAt < 500L) {
+      if (lastScreen.is(s) && now - lastAt < 500L) {
          return;
       }
-      lastScreen = s;
+      lastScreen.set(s);
       lastAt = now;
       total = 0.0;
       missing = 0;

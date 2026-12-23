@@ -180,7 +180,7 @@ public final class PickupLog {
          String n = net.skynet.common.Theme.fit(f, e.name, W - 18 - f.width(s));
          int w = f.width(s) + f.width(n) + 18;
          int x = r[0] + W - w;
-         BarArt.rrect(g::fill, x, y, w, 12, 3, BarArt.alpha(0xFF10141E, a * 2 / 3));
+         BarArt.rrect(g, x, y, w, 12, 3, BarArt.alpha(0xFF10141E, a * 2 / 3));
          if (a > 90 && !e.icon.isEmpty()) {
             ItemTex.fitItem(g, e.icon, x + 2, y + 1, 10);
          }

@@ -124,7 +124,7 @@ final class BlazeHud {
          ac = now / 160 % 2 == 0 ? BAD : 0xFFFF9A3D;
       }
       int aw = Math.round(f.width("§l" + act) * 1.5F) + 20;
-      BarArt.rrect(g::fill, (W - aw) / 2, 0, aw, 17, 4, BarArt.alpha(BarArt.mix(ac, 0xFF10141E, 0.55F), 0xE8), BarArt.alpha(BarArt.mix(ac, 0xFF10141E, 0.78F), 0xE8));
+      BarArt.rrect(g, (W - aw) / 2, 0, aw, 17, 4, BarArt.alpha(BarArt.mix(ac, 0xFF10141E, 0.55F), 0xE8), BarArt.alpha(BarArt.mix(ac, 0xFF10141E, 0.78F), 0xE8));
       g.fill((W - aw) / 2 + 4, 16, (W + aw) / 2 - 4, 17, ac);
       Theme.bigCentered(g, f, "§l" + act, W / 2, 3, 1.5F, BarArt.mix(ac, 0xFFFFFFFF, 0.35F));
 
@@ -154,13 +154,13 @@ final class BlazeHud {
       for (int i = 0; i < BlazeLogic.MAX_HITS; i++) {
          int x = cx - 23 + i * 6;
          boolean on = i < hits;
-         BarArt.rrect(g::fill, x, 64, 5, 4, 1, on ? col : 0xFF1A2030, on ? BarArt.mix(col, 0xFF000000, 0.25F) : 0xFF1A2030);
+         BarArt.rrect(g, x, 64, 5, 4, 1, on ? col : 0xFF1A2030, on ? BarArt.mix(col, 0xFF000000, 0.25F) : 0xFF1A2030);
       }
 
       // Fußzeile: Feuersäule, Dämonen oder Warnung vor den Fire Pits
       if (pillar) {
          String t = String.format(Locale.ROOT, "%.1fs", s.pillarLeft);
-         BarArt.rrect(g::fill, 20, 71, W - 40, 12, 3, 0xF02A0D08, 0xF01A0805);
+         BarArt.rrect(g, 20, 71, W - 40, 12, 3, 0xF02A0D08, 0xF01A0805);
          int bw = (int)((W - 44) * Math.min(1.0, s.pillarLeft / 7.0));
          g.fillGradient(22, 73, 22 + bw, 81, 0xFFFFA23C, 0xFFD02A10);
          String l = s.pillar.hits() + " hits left · " + Math.round(s.pillarDist) + "m";
@@ -182,7 +182,7 @@ final class BlazeHud {
          for (int i = 0; i < n; i++) {
             BlazeSolver.Foe o = s.foes.get(i);
             int c = o.shield.immune() ? 0xFF666C7A : o.shield.att().color;
-            BarArt.rrect(g::fill, x, 73, 6, 6, 2, c, BarArt.mix(c, 0xFF000000, 0.35F));
+            BarArt.rrect(g, x, 73, 6, 6, 2, c, BarArt.mix(c, 0xFF000000, 0.35F));
             g.text(f, ts[i], x + 9, 72, o == s.target ? 0xFFF2F5FA : GREY, true);
             x += f.width(ts[i]) + 14;
          }
@@ -195,10 +195,10 @@ final class BlazeHud {
       BlazeLogic.Att a = d == 0 ? BlazeLogic.Att.ASHEN : BlazeLogic.Att.SPIRIT;
       int edge = want ? held && s.act == BlazeLogic.Act.HIT ? OK : BarArt.mix(WARN, 0xFFFFFFFF, pulse * 0.4F) : 0xFF2A3346;
       if (want) {
-         BarArt.rrect(g::fill, x - 2, y - 2, 82, 46, 6, BarArt.alpha(edge, (int)(40 + 50 * pulse)));
+         BarArt.rrect(g, x - 2, y - 2, 82, 46, 6, BarArt.alpha(edge, (int)(40 + 50 * pulse)));
       }
-      BarArt.rrect(g::fill, x, y, 78, 42, 5, edge, BarArt.mix(edge, 0xFF10141E, 0.5F));
-      BarArt.rrect(g::fill, x + 1, y + 1, 76, 40, 4, 0xF0182031, 0xF00E1320);
+      BarArt.rrect(g, x, y, 78, 42, 5, edge, BarArt.mix(edge, 0xFF10141E, 0.5F));
+      BarArt.rrect(g, x + 1, y + 1, 76, 40, 4, 0xF0182031, 0xF00E1320);
       // Icon und Taste
       ItemStack st = s.items[d];
       if (!st.isEmpty()) {
@@ -206,16 +206,17 @@ final class BlazeHud {
       }
       String k = key(s.slots[d]);
       int kw = Math.max(12, f.width(k) + 6);
-      BarArt.rrect(g::fill, x + 72 - kw, y + 5, kw, 12, 3, held ? 0xFFF2F5FA : 0xFF3A465E, held ? 0xFFB9C4D8 : 0xFF283146);
+      BarArt.rrect(g, x + 72 - kw, y + 5, kw, 12, 3, held ? 0xFFF2F5FA : 0xFF3A465E, held ? 0xFFB9C4D8 : 0xFF283146);
       g.text(f, k, x + 72 - kw + (kw - f.width(k)) / 2, y + 7, held ? 0xFF10141E : 0xFFF2F5FA, false);
       // Rechtsklick nötig: Maus-Symbol
       if (want && (s.act == BlazeLogic.Act.CLICK || s.act == BlazeLogic.Act.SWAP_CLICK)) {
          int mx = x + 33;
          int my = y + 4;
-         BarArt.rrect(g::fill, mx, my, 11, 16, 4, 0xFFF2F5FA, 0xFFB9C4D8);
-         BarArt.rrect(g::fill, mx + 1, my + 1, 9, 14, 3, 0xFF1C2332);
-         g.fill(mx + 6, my + 1, mx + 9, my + 7, BarArt.alpha(WARN, (int)(120 + 135 * pulse)));
-         g.fill(mx + 5, my + 1, mx + 6, my + 7, 0xFFF2F5FA);
+         BarArt.rrect(net.skynet.gui.Boxes::add, mx, my, 11, 16, 4, 0xFFF2F5FA, 0xFFB9C4D8);
+         BarArt.rrect(net.skynet.gui.Boxes::add, mx + 1, my + 1, 9, 14, 3, 0xFF1C2332);
+         net.skynet.gui.Boxes.add(mx + 6, my + 1, mx + 9, my + 7, BarArt.alpha(WARN, (int)(120 + 135 * pulse)));
+         net.skynet.gui.Boxes.add(mx + 5, my + 1, mx + 6, my + 7, 0xFFF2F5FA);
+         net.skynet.gui.Boxes.flush(g);
       }
       // beide Seiten, die aktive leuchtet
       BlazeLogic.Att[] sides = {a, a.other()};
@@ -223,9 +224,9 @@ final class BlazeHud {
          BlazeLogic.Att o = sides[i];
          int bx = x + 4 + i * 36;
          boolean on = s.modes[d] == o;
-         BarArt.rrect(g::fill, bx, y + 27, 34, 11, 3, on ? BarArt.mix(o.color, 0xFFFFFFFF, 0.2F) : 0xFF1B2231, on ? o.dark : 0xFF161B28);
+         BarArt.rrect(g, bx, y + 27, 34, 11, 3, on ? BarArt.mix(o.color, 0xFFFFFFFF, 0.2F) : 0xFF1B2231, on ? o.dark : 0xFF161B28);
          if (o == need) {
-            BarArt.ring(g::fill, bx - 1, y + 26, 36, 13, 4, BarArt.alpha(on ? OK : WARN, (int)(150 + 105 * pulse)));
+            BarArt.ring(g, bx - 1, y + 26, 36, 13, 4, BarArt.alpha(on ? OK : WARN, (int)(150 + 105 * pulse)));
          }
          String n = o.name().charAt(0) + o.name().substring(1).toLowerCase(Locale.ROOT);
          n = Theme.fit(f, n, 40);
@@ -288,8 +289,8 @@ final class BlazeHud {
       int x = sw / 2 - 91 + s.slots[need.dagger] * 20;
       int y = sh - 22;
       int a = (int)(150 + 105 * Math.sin(System.currentTimeMillis() / 130.0));
-      BarArt.ring(g::fill, x, y, 22, 22, 3, BarArt.alpha(need.color, Math.max(60, Math.min(255, a))));
-      BarArt.ring(g::fill, x + 1, y + 1, 20, 20, 2, BarArt.alpha(WARN, Math.max(60, Math.min(255, a))));
+      BarArt.ring(g, x, y, 22, 22, 3, BarArt.alpha(need.color, Math.max(60, Math.min(255, a))));
+      BarArt.ring(g, x + 1, y + 1, 20, 20, 2, BarArt.alpha(WARN, Math.max(60, Math.min(255, a))));
    }
 
    /** Nach dem Kampf: Note, Zeit, falsche Treffer, Wechsel. */
@@ -298,8 +299,8 @@ final class BlazeHud {
       int c = s.wrong == 0 ? 0xFFFFD23F : s.wrong <= 8 ? OK : WARN;
       int w = 164;
       int x = (W - w) / 2;
-      BarArt.rrect(g::fill, x, 8, w, 46, 5, c, BarArt.mix(c, 0xFF10141E, 0.6F));
-      BarArt.rrect(g::fill, x + 1, 9, w - 2, 44, 4, 0xF0182031, 0xF00E1320);
+      BarArt.rrect(g, x, 8, w, 46, 5, c, BarArt.mix(c, 0xFF10141E, 0.6F));
+      BarArt.rrect(g, x + 1, 9, w - 2, 44, 4, 0xF0182031, 0xF00E1320);
       Theme.bigCentered(g, f, "§l" + gr, x + 24, 21, 2.2F, c);
       g.text(f, s.wrong == 0 ? "§lPerfect daggers" : "§lBlaze fight done", x + 48, 14, 0xFFF2F5FA, true);
       g.text(f, "Wrong hits " + s.wrong, x + 48, 26, s.wrong == 0 ? OK : 0xFFF2F5FA, true);

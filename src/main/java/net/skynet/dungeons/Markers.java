@@ -1,7 +1,5 @@
 package net.skynet.dungeons;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -9,21 +7,21 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3x2f;
-import org.joml.Matrix3x2fc;
+import net.skynet.gui.Boxes;
+import net.skynet.gui.Lines;
 
 public final class Markers {
    private static Vec3 cp;
    private static double yaw;
    private static double pitch;
    private static double focal;
+   private static double cosY;
+   private static double sinY;
+   private static double cosP;
+   private static double sinP;
    private static int SW;
    private static int SH;
    public static final int WITHER_GREEN = -12723068;
@@ -38,6 +36,10 @@ public final class Markers {
       pitch = Math.toRadians(cam.xRot());
       double fov = Math.toRadians(cam.getFov() > 1.0F ? cam.getFov() : mc.options.fov().get().intValue());
       focal = sh / 2.0 / Math.tan(fov / 2.0);
+      cosY = Math.cos(yaw);
+      sinY = Math.sin(yaw);
+      cosP = Math.cos(pitch);
+      sinP = Math.sin(pitch);
       SW = sw;
       SH = sh;
    }
@@ -46,10 +48,10 @@ public final class Markers {
       double dx = wx - cp.x;
       double dy = wy - cp.y;
       double dz = wz - cp.z;
-      double x1 = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-      double z1 = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
-      double y2 = dy * Math.cos(pitch) + z1 * Math.sin(pitch);
-      double z2 = z1 * Math.cos(pitch) - dy * Math.sin(pitch);
+      double x1 = dx * cosY + dz * sinY;
+      double z1 = -dx * sinY + dz * cosY;
+      double y2 = dy * cosP + z1 * sinP;
+      double z2 = z1 * cosP - dy * sinP;
       return z2 <= 0.1 ? null : new double[]{SW / 2.0 - x1 / z2 * focal, SH / 2.0 - y2 / z2 * focal, z2, x1, y2};
    }
 
@@ -57,6 +59,17 @@ public final class Markers {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player != null && Dungeon.inDungeon) {
          camera(mc, sw, sh);
+         Lines.begin();
+         try {
+            world(g, mc);
+         } finally {
+            Lines.end(g);
+         }
+      }
+   }
+
+   private static void world(GuiGraphicsExtractor g, Minecraft mc) {
+      if (mc.player != null) {
          boolean showPath = Config.D.bloodPath && (!Config.D.hidePathWhenOpen || !Dungeon.bloodEntered) && !Dungeon.inBoss;
          if (showPath) {
             path(g);
@@ -215,10 +228,10 @@ public final class Markers {
       double dx = wx - cp.x;
       double dy = wy - cp.y;
       double dz = wz - cp.z;
-      double x1 = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-      double z1 = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
-      double y2 = dy * Math.cos(pitch) + z1 * Math.sin(pitch);
-      double z2 = z1 * Math.cos(pitch) - dy * Math.sin(pitch);
+      double x1 = dx * cosY + dz * sinY;
+      double z1 = -dx * sinY + dz * cosY;
+      double y2 = dy * cosP + z1 * sinP;
+      double z2 = z1 * cosP - dy * sinP;
       return new double[]{x1, y2, z2};
    }
 
@@ -246,15 +259,7 @@ public final class Markers {
          y0 = c[1];
          x1 = c[2];
          y1 = c[3];
-         // ein gedrehtes Rechteck je Linie; früher ein Stück je Pixelstufe, schräge Linien kosteten so Hunderte Elemente
-         double dx = x1 - x0;
-         double dy = y1 - y0;
-         g.pose().pushMatrix();
-         g.pose().translate((float)x0, (float)y0);
-         g.pose().rotate((float)Math.atan2(dy, dx));
-         g.pose().translate(0.0F, -w / 2.0F);
-         g.fill(0, 0, Math.max(1, (int)Math.round(Math.hypot(dx, dy))), w, col);
-         g.pose().popMatrix();
+         Lines.line(g, x0, y0, x1, y1, w, col);
       }
    }
 
@@ -418,8 +423,9 @@ public final class Markers {
                line2(g, bot[0], bot[1], top[0], top[1], (int)Math.max(2.0, half), Theme.alpha(col, 80));
                line2(g, bot[0], bot[1], top[0], top[1], 1, Theme.alpha(16777215, 144));
             } else {
-               g.fillGradient((int)(x - half), Math.max(-10, ya), (int)(x + half), Math.min(SH + 10, yb), Theme.alpha(col, 0), Theme.alpha(col, 96));
-               g.fillGradient(
+               Lines.rect(g, (int)(x - half), Math.max(-10, ya), (int)(x + half), Math.min(SH + 10, yb), Theme.alpha(col, 0), Theme.alpha(col, 96));
+               Lines.rect(
+                  g,
                   (int)(x - half / 3.0),
                   Math.max(-10, ya),
                   (int)(x + half / 3.0 + 1.0),
@@ -430,8 +436,8 @@ public final class Markers {
                int span = Math.max(1, yb - ya);
                int ph = Math.max(4, span / 10);
                int py = yb - (int)(System.currentTimeMillis() / 6L % span);
-               g.fillGradient(
-                  (int)(x - half), Math.max(-10, py - ph), (int)(x + half), Math.min(SH + 10, py), Theme.alpha(16777215, 0), Theme.alpha(16777215, 64)
+               Lines.rect(
+                  g, (int)(x - half), Math.max(-10, py - ph), (int)(x + half), Math.min(SH + 10, py), Theme.alpha(16777215, 0), Theme.alpha(16777215, 64)
                );
             }
          }
@@ -565,14 +571,16 @@ public final class Markers {
                      double wave = 0.5 + 0.5 * Math.sin(dist * 0.55 - now / 140.0);
                      int r = (int)Math.max(1.0, Math.min(4.0, 9.0 / Math.max(1.5, p[2] / 3.0)));
                      int a2 = (int)(112.0 + 143.0 * wave);
-                     g.fill(sx - r, sy - r / 2 - 1, sx + r + 1, sy + r / 2 + 1, Theme.alpha(-1750963, a2 / 3));
-                     g.fill(sx - r / 2, sy - r / 2, sx + r / 2 + 1, sy + r / 2 + 1, Theme.alpha(wave > 0.8 ? -10390 : -1750963, a2));
+                     Boxes.add(sx - r, sy - r / 2 - 1, sx + r + 1, sy + r / 2 + 1, Theme.alpha(-1750963, a2 / 3));
+                     Boxes.add(sx - r / 2, sy - r / 2, sx + r / 2 + 1, sy + r / 2 + 1, Theme.alpha(wave > 0.8 ? -10390 : -1750963, a2));
                   }
                }
             }
 
             run += len;
          }
+         Lines.flush(g);
+         Boxes.flush(g);
       }
    }
 
@@ -618,27 +626,14 @@ public final class Markers {
 
       if (!(xmax < 0.0) && !(xmin > SW) && !(ymax < 0.0) && !(ymin > SH)) {
          if (h.length >= 3) {
-            float[] xs = new float[h.length];
-            float[] ys = new float[h.length];
-
-            for (int i = 0; i < h.length; i++) {
-               xs[i] = (float)h[h.length - 1 - i][0];
-               ys[i] = (float)h[h.length - 1 - i][1];
+            int n = h.length - 1; // Hülle rückwärts, sonst zeigt die Fläche nach hinten
+            for (int i = 1; i < n; i += 2) {
+               double[] a = h[n];
+               double[] b = h[n - i];
+               double[] c = h[n - i - 1];
+               double[] d = h[n - Math.min(i + 2, n)];
+               Lines.quad(g, a[0], a[1], b[0], b[1], c[0], c[1], d[0], d[1], Theme.alpha(col, 180));
             }
-
-            int bx = (int)Math.floor(xmin);
-            int by = (int)Math.floor(ymin);
-            g.guiRenderState
-               .addGuiElement(
-                  new Markers.Poly(
-                     new Matrix3x2f(g.pose()),
-                     xs,
-                     ys,
-                     Theme.alpha(col, 180),
-                     g.scissorStack.peek(),
-                     new ScreenRectangle(bx, by, Math.max(1, (int)Math.ceil(xmax) - bx), Math.max(1, (int)Math.ceil(ymax) - by))
-                  )
-               );
          }
       }
    }
@@ -712,6 +707,7 @@ public final class Markers {
          int sx = (int)p[0];
          int sy = (int)p[1];
          if (sx >= -60 && sx <= SW + 60 && sy >= -20 && sy <= SH + 20) {
+            Lines.flush(g);
             float s = (float)Math.max(0.6, Math.min(1.6, 9.0 / p[2]));
             g.pose().pushMatrix();
             g.pose().translate(sx, sy);
@@ -737,6 +733,7 @@ public final class Markers {
          int sx = (int)p[0];
          int sy = (int)p[1];
          if (sx >= 2 && sy >= 2 && sx <= SW - 2 && sy <= SH - 2) {
+            Lines.flush(g);
             g.fill(sx - 2, sy - 2, sx + 3, sy + 3, -1878587121);
             g.fill(sx - 1, sy - 1, sx + 2, sy + 2, Theme.alpha(col, 208));
          }
@@ -744,6 +741,7 @@ public final class Markers {
    }
 
    private static void marker(GuiGraphicsExtractor g, Font f, double wx, double wy, double wz, String txt, int col, boolean edge, boolean near) {
+      Lines.flush(g);
       double[] p = project(wx, wy, wz);
       long now = System.currentTimeMillis();
       float pulse = (float)(0.5 + 0.5 * Math.sin(now / 300.0 + wx * 0.3));
@@ -790,8 +788,9 @@ public final class Markers {
          for (int k = 0; k < 4; k++) {
             int qx = (int)(ax + Math.cos(an) * (8 + k + pulse * 2.0F));
             int qy = (int)(ay + Math.sin(an) * (8 + k + pulse * 2.0F));
-            g.fill(qx, qy, qx + 2, qy + 2, Theme.alpha(col, 255 - k * 48));
+            Boxes.add(qx, qy, qx + 2, qy + 2, Theme.alpha(col, 255 - k * 48));
          }
+         Boxes.flush(g);
 
          String s = txt.replaceAll("§l", "");
          g.text(f, s, Math.max(2, Math.min(SW - f.width(s) - 2, ax - f.width(s) / 2)), ay + 8, col, true);
@@ -821,6 +820,7 @@ public final class Markers {
    private static void badge(GuiGraphicsExtractor g, Font f, double wx, double wy, double wz, String top, String sub, int col) {
       double[] p = project(wx, wy, wz);
       if (p != null && !(p[0] < 4.0) && !(p[0] > SW - 4) && !(p[1] < 4.0) && !(p[1] > SH - 4)) {
+         Lines.flush(g);
          int sx = (int)p[0];
          int sy = (int)p[1];
          float pulse = (float)(0.5 + 0.5 * Math.sin(System.currentTimeMillis() / 300.0));
@@ -844,35 +844,11 @@ public final class Markers {
 
    private static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
       for (int i = 0; i < r; i++) {
-         g.fill(cx - i, cy - r + i, cx + i + 1, cy - r + i + 1, color);
-         g.fill(cx - i, cy + r - i, cx + i + 1, cy + r - i + 1, color);
+         Boxes.add(cx - i, cy - r + i, cx + i + 1, cy - r + i + 1, color);
+         Boxes.add(cx - i, cy + r - i, cx + i + 1, cy + r - i + 1, color);
       }
 
-      g.fill(cx - r, cy, cx + r + 1, cy + 1, color);
-   }
-
-   private record Poly(Matrix3x2fc pose, float[] xs, float[] ys, int col, ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
-      @Override
-      public void buildVertices(VertexConsumer vc) {
-         int n = this.xs.length;
-
-         for (int i = 1; i + 1 < n; i += 2) {
-            int c = Math.min(i + 2, n - 1);
-            vc.addVertexWith2DPose(this.pose, this.xs[0], this.ys[0]).setColor(this.col);
-            vc.addVertexWith2DPose(this.pose, this.xs[i], this.ys[i]).setColor(this.col);
-            vc.addVertexWith2DPose(this.pose, this.xs[i + 1], this.ys[i + 1]).setColor(this.col);
-            vc.addVertexWith2DPose(this.pose, this.xs[c], this.ys[c]).setColor(this.col);
-         }
-      }
-
-      @Override
-      public RenderPipeline pipeline() {
-         return RenderPipelines.GUI;
-      }
-
-      @Override
-      public TextureSetup textureSetup() {
-         return TextureSetup.noTexture();
-      }
+      Boxes.add(cx - r, cy, cx + r + 1, cy + 1, color);
+      Boxes.flush(g);
    }
 }

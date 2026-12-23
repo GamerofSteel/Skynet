@@ -1,5 +1,6 @@
 package net.skynet.slayer;
 
+import net.skynet.gui.Boxes;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -140,9 +141,10 @@ public class SlayerScreen extends Screen {
             while (c < row.length() && row.charAt(c) == 'x') {
                c++;
             }
-            g.fill(x + s0, y + r, x + c, y + r + 1, col);
+            Boxes.add(x + s0, y + r, x + c, y + r + 1, col);
          }
       }
+      Boxes.flush(g);
    }
 
    private void switchAt(GuiGraphicsExtractor g, int x, int y, boolean on, boolean enabled) {

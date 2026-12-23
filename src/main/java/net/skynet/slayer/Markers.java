@@ -7,14 +7,26 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.skynet.gui.Boxes;
+import net.skynet.gui.Lines;
 
 public final class Markers {
    private static Vec3 cp;
    private static double yaw;
    private static double pitch;
    private static double focal;
+   private static double cosY;
+   private static double sinY;
+   private static double cosP;
+   private static double sinP;
    private static int SW;
    private static int SH;
+   /** Schilder kommen erst nach allen Linien (siehe diana/Markers). */
+   private static final java.util.List<Label> LABELS = new java.util.ArrayList<>();
+
+   private record Label(double x, double y, double z, String text, int color, boolean edge) {
+   }
+
 
    private Markers() {
    }
@@ -26,6 +38,10 @@ public final class Markers {
       pitch = Math.toRadians(cam.xRot());
       double fov = Math.toRadians(cam.getFov() > 1.0F ? cam.getFov() : ((Integer)mc.options.fov().get()).intValue());
       focal = sh / 2.0 / Math.tan(fov / 2.0);
+      cosY = Math.cos(yaw);
+      sinY = Math.sin(yaw);
+      cosP = Math.cos(pitch);
+      sinP = Math.sin(pitch);
       SW = sw;
       SH = sh;
    }
@@ -44,12 +60,14 @@ public final class Markers {
       if (cp == null) {
          return;
       }
+      Lines.begin();
       if (beam) {
          beam(x, y, z, col, g);
       }
       if (tracer) {
          tracer(g, x, y, z, col);
       }
+      Lines.end(g);
       if (label != null && !label.isEmpty()) {
          label(g, Minecraft.getInstance().font, x, y + 1.2, z, label, col, true);
       }
@@ -62,12 +80,14 @@ public final class Markers {
          return;
       }
       camera(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+      Lines.begin();
       for (Entity e : specials) {
          if (!e.isRemoved()) {
             Vec3 p = e.getPosition(pt);
             tracer(g, p.x, p.y + e.getBbHeight() / 2.0F, p.z, 0xFFFFC020);
          }
       }
+      Lines.end(g);
    }
 
    public static void draw(GuiGraphicsExtractor g, int sw, int sh, float pt) {
@@ -77,6 +97,21 @@ public final class Markers {
          if (Config.D.xpTags && (Slayer.questActive || Slayer.recentlyActive()) && !Slayer.idle()) {
             headTags(g, mc, pt);
          }
+         LABELS.clear();
+         Lines.begin();
+         try {
+            targets(g, mc, pt);
+         } finally {
+            Lines.end(g);
+         }
+         for (Label l : LABELS) {
+            label(g, mc.font, l.x, l.y, l.z, l.text, l.color, l.edge);
+         }
+      }
+   }
+
+   private static void targets(GuiGraphicsExtractor g, Minecraft mc, float pt) {
+      if (!Entities.targets.isEmpty()) {
 
          for (Entities.Target t : Entities.targets) {
             // Minibosse nur markieren, solange die eigene Quest läuft und zum Slayer passt.
@@ -191,7 +226,7 @@ public final class Markers {
                   txt = "§7" + t.name + (t.owner.isEmpty() ? "" : " §8(" + t.owner + ")");
                }
 
-               label(g, f, p.x, y0 + h + (own ? 1.4 : 0.9), p.z, txt, col, own || t.kind == Entities.Kind.MINIBOSS);
+               LABELS.add(new Label(p.x, y0 + h + (own ? 1.4 : 0.9), p.z, txt, col, own || t.kind == Entities.Kind.MINIBOSS));
             }
          }
       }
@@ -251,10 +286,10 @@ public final class Markers {
       double dx = wx - cp.x;
       double dy = wy - cp.y;
       double dz = wz - cp.z;
-      double x1 = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-      double z1 = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
-      double y2 = dy * Math.cos(pitch) + z1 * Math.sin(pitch);
-      double z2 = z1 * Math.cos(pitch) - dy * Math.sin(pitch);
+      double x1 = dx * cosY + dz * sinY;
+      double z1 = -dx * sinY + dz * cosY;
+      double y2 = dy * cosP + z1 * sinP;
+      double z2 = z1 * cosP - dy * sinP;
       return new double[]{x1, y2, z2};
    }
 
@@ -287,15 +322,7 @@ public final class Markers {
          y0 = c[1];
          x1 = c[2];
          y1 = c[3];
-         // ein gedrehtes Rechteck je Linie; früher ein Stück je Pixelstufe, schräge Linien kosteten so Hunderte Elemente
-         double dx = x1 - x0;
-         double dy = y1 - y0;
-         g.pose().pushMatrix();
-         g.pose().translate((float)x0, (float)y0);
-         g.pose().rotate((float)Math.atan2(dy, dx));
-         g.pose().translate(0.0F, -w / 2.0F);
-         g.fill(0, 0, Math.max(1, (int)Math.round(Math.hypot(dx, dy))), w, col);
-         g.pose().popMatrix();
+         Lines.line(g, x0, y0, x1, y1, w, col);
       }
    }
    private static double[] clip(double x0, double y0, double x1, double y1, double minX, double minY, double maxX, double maxY) {
@@ -353,8 +380,9 @@ public final class Markers {
             int ya = (int)Math.min(top[1], bot[1]);
             int yb = (int)Math.max(top[1], bot[1]);
             if (x >= -20 && x <= SW + 20 && yb >= 0 && ya <= SH) {
-               g.fillGradient((int)(x - half), Math.max(-10, ya), (int)(x + half), Math.min(SH + 10, yb), Theme.alpha(col, 0), Theme.alpha(col, 96));
-               g.fillGradient(
+               Lines.rect(g, (int)(x - half), Math.max(-10, ya), (int)(x + half), Math.min(SH + 10, yb), Theme.alpha(col, 0), Theme.alpha(col, 96));
+               Lines.rect(
+                  g,
                   (int)(x - half / 3.0),
                   Math.max(-10, ya),
                   (int)(x + half / 3.0 + 1.0),
@@ -408,10 +436,11 @@ public final class Markers {
 
    private static void diamond(GuiGraphicsExtractor g, int cx, int cy, int r, int color) {
       for (int i = 0; i < r; i++) {
-         g.fill(cx - i, cy - r + i, cx + i + 1, cy - r + i + 1, color);
-         g.fill(cx - i, cy + r - i, cx + i + 1, cy + r - i + 1, color);
+         Boxes.add(cx - i, cy - r + i, cx + i + 1, cy - r + i + 1, color);
+         Boxes.add(cx - i, cy + r - i, cx + i + 1, cy + r - i + 1, color);
       }
 
-      g.fill(cx - r, cy, cx + r + 1, cy + 1, color);
+      Boxes.add(cx - r, cy, cx + r + 1, cy + 1, color);
+      Boxes.flush(g);
    }
 }

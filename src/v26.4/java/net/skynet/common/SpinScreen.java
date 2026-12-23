@@ -1,5 +1,6 @@
 package net.skynet.common;
 
+import net.skynet.gui.Boxes;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -1343,8 +1344,9 @@ public abstract class SpinScreen extends Screen implements Cinematic {
          int y = reelY + r.nextInt(86);
          int len = (int)(40.0F + r.nextInt(120) * Math.min(1.0F, speed / 2.0F));
          int x = r.nextInt(Math.max(1, w));
-         g.fill(x, y, x + len, y + 1, Theme.alpha(16777215, (int)(Math.min(1.0F, speed / 3.0F) * 64.0F)));
+         Boxes.add(x, y, x + len, y + 1, Theme.alpha(16777215, (int)(Math.min(1.0F, speed / 3.0F) * 64.0F)));
       }
+      Boxes.flush(g);
    }
 
    private static void vignette(GuiGraphicsExtractor g, int w, int reelY) {
@@ -1353,9 +1355,10 @@ public abstract class SpinScreen extends Screen implements Cinematic {
 
       for (int i = 0; i < strips; i++) {
          int a = (int)(192.0F * (1.0F - (float)i / strips));
-         g.fill(i * sw, reelY - 10, (i + 1) * sw, reelY + 86 + 10, Theme.alpha(-16777216, a / 3));
-         g.fill(w - (i + 1) * sw, reelY - 10, w - i * sw, reelY + 86 + 10, Theme.alpha(-16777216, a / 3));
+         Boxes.add(i * sw, reelY - 10, (i + 1) * sw, reelY + 86 + 10, Theme.alpha(-16777216, a / 3));
+         Boxes.add(w - (i + 1) * sw, reelY - 10, w - i * sw, reelY + 86 + 10, Theme.alpha(-16777216, a / 3));
       }
+      Boxes.flush(g);
    }
 
    private void rays(GuiGraphicsExtractor g, int cx, int cy, float grow, int col, int lvl) {

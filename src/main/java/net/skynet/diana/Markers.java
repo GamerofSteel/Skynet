@@ -1,5 +1,8 @@
 package net.skynet.diana;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -7,14 +10,26 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import net.skynet.gui.Boxes;
+import net.skynet.gui.Lines;
 
 public final class Markers {
    private static Vec3 cp;
    private static double yaw;
    private static double pitch;
    private static double focal;
+   private static double cosY;
+   private static double sinY;
+   private static double cosP;
+   private static double sinP;
    private static int SW;
    private static int SH;
+   /** Schilder kommen erst nach allen Linien, dadurch sind sie immer lesbar und die Linien bleiben ein Element. */
+   private static final List<Label> LABELS = new ArrayList<>();
+
+   private record Label(double x, double y, double z, String text, int color, boolean edge) {
+   }
+
 
    private Markers() {
    }
@@ -26,6 +41,10 @@ public final class Markers {
       pitch = Math.toRadians(cam.xRot());
       double fov = cam.getFov() > 1.0F ? cam.getFov() : mc.options.fov().get().intValue();
       focal = sh / 2.0 / Math.tan(Math.toRadians(fov) / 2.0);
+      cosY = Math.cos(yaw);
+      sinY = Math.sin(yaw);
+      cosP = Math.cos(pitch);
+      sinP = Math.sin(pitch);
       SW = sw;
       SH = sh;
    }
@@ -34,6 +53,21 @@ public final class Markers {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player != null) {
          camera(mc, sw, sh);
+         LABELS.clear();
+         Lines.begin();
+         try {
+            world(g, mc, pt);
+         } finally {
+            Lines.end(g);
+         }
+         for (Label l : LABELS) {
+            paint(g, mc.font, l.x, l.y, l.z, l.text, l.color, l.edge);
+         }
+      }
+   }
+
+   private static void world(GuiGraphicsExtractor g, Minecraft mc, float pt) {
+      if (mc.player != null) {
          if (Config.D.enabled) {
             if (Config.D.markMobs) {
                for (Mobs.Target t : Mobs.targets) {
@@ -197,10 +231,10 @@ public final class Markers {
       double dx = wx - cp.x;
       double dy = wy - cp.y;
       double dz = wz - cp.z;
-      double x1 = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-      double z1 = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
-      double y2 = dy * Math.cos(pitch) + z1 * Math.sin(pitch);
-      double z2 = z1 * Math.cos(pitch) - dy * Math.sin(pitch);
+      double x1 = dx * cosY + dz * sinY;
+      double z1 = -dx * sinY + dz * cosY;
+      double y2 = dy * cosP + z1 * sinP;
+      double z2 = z1 * cosP - dy * sinP;
       return new double[]{x1, y2, z2};
    }
 
@@ -233,15 +267,7 @@ public final class Markers {
          y0 = c[1];
          x1 = c[2];
          y1 = c[3];
-         // ein gedrehtes Rechteck je Linie; früher ein Stück je Pixelstufe, schräge Linien kosteten so Hunderte Elemente
-         double dx = x1 - x0;
-         double dy = y1 - y0;
-         g.pose().pushMatrix();
-         g.pose().translate((float)x0, (float)y0);
-         g.pose().rotate((float)Math.atan2(dy, dx));
-         g.pose().translate(0.0F, -w / 2.0F);
-         g.fill(0, 0, Math.max(1, (int)Math.round(Math.hypot(dx, dy))), w, col);
-         g.pose().popMatrix();
+         Lines.line(g, x0, y0, x1, y1, w, col);
       }
    }
    private static double[] clip(double x0, double y0, double x1, double y1, double minX, double minY, double maxX, double maxY) {
@@ -311,8 +337,9 @@ public final class Markers {
                int ya = (int)Math.min(top[1], bot[1]);
                int yb = (int)Math.max(top[1], bot[1]);
                if (x >= -20 && x <= SW + 20 && yb >= 0 && ya <= SH) {
-                  g.fillGradient((int)(x - half), Math.max(-10, ya), (int)(x + half), Math.min(SH + 10, yb), Theme.alpha(col, 0), Theme.alpha(col, 112));
-                  g.fillGradient(
+                  Lines.rect(g, (int)(x - half), Math.max(-10, ya), (int)(x + half), Math.min(SH + 10, yb), Theme.alpha(col, 0), Theme.alpha(col, 112));
+                  Lines.rect(
+                     g,
                      (int)(x - half / 3.0),
                      Math.max(-10, ya),
                      (int)(x + half / 3.0 + 1.0),
@@ -345,6 +372,10 @@ public final class Markers {
    }
 
    private static void label(GuiGraphicsExtractor g, Font f, double wx, double wy, double wz, String txt, int col, boolean edge) {
+      LABELS.add(new Label(wx, wy, wz, txt, col, edge));
+   }
+
+   private static void paint(GuiGraphicsExtractor g, Font f, double wx, double wy, double wz, String txt, int col, boolean edge) {
       double[] p = project(wx, wy, wz);
       if (p != null) {
          int sx = (int)p[0];
@@ -377,9 +408,10 @@ public final class Markers {
          int ay = (int)(SH / 2.0 + vy / len);
 
          for (int i = 0; i < 5; i++) {
-            g.fill(ax - i, ay - 5 + i, ax + i + 1, ay - 4 + i, col);
-            g.fill(ax - i, ay + 5 - i, ax + i + 1, ay + 6 - i, col);
+            Boxes.add(ax - i, ay - 5 + i, ax + i + 1, ay - 4 + i, col);
+            Boxes.add(ax - i, ay + 5 - i, ax + i + 1, ay + 6 - i, col);
          }
+         Boxes.flush(g);
 
          String s = txt.replace("§l", "");
          g.text(f, s, Math.max(2, Math.min(SW - f.width(s) - 2, ax - f.width(s) / 2)), ay + 8, col, true);

@@ -175,14 +175,14 @@ public final class Crimson {
 
    // ---- Menüs: Dojo und Odger ----
 
-   private static Object seen;
+   private static final net.skynet.common.Weak seen = new net.skynet.common.Weak();
    private static long seenAt = 0L;
    private static SidePanel panel;
 
    static void menu(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
       long now = System.currentTimeMillis();
-      if (seen != s || now - seenAt > 1000L) {
-         seen = s;
+      if (!seen.is(s) || now - seenAt > 1000L) {
+         seen.set(s);
          seenAt = now;
          panel = null;
          if (Gui.inSkyBlock()) {

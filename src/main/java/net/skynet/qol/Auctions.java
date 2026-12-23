@@ -40,7 +40,7 @@ public final class Auctions {
    private static final int GRAY = 0xFF8D99AE;
    private static final JsonCfg<AucBook.Data> FILE = new JsonCfg<>("skynet-auctions.json", AucBook.Data.class, AucBook.Data::new);
 
-   private static Object screen;
+   private static final net.skynet.common.Weak screen = new net.skynet.common.Weak();
    private static long readAt;
    private static String lastKey = "";
    private static String adopted = "";
@@ -167,8 +167,8 @@ public final class Auctions {
          return;
       }
       long now = System.currentTimeMillis();
-      if (screen != s) {
-         screen = s;
+      if (!screen.is(s)) {
+         screen.set(s);
          readAt = 0L;
          lastKey = "";
          adopted = "";

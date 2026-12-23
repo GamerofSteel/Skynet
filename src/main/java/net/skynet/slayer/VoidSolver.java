@@ -1,10 +1,6 @@
 package net.skynet.slayer;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -246,10 +242,6 @@ public final class VoidSolver {
       lastRec = now;
       try {
          Path f = mc.gameDirectory.toPath().resolve("config/skynet/void-log.txt");
-         Files.createDirectories(f.getParent());
-         if (Files.exists(f) && Files.size(f) > 2_000_000L) {
-            Files.move(f, f.resolveSibling("void-log.old.txt"), StandardCopyOption.REPLACE_EXISTING);
-         }
          LivingEntity bm = bossMob;
          StringBuilder sb = new StringBuilder(String.format(Locale.ROOT, "%tT boss=%s hp=%s mob=%s carried=%s seated=%b hits=%d glyphs=%s heads=%d static=%d%n",
             now, boss == null ? "-" : boss.name, boss == null ? "-" : boss.hp, bm == null ? "-" : "#" + bm.getId(),
@@ -260,7 +252,7 @@ public final class VoidSolver {
                   a.getCustomName() == null ? "-" : Theme.strip(a.getCustomName().getString()), a.getItemBySlot(EquipmentSlot.HEAD).getItem()));
             }
          }
-         Files.writeString(f, sb, StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+         net.skynet.common.JsonFile.append(f, sb.toString(), 2_000_000L, true);
       } catch (Exception ex) {
          // optional
       }

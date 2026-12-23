@@ -25,6 +25,7 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
 public final class Hollows {
+   private static final net.skynet.common.Cleaner CLEAN = new net.skynet.common.Cleaner("⏣✔✖");
    public static final List<String> ZONES = List.of(
       "Crystal Nucleus",
       "Jungle",
@@ -74,7 +75,7 @@ public final class Hollows {
    public static final List<String> SEEN;
    private static volatile long lobbyAt;
    private static volatile long npcSeenAt;
-   private static volatile Object npcLevel;
+   private static final net.skynet.common.Weak npcLevel = new net.skynet.common.Weak();
    private static final String[][] SPOT;
    private static final String[][] LINKED;
    private static final Set<String> VERIFIED;
@@ -87,7 +88,7 @@ public final class Hollows {
    }
 
    public static String clean(String s) {
-      return s == null ? "" : s.replaceAll("§.", "").replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Zs}⏣✔✖]", "").trim();
+      return CLEAN.of(s);
    }
 
    public static int placed() {
@@ -229,7 +230,7 @@ public final class Hollows {
             + (tabArea.isEmpty() ? "–" : tabArea)
             + " · Lobby: "
             + (lb.isEmpty() ? "–" : lb);
-         inHollows = hollows || System.currentTimeMillis() - npcSeenAt < 120000L && mc.level == npcLevel;
+         inHollows = hollows || System.currentTimeMillis() - npcSeenAt < 120000L && mc.level != null && npcLevel.is(mc.level);
          zone = z;
          if (!lb.equals(lobby)) {
             if (lobby.isEmpty() && !lb.isEmpty()) {
@@ -720,7 +721,7 @@ public final class Hollows {
          if (prec >= 5) {
             inHollows = true;
             npcSeenAt = System.currentTimeMillis();
-            npcLevel = Minecraft.getInstance().level;
+            npcLevel.set(Minecraft.getInstance().level);
          }
 
          Config.WP have = find(kind);
@@ -997,7 +998,6 @@ public final class Hollows {
       SEEN = new ArrayList<>();
       lobbyAt = System.currentTimeMillis();
       npcSeenAt = 0L;
-      npcLevel = null;
       SPOT = new String[][]{
          {"JADE", "Jade-Crystal · Mines of Divan"},
          {"AMBER", "Amber-Crystal · Goblin Queen's Den"},

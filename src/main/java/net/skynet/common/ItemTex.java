@@ -183,7 +183,19 @@ public final class ItemTex {
       }
    }
 
+   private static final Map<String, Boolean> MODELS = new ConcurrentHashMap<>();
+   private static int modelsFor = -1;
+
    private static boolean modelAvailable(String model) {
+      int gen = SbItems.generation();
+      if (gen != modelsFor) {
+         modelsFor = gen;
+         MODELS.clear();
+      }
+      return MODELS.computeIfAbsent(model, ItemTex::findModel);
+   }
+
+   private static boolean findModel(String model) {
       try {
          Identifier m = Identifier.parse(model);
          return m.getNamespace().equals("minecraft")
