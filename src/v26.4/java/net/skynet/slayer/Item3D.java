@@ -63,6 +63,8 @@ final class Item3D {
    private int tries;
    private volatile boolean ready;
    private volatile boolean dead;
+   /** Seit wann nur das Vanilla-Grunditem steht, weil das richtige Bild noch lädt; 0 = fertig */
+   private long interim;
    // Extrusion
    private Identifier tex;
    private int texW;
@@ -129,7 +131,7 @@ final class Item3D {
    // ------------------------------------------------------------------ Laden
 
    private void tryLoad() {
-      if (this.ready || this.dead) {
+      if (this.ready && this.interim == 0L || this.dead) {
          return;
       }
 
@@ -139,6 +141,19 @@ final class Item3D {
       }
 
       this.nextTry = now + 400L;
+      if (this.interim != 0L) {
+         int w = this.fromWeb(false);
+         if (w > 0) {
+            this.box = null;
+            this.frames = null;
+            this.foil = false;
+         }
+         if (w != 0 || now - this.interim > 60000L) {
+            this.interim = 0L;
+         }
+         return;
+      }
+
       if (++this.tries > 40) {
          this.dead = true;
          return;
@@ -182,14 +197,17 @@ final class Item3D {
          }
 
          // Wie beim flachen Icon: ist das echte Aussehen nicht bekannt, zählt das Bild aus dem Web statt des Vanilla-Grunditems
+         boolean late = false;
          if (ItemTex.I.webFirst(this.id, this.name, st, 64) || ItemTex.I.modelMissing(this.id, this.name)) {
             int w = this.fromWeb(now - this.born < 5000L);
             if (w > 0 || w == 0 && now - this.born < 5000L) {
-               return; // fertig, oder Bild lädt noch (danach notfalls Vanilla)
+               return; // fertig, oder Bild lädt noch (danach vorerst Vanilla)
             }
+            late = w == 0;
          }
 
          if (st != null && !st.is(Items.PAPER) && !st.is(Items.PLAYER_HEAD) && this.fromStack(st)) {
+            this.interim = late ? now : 0L;
             return;
          }
 

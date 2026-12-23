@@ -241,20 +241,25 @@ final class WrappedShow {
       }
       this.t = (long)this.page;
       this.ac = p == Page.BOSSES ? this.d.boss.color | BLACK : p.color;
-      switch (p) {
-         case INTRO -> this.intro();
-         case DROPS -> this.drops();
-         case BEST -> this.best();
-         case PODIUM -> this.podium();
-         case BOSSES -> this.bosses();
-         case LUCK -> this.luck();
-         case DUNGEONS -> this.dungeons();
-         case DIANA -> this.diana();
-         case FISHING -> this.fishing();
-         case CLOCK -> this.clock();
-         case TITLE -> this.title();
-         case SUMMARY -> this.summary(mx, my, bare);
-         default -> this.nothing(mx, my);
+      try {
+         switch (p) {
+            case INTRO -> this.intro();
+            case DROPS -> this.drops();
+            case BEST -> this.best();
+            case PODIUM -> this.podium();
+            case BOSSES -> this.bosses();
+            case LUCK -> this.luck();
+            case DUNGEONS -> this.dungeons();
+            case DIANA -> this.diana();
+            case FISHING -> this.fishing();
+            case CLOCK -> this.clock();
+            case TITLE -> this.title();
+            case SUMMARY -> this.summary(mx, my, bare);
+            default -> this.nothing(mx, my);
+         }
+      } catch (RuntimeException e) {
+         this.skip(p, e);
+         return;
       }
       g.nextStratum();
       if (this.to >= 0) {
@@ -267,6 +272,23 @@ final class WrappedShow {
       }
       g.nextStratum();
       this.controls(p, mx, my);
+   }
+
+   /** Seite mit Fehler: ins Log schreiben und auslassen, statt das Spiel abstürzen zu lassen */
+   private void skip(Page p, RuntimeException e) {
+      net.skynet.Safe.run("wrapped " + p, () -> {
+         throw e;
+      });
+      for (int i = 0; i < 4; i++) {
+         Boxes.release(this.g);
+      }
+      this.pages.remove(p);
+      this.at = Math.max(0, Math.min(this.at, this.pages.size() - 1));
+      this.to = -1;
+      this.page = this.was = 0.0;
+      if (this.pages.isEmpty()) {
+         this.close.run();
+      }
    }
 
    private void controls(Page p, int mx, int my) {
@@ -898,7 +920,7 @@ final class WrappedShow {
       SlayerType b = this.d.boss;
       String extra = this.d.saved >= 1000.0 && this.d.free > 0L ? Wrapped.number(this.d.free) + (this.d.free == 1L ? " cocoon boss" : " cocoon bosses") + " saved you " + coins(this.d.saved) + " coins" : null;
       boolean one = this.d.bosses.size() == 1;
-      this.arena(b.ordinal(), BOSS_H[b.ordinal()], one ? "YOU DEFEATED" : "YOU DEFEATED", this.d.bossTotal, one ? b.display + " bosses" : "slayer bosses, mostly " + b.display, this.d.bosses,
+      this.arena(b.ordinal(), BOSS_H[b.ordinal()], "YOU DEFEATED", this.d.bossTotal, one ? b.display + " bosses" : "slayer bosses, mostly " + b.display, this.d.bosses,
          s -> SlayerType.valueOf(s).display, s -> SlayerType.valueOf(s).color | BLACK, extra);
    }
 

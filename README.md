@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3%20%7C%2026.4-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.212-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.213-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
@@ -31,7 +31,7 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 - "?" bait in the spin only for PRAY TO RNGESUS and GOLDEN DROP
 - RNG meter per slayer (never mixed up with Experimentation Table or Dungeons)
 - Party sync: everyone sees the same roll
-- **Drop clips:** every rare drop animation (slayer, Diana, dungeons, fishing, Crystal Hollows) is saved as a GIF, one click copies it for Discord (`/skynet clips`)
+- **Drop clips:** the animation of your best drops (slayer, Diana, dungeons, fishing, Crystal Hollows) is saved as a GIF, one click copies it for Discord (`/skynet clips`). From RNGesus rarity on, adjustable in the settings
 - **Sven T5 solver:** beam to the right chief, danger circle, phase hints
 - **Voidgloom solver:** beacon countdown, Nukekubi heads, hitshield and laser phase
 - **Blaze solver:** next action, shield color and hits left, both daggers, demons, Fire Pillar, grade after the fight

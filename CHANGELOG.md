@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.213
+- 3D items: if a picture loads slowly, the item now switches to the right picture as soon as it is there. Before, the plain Minecraft item stayed until the next start (drop animations, trophies, SkyNet Wrapped)
+- SkyNet Wrapped: a page that runs into an error is skipped instead of crashing the game
+- Drop clips: the texts now say which drops are saved (from RNGesus rarity on, adjustable in the settings)
+
 ## 5.0.212
 **New: SkyNet Wrapped (`/skynet wrapped`)**
 - Your SkyBlock recap as an animated story: how many drops and what they were worth, your best drop, the three items that paid the bills, slayer bosses, Diana, fishing and dungeons, your lucky hour and best day, and a title made for you
@@ -8,7 +13,7 @@
 - Only shows what the mod has counted itself. Nothing is uploaded
 
 **New: drop clips (`/skynet clips`)**
-- Every rare drop animation is saved as a GIF: slayer spins and reveals, Diana, dungeons, fishing, Crystal Hollows
+- The animation of your best drops is saved as a GIF: slayer spins and reveals, Diana, dungeons, fishing, Crystal Hollows
 - The chat message copies the clip, opens it or opens the folder. Clips stay below 10 MB, so they fit into Discord without Nitro
 - `/skynet clips test` records one right away. Settings: on/off and from which rarity on (default: RNGesus). The newest 50 clips are kept
 
