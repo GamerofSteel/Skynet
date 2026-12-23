@@ -56,6 +56,7 @@ Feature|Music player|Spotify and SoundCloud in game|music musik spotify soundclo
 Feature|SkyNet Window|Dock a browser window over the game|window browser youtube twitch dock fenster video|chat:skynet window
 Feature|Museum helper|Missing museum items, cheapest first|museum donate donation missing items armor sets|cmd:skynetmuseum
 Feature|Item pickup log|Items that just came into your inventory|pickup log items added inventory aufgesammelt|set:inventory
+Feature|Auction helper|Own auctions against the lowest BIN, undercut alert, price check, sales income|auction ah auktion auktionshaus bin lowest undercut unterboten price preis sell verkaufen sales income einnahmen manage create|cmd:skynet auctions
 Feature|Minion menu helper|Storage value, hopper coins, items and coins per day|minion minions storage hopper coins per day budget hopper enchanted hopper|set:inventory
 Feature|Missing enchants|Tooltip shows missing and upgradable enchantments|enchants enchantments missing upgradable tooltip books verzauberung|set:inventory
 Feature|Chat copy|Right click a chat message to copy it|chat copy kopieren clipboard message|set:inventory

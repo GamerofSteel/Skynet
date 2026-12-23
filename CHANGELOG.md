@@ -1,5 +1,21 @@
 # Changelog
 
+## 5.0.209
+**New: auction helper**
+- Manage Auctions: a panel with all your auctions, compared with the lowest BIN. Undercut items get a red frame, sold ones a green frame, plus the coins waiting to be collected
+- Create BIN Auction: lowest BIN, 1 day median, sales per day, the price to be the cheapest, and what you get after fees
+- Chat alert when one of your BINs is undercut (only for items without upgrades, because the lowest BIN ignores stars, enchants and pet levels)
+- `/skynet auctions`: open and sold auctions, sales today and in the last 7 days, your best sellers
+- Both parts can be turned off in SkyNet Settings
+
+**Fixes**
+- Fairy Souls, Enigma Souls and relics: the "left" number only counts the current island now
+- Waypoints from chat no longer vanish right away after you changed islands
+- Container value: shards and books with several enchants are included
+- `/skynet profil <name>` and `/skynet profile <name>` open the profile of a player
+- Drops with a comma in the amount (1,024x) are counted correctly
+- Inventory & QoL settings are saved regularly, so a crash no longer loses the last change
+
 ## 5.0.208
 **Music**
 - The settings page can be scrolled: in 16:9 windows the lower half was hidden behind the player bar

@@ -23,8 +23,8 @@ public final class DropLog {
    static final Pattern DROP = Pattern.compile(
       "^((?:VERY |CRAZY |INSANE |SUPER |)RARE DROP!|PET DROP!|PRAY TO RNGESUS DROP!|RNGESUS INCARNATE DROP!|(?:GOOD|GREAT|OUTSTANDING) CATCH!|LOOT SHARE)\\s+(.+)$"
    );
-   private static final Pattern COUNT_PRE = Pattern.compile("^(\\d+)x\\s+(.+)$");
-   private static final Pattern COUNT_POST = Pattern.compile("^(.+?)\\s+x(\\d+)$");
+   private static final Pattern COUNT_PRE = Pattern.compile("^(\\d[\\d,]*)x\\s+(.+)$");
+   private static final Pattern COUNT_POST = Pattern.compile("^(.+?)\\s+x(\\d[\\d,]*)$");
    /** Sitzung: Skill → (Item → Anzahl). */
    public static final Map<String, Map<String, Long>> SESSION = new LinkedHashMap<>();
 
@@ -58,13 +58,13 @@ public final class DropLog {
       long n = 1L;
       Matcher c = COUNT_PRE.matcher(item);
       if (c.matches()) {
-         n = Long.parseLong(c.group(1));
+         n = Long.parseLong(c.group(1).replace(",", ""));
          item = c.group(2);
       } else {
          c = COUNT_POST.matcher(item);
          if (c.matches()) {
             item = c.group(1);
-            n = Long.parseLong(c.group(2));
+            n = Long.parseLong(c.group(2).replace(",", ""));
          }
       }
       return item.isEmpty() || item.length() > 48 ? null : new String[]{tier, item.trim(), String.valueOf(n)};

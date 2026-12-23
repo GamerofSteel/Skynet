@@ -197,6 +197,9 @@ public final class QolConfig {
       public boolean pickupLog = true;
       /** Minion-Menü: Wert, Hopper und Coins pro Tag */
       public boolean minionPanel = true;
+      /** Auktionen: Fenster neben Manage Auctions und Create BIN Auction, Hinweis beim Unterbieten */
+      public boolean auctionPanel = true;
+      public boolean auctionAlert = true;
       /** Minion-Standort → zuletzt geleert */
       public java.util.Map<String, Long> minionEmptied = new java.util.HashMap<>();
       /** Minion-Standort → {Resources Generated, Zeitpunkt} beim ersten Öffnen (Messbasis) */

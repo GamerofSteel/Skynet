@@ -125,11 +125,13 @@ public final class Souls {
       Set<String> done = found(kind);
       BlockPos near = null;
       double best = Double.MAX_VALUE;
+      int left = 0; // gefundene sind je Profil gemerkt, hier zählt nur diese Insel
       for (BlockPos p : l) {
          double d = p.distToCenterSqr(mc.player.position());
          if (done.contains(text(p))) {
             continue;
          }
+         left++;
          if (d < 96 * 96) {
             Marks.block(p, color, true);
          }
@@ -139,7 +141,7 @@ public final class Souls {
          }
       }
       if (near != null) { // nur der naechste ist beschriftet
-         Marks.label(mc, Vec3.atCenterOf(near).add(0, 1.2, 0), label + " (" + (l.size() - done.size()) + " left)", color);
+         Marks.label(mc, Vec3.atCenterOf(near).add(0, 1.2, 0), label + " (" + left + " left)", color);
       }
    }
 

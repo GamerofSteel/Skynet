@@ -78,6 +78,11 @@ public class SkyNetClient implements ClientModInitializer {
                   })))))
                   .then(viewNode("view"))
                   .then(viewNode("View"))
+                  .then(viewNode("profil"))
+                  .then(viewNode("profile").executes(c -> {
+                     open(SkyNetScreen.TAB_KEYS.indexOf("profil"));
+                     return 1;
+                  }))
             )
          );
       // Bereiche als eigene Literals (ein Argument daneben gab Brigadier-Mehrdeutigkeits-Warnungen bei view/portfolio)

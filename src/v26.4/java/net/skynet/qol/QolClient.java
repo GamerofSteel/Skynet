@@ -28,6 +28,7 @@ import net.skynet.common.Fx;
 /** SkyNet Inventar & QoL: Quick-Nav, Seltenheit, Slot-Zahlen, Suche, Kistenwert, Wiki, Status-Leisten, Cooldowns, Dwarven-Solver. */
 public class QolClient implements ClientModInitializer {
    private static boolean quiverEmptyShown = false;
+   private static int ticks = 0;
 
    public void onInitializeClient() {
       QolConfig.load();
@@ -43,6 +44,7 @@ public class QolClient implements ClientModInitializer {
       WarpMenu.register();
       Safe.run("helpers init", Helpers::register);
       Safe.run("waypoints init", Pins::register);
+      Safe.run("auctions init", Auctions::register);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynet").then(ClientCommands.literal("history").executes(c -> {
          net.skynet.common.History.show();
          return 1;
@@ -99,6 +101,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("island chat", () -> IslandMarks.onChat(s));
          Safe.run("helper chat", () -> Helpers.onChat(s, msg));
          Safe.run("pet chat", () -> PetHud.onChat(s, msg));
+         Safe.run("auction chat", () -> Auctions.onChat(s));
       });
 
       // Chat-Filter: späte Phase, damit Slayer-/Hollows-Parser die Zeilen vorher sehen
@@ -148,13 +151,20 @@ public class QolClient implements ClientModInitializer {
          Safe.run("sessions", net.skynet.common.Sessions::tick);
          Safe.run("waypoints", () -> Pins.tick(mc));
          Safe.run("builder", () -> Builder.tick(mc));
+         Safe.run("auctions", () -> Auctions.tick(mc));
+         if (++ticks % 200 == 0) {
+            QolConfig.flush(); // sonst ginge bei einem Absturz verloren, was kurz nach dem letzten Speichern kam
+         }
          if (mc.gui.screen() instanceof AbstractContainerScreen<?> menu) {
             Safe.run("menu seen", () -> Helpers.seen(menu));
          }
          Safe.run("library off", () -> SkyblockerOff.tick(mc));
       });
       ClientLifecycleEvents.CLIENT_STARTED.register(mc -> Safe.run("library hud off", SkyblockerOff::removeHud));
-      ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> QolConfig.flush());
+      ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
+         QolConfig.flush();
+         Auctions.flush();
+      });
 
       Identifier late = Identifier.fromNamespaceAndPath("skynet_qol", "late");
       ClientCommandRegistrationCallback.EVENT.addPhaseOrdering(net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, late);
@@ -238,6 +248,7 @@ public class QolClient implements ClientModInitializer {
       Safe.run("inv search", () -> InvSearch.draw(acs, g, mx, my));
       Safe.run("chest value", () -> ChestValue.draw(acs, g, mx, my));
       Safe.run("minion menu", () -> MinionMenu.draw(acs, g));
+      Safe.run("auction menu", () -> Auctions.draw(acs, g));
       Safe.run("visitor menu", () -> net.skynet.farming.Garden.menu(acs, g));
       Safe.run("crimson menu", () -> net.skynet.crimson.CrimsonClient.menu(acs, g));
    }

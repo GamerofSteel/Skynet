@@ -140,7 +140,8 @@ public final class Pins {
       Seen s = read(l, mc.player.getGameProfile().name());
       if (s != null && !(World.island().equals("Hub") && MOBS.matcher(s.name).find())) { // Diana hat eigene Markierungen
          PINS.removeIf(p -> p.s.at.closerThan(s.at, 4) || p.s.from.equals(s.from));
-         PINS.add(new Pin(s, World.island(), System.currentTimeMillis() + STAY));
+         island = World.island(); // ohne Punkte läuft tick() nicht, die Insel wäre noch die alte
+         PINS.add(new Pin(s, island, System.currentTimeMillis() + STAY));
          if (PINS.size() > MAX) {
             PINS.remove(0);
          }

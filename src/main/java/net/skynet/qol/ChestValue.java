@@ -53,10 +53,11 @@ public final class ChestValue {
             continue;
          }
          String id = SkyNetClient.skyblockId(st);
-         if (id == null || id.isEmpty()) {
+         double many = id == null && st.is(net.minecraft.world.item.Items.ENCHANTED_BOOK) ? books(st) : 0.0;
+         if (many <= 0.0 && (id == null || id.isEmpty())) {
             continue; // Glas, Menü-Knöpfe
          }
-         double v = Data.value(id);
+         double v = many > 0.0 ? many : value(st, id);
          if (Double.isNaN(v) || v <= 0.0) {
             missing++;
             continue;
@@ -69,6 +70,31 @@ public final class ChestValue {
       for (int i = 0; i < Math.min(6, all.size()); i++) {
          TOP.add(all.get(i));
       }
+   }
+
+   /** Wie im Tooltip: Shards und Bücher über den Namen. */
+   private static double value(ItemStack st, String id) {
+      List<String> texts = new ArrayList<>();
+      texts.add(st.getHoverName().getString());
+      List<String> lore = Gui.lore(st);
+      if (!lore.isEmpty()) {
+         texts.add(lore.get(0));
+      }
+      return Data.value(net.skynet.bazaar.ItemId.resolve(id, st.is(net.minecraft.world.item.Items.ENCHANTED_BOOK), texts));
+   }
+
+   /** Buch mit mehreren Verzauberungen: Summe der Einzelbücher. */
+   private static double books(ItemStack st) {
+      var cd = st.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+      if (cd == null) {
+         return 0.0;
+      }
+      var en = cd.copyTag().getCompoundOrEmpty("enchantments");
+      java.util.Map<String, Integer> m = new java.util.HashMap<>();
+      for (String k : en.keySet()) {
+         m.put(k, en.getIntOr(k, 1));
+      }
+      return m.size() < 2 ? 0.0 : net.skynet.bazaar.ItemId.books(m)[1];
    }
 
    static void draw(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {

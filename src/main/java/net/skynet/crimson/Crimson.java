@@ -250,6 +250,7 @@ public final class Crimson {
    static SidePanel odger(Map<String, List<String>> menu) {
       int[] have = new int[4];
       int fish = 0;
+      boolean changed = false;
       List<String> miss = new ArrayList<>();
       for (Map.Entry<String, List<String>> e : menu.entrySet()) {
          int[] v = new int[4];
@@ -266,7 +267,7 @@ public final class Crimson {
             continue;
          }
          fish++;
-         CrimsonConfig.D.trophy.put(e.getKey(), v);
+         changed |= !Arrays.equals(CrimsonConfig.D.trophy.put(e.getKey(), v), v);
          for (int i = 0; i < 4; i++) {
             if (v[i] > 0) {
                have[i]++;
@@ -279,7 +280,9 @@ public final class Crimson {
       if (fish == 0) {
          return null;
       }
-      CrimsonConfig.save();
+      if (changed) {
+         CrimsonConfig.save();
+      }
       SidePanel p = new SidePanel("Trophy Fish", 0xFFFF7A3C);
       for (int i = 3; i >= 0; i--) {
          p.row(TIER[i].charAt(0) + TIER[i].substring(1).toLowerCase(Locale.ROOT), (have[i] == fish ? "§a" : "§f") + have[i] + "§7/" + fish);
