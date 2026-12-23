@@ -4385,9 +4385,11 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
             }
          }
 
-         float tf = clamp((float)(t - this.landAt) / 1100.0F);
          float outA = 1.0F - slideOut;
-         this.text(g, (box ? "" : "+1 ") + Theme.clean(this.name), tx, (box ? pyp - 20.0F : ty - s16 - 8.0F) - 18.0F * easeOut(tf), 1.2F, a(this.col, (1.0F - tf * 0.4F) * outA));
+         if (box) {
+            float tf = clamp((float)(t - this.landAt) / 1100.0F);
+            this.text(g, Theme.clean(this.name), tx, pyp - 20.0F - 18.0F * easeOut(tf), 1.2F, a(this.col, (1.0F - tf * 0.4F) * outA));
+         }
          String where = box ? net.skynet.common.LootChest.label(this.chest, this.chestCost) : this.from != null
             ? "§b" + this.from + net.skynet.common.Theme.tr(" §7hat das gedroppt!", " §7got this drop!")
             : this.tgt < 0

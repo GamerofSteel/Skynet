@@ -1,5 +1,10 @@
 # Changelog
 
+## 5.0.214
+- Removed the item pickup log: the "+1 Item" list no longer shows up when something lands in your inventory. Its setting and its entry in the overlay editor are gone too
+- Drop animations: no more "+1" text when the drop lands in the inventory
+- SkyNet Wrapped: your character faces you instead of showing its back, and heads among the top drops stay inside their frame
+
 ## 5.0.213
 - 3D items: if a picture loads slowly, the item now switches to the right picture as soon as it is there. Before, the plain Minecraft item stayed until the next start (drop animations, trophies, SkyNet Wrapped)
 - SkyNet Wrapped: a page that runs into an error is skipped instead of crashing the game

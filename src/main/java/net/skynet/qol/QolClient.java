@@ -120,8 +120,6 @@ public class QolClient implements ClientModInitializer {
       HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, Identifier.fromNamespaceAndPath("skynet_qol", "pet"),
          (g, dt) -> Safe.run("pet hud", () -> PetHud.hud(g)));
 
-      HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("skynet_qol", "pickup"), (g, dt) -> Safe.run("pickup hud", () -> PickupLog.hud(g)));
-
       UseItemCallback.EVENT.register((player, world, hand) -> {
          if (world.isClientSide()) {
             Safe.run("cooldown use", () -> Cooldowns.use(player.getItemInHand(hand)));
@@ -140,7 +138,6 @@ public class QolClient implements ClientModInitializer {
          Safe.run("qol search tick", () -> InvSearch.tick(mc));
          Safe.run("puzzler", () -> Dwarven.tick(mc));
          Safe.run("compact damage", () -> CompactDamage.tick(mc));
-         Safe.run("pickup log", () -> PickupLog.tick(mc));
          Safe.run("storage preview", () -> StoragePreview.tick(mc));
          Safe.run("pet menu", () -> PetHud.tick(mc));
          Safe.run("vitality", () -> StatusBars.tick(mc));

@@ -197,8 +197,6 @@ public final class QolConfig {
       public boolean missingEnchants = true;
       /** Rechtsklick im Chat kopiert die Nachricht (mit Shift nur die Zeile) */
       public boolean copyChat = true;
-      /** Liste der aufgesammelten Items */
-      public boolean pickupLog = true;
       /** Minion-Menü: Wert, Hopper und Coins pro Tag */
       public boolean minionPanel = true;
       /** Auktionen: Fenster neben Manage Auctions und Create BIN Auction, Hinweis beim Unterbieten */

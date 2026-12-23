@@ -33,7 +33,6 @@ public final class OverlayList {
             (g, f, sw, sh) -> StatusBars.preview(p[0], g, f, sw, sh));
       }
       Overlays.free("pet", "Active pet", "General", "level", () -> QolConfig.D.petDisplay, v -> QolConfig.D.petDisplay = v, PetHud::preview);
-      Overlays.free("pickup", "Item pickup log", "General", "items inventory added", () -> QolConfig.D.pickupLog, v -> QolConfig.D.pickupLog = v, net.skynet.qol.PickupLog::preview);
       module("dungeons", net.skynet.dungeons.DungeonsOverlays::popup); // zuerst = liegt im Editor unter den kleineren Popups
       Overlays.free(Popups.TITLES, "Popup titles", "Popups", "big text miniboss fragment pest sea creature undercut quiver warning hypixel", null, null,
          Popups::preview);

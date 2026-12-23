@@ -569,7 +569,7 @@ final class WrappedShow {
    private void figure(float x, float feet, float h, float yaw, float swing) {
       String id = uuid();
       if (id != null && SkinView.ready(id)) {
-         SkinView.draw(this.g, id, Math.round(x), Math.round(feet), h / 34.0F, (float)Math.PI + yaw, 0.1F, swing);
+         SkinView.draw(this.g, id, Math.round(x), Math.round(feet), h / 34.0F, yaw, 0.1F, swing); // 0 = Gesicht nach vorn
       } else if (this.d.best != null) {
          this.item(this.d.best, x, feet - h * 0.5F, h * 0.62F, this.turn(0.8, 0.0), 1.0F, 0.5F);
       }
@@ -1308,6 +1308,9 @@ final class WrappedShow {
          for (int i = 0; i < m; i++) {
             Wrapped.Drop b = this.d.top.get(i);
             float ix = gx + gw * (i + 0.5F) / m, size = Math.min(Math.min(92.0F, gw / (float)m * 0.92F), dh - 56), iy = dy + (dh - 12) / 2.0F;
+            if (Item3D.of(b.id(), b.name()).mode().equals("head")) {
+               size *= 0.84F; // Würfel sind über Eck breiter als flache Items
+            }
             this.glow(ix, iy, size * 0.75F, size * 0.75F, RANK[Math.max(1, Math.min(5, b.rank()))], 0.5F);
             this.item(b, ix, iy, size, this.turn(0.8, i), 1.0F, 0.4F);
             this.text(net.skynet.common.Theme.fit(this.font, net.skynet.common.Theme.clean(b.name()), gw / m - 8), ix, dy + dh - 27, 1.0F, WHITE, 0.5F);
