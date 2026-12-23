@@ -16,6 +16,7 @@ public final class Hud {
    private static final int GAP = 4;
    private static final int MARGIN = 6;
    private static final int HOTBAR = 46;
+   private static final String[] SPOTS = {"dungeon_map", "dungeon_score", "dungeon_secrets"};
 
    private Hud() {
    }
@@ -35,7 +36,10 @@ public final class Hud {
             g.pose().pushMatrix();
             g.pose().scale(s, s);
             Markers.draw(g, vw, vh);
-            drawBoxes(g, mc, vw, vh, false);
+            int[][] boxes = drawBoxes(g, mc, vw, vh, false);
+            for (int i = 0; i < boxes.length; i++) {
+               net.skynet.common.Spots.used(SPOTS[i], 0, boxes[i], s);
+            }
             if (System.currentTimeMillis() < RunStats.summaryUntil) {
                int[] r = summaryRect(vw);
                if (net.skynet.common.Overlays.begin(g, "dungeon_summary", s, r[0], r[1], r[2], r[3], vw, vh)) {

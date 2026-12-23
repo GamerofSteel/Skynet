@@ -129,10 +129,12 @@ public final class HudBox {
       int w = preview ? c.width(f) : this.steady(c.width(f));
       int h = c.height();
       int[] r = this.rect(sw, sh, w, h);
+      int rank = preview ? 0 : this.settle(r, sw, sh);
       if (!preview) {
          this.lastRect = r;
          this.drawnAt = System.currentTimeMillis();
          Sessions.drawn(this.id, r[0], r[1], r[2], r[3], this.p().scale);
+         Spots.used(this.id, rank, r, 1.0F);
       }
       float sc = this.p().scale;
       g.pose().pushMatrix();
@@ -215,9 +217,11 @@ public final class HudBox {
          h += s.isEmpty() ? 4 : h == TOP + 5 ? HEAD_LINE : 10;
       }
       int[] r = this.rect(sw, sh, w, h);
+      int rank = preview ? 0 : this.settle(r, sw, sh);
       if (!preview) {
          this.lastRect = r;
          this.lastLines = l;
+         Spots.used(this.id, rank, r, 1.0F);
          this.drawnAt = System.currentTimeMillis();
       }
       float sc = this.p().scale;
@@ -270,6 +274,19 @@ public final class HudBox {
       int h = this.lastLines.get(i).isEmpty() ? 4 : 10;
       int top = this.lastRect[1] + Math.round(y * sc);
       return new int[]{this.lastRect[0], top, this.lastRect[2], this.lastRect[1] + Math.round((y + h) * sc) - top};
+   }
+
+   /** Nie verschobene Fenster rücken neben oder unter andere; Rang für {@link Spots}, 0 = vom Spieler platziert. */
+   private int settle(int[] r, int sw, int sh) {
+      Pos p = this.p();
+      if (p.x >= 0.0F || p.y >= 0.0F) {
+         return 0;
+      }
+      int rank = ALL.indexOf(this) + 1;
+      net.minecraft.client.gui.screens.Screen s = Minecraft.getInstance().gui.screen();
+      boolean right = r[0] + r[2] / 2 > sw / 2;
+      Spots.place(this.id, rank, r, sw, sh, s != null && !(s instanceof ChatScreen), System.currentTimeMillis(), () -> Spots.soft(right, sw, sh));
+      return rank;
    }
 
    int[] rect(int sw, int sh, int w, int h) {

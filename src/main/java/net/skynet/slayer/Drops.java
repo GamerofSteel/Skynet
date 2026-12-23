@@ -444,9 +444,9 @@ public final class Drops {
 
       long now = System.currentTimeMillis();
       // Summoning Eye vom Special Zealot ist garantiert → kein Slayer-Drop, kein Rad (nur Hypixel-Meldung)
-      if (chatName.equalsIgnoreCase("Summoning Eye")
+      if (!test && chatName.equalsIgnoreCase("Summoning Eye")
          && (ZealotTracker.eyeFromZealot() || !(Slayer.type == SlayerType.VOIDGLOOM && Slayer.bossPhase()))) {
-         return !test;
+         return true;
       }
       CHAT_DROP_AT.put(chatName.toLowerCase(Locale.ROOT), now);
       SlayerType cur = Slayer.type != null ? Slayer.type : Slayer.lastType;

@@ -124,6 +124,7 @@ public final class Sessions {
 
    /** Jedes Mal beim Zeichnen melden (GUI-Koordinaten). */
    public static void drawn(String id, int x, int y, int w, int h, float scale) {
+      Spots.used(id, 0, new int[]{x, y, w, h}, 1.0F);
       Win o = WINS.get(id);
       if (o != null) {
          o.rect = new int[]{x, y, w, h};

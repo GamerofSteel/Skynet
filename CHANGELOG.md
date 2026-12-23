@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.211
+**Windows no longer cover each other**
+- Bazaar, Mining, Fishing, Foraging, Farming, Garden, Commissions, Crimson Isle, Hoppity and Rift move next to or below the Slayer, Diana and Money windows, the music player, the Crystal Hollows map and the dungeon map
+- Only as long as you never moved the window yourself. Windows you placed stay exactly where they are
+
+**Fix**
+- Slayer: the test spin did nothing when it picked a Summoning Eye
+
 ## 5.0.210
 **Faster**
 - The mod does much less work per frame. Measured in game on 26.4.1 (old → new, per frame): open chest 1.10 → 0.13 ms, Diana window and markers 0.28 → 0.09 ms, fishing menu 1.64 → 0.25 ms, foraging menu 1.04 → 0.11 ms, warp map 0.86 → 0.30 ms, trophy hall 0.43 → 0.06 ms, Titanoboa animation 1.51 → 0.48 ms

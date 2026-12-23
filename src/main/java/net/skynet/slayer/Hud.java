@@ -76,11 +76,13 @@ public final class Hud {
             int[] stats = null;
             if (Config.D.statsPanel && (active || Config.D.statsAlways && Slayer.lastType != null)) {
                stats = draw(g, mc.font, 0, vw, vh, null, false);
+               net.skynet.common.Spots.used("slayer_stats", 0, stats, s);
             }
 
             int[] quest = null;
             if (Config.D.hud && active) {
                quest = draw(g, mc.font, 1, vw, vh, stats, false);
+               net.skynet.common.Spots.used("slayer_quest", 0, quest, s);
             }
 
             Safe.run("slayer session", Session::update);

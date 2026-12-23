@@ -21,6 +21,8 @@ import net.skynet.qol.QolConfig;
  */
 public final class Overlays {
    private static final Map<String, Entry> ALL = new LinkedHashMap<>();
+   /** Bleiben länger stehen, nie verschobene Fenster weichen ihnen aus ({@link Spots}). */
+   private static final java.util.Set<String> SOLID = java.util.Set.of("hollows_map", "hollows_timer", "hollows_divan", "music", "slayer_blaze", "slayer_vampire");
 
    private Overlays() {
    }
@@ -301,6 +303,9 @@ public final class Overlays {
       }
       float sc = factor(id);
       float[] at = place(id, x * base, y * base, w * base, h * base, sw * base, sh * base);
+      if (SOLID.contains(id)) {
+         Spots.used(id, 0, new int[]{Math.round(at[0]), Math.round(at[1]), Math.round(w * base * sc), Math.round(h * base * sc)}, 1.0F);
+      }
       g.pose().pushMatrix();
       g.pose().translate(at[0] / base, at[1] / base);
       g.pose().scale(sc, sc);
