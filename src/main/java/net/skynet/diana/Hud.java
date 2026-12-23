@@ -73,7 +73,20 @@ public final class Hud {
       return a[Math.floorMod(Math.round(rel / 45.0), 8)];
    }
 
+   private static List<Hud.Sum> dropSums = List.of();
+   private static long dropSumsAt = 0L;
+
+   /** Zusammenfassung der Drops; einmal je Sekunde neu, nicht in jedem Bild über den ganzen Verlauf. */
    private static List<Hud.Sum> drops() {
+      long now = System.currentTimeMillis();
+      if (now - dropSumsAt > 1000L) {
+         dropSumsAt = now;
+         dropSums = sumDrops();
+      }
+      return dropSums;
+   }
+
+   private static List<Hud.Sum> sumDrops() {
       Map<String, int[]> cnt = new LinkedHashMap<>();
       Map<String, String> ids = new HashMap<>();
 

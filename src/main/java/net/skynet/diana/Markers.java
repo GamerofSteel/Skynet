@@ -233,46 +233,17 @@ public final class Markers {
          y0 = c[1];
          x1 = c[2];
          y1 = c[3];
-         int h = w / 2;
+         // ein gedrehtes Rechteck je Linie; früher ein Stück je Pixelstufe, schräge Linien kosteten so Hunderte Elemente
          double dx = x1 - x0;
          double dy = y1 - y0;
-         boolean flat = Math.abs(dx) >= Math.abs(dy);
-         int n = (int)Math.min(3000L, Math.max(1L, Math.round(flat ? Math.abs(dx) : Math.abs(dy))));
-         int runStart = 0;
-         int runMinor = Integer.MIN_VALUE;
-
-         for (int i = 0; i <= n + 1; i++) {
-            int major;
-            int minor;
-            if (i <= n) {
-               double t = (double)i / n;
-               major = (int)Math.round(flat ? x0 + dx * t : y0 + dy * t);
-               minor = (int)Math.round(flat ? y0 + dy * t : x0 + dx * t);
-            } else {
-               major = Integer.MAX_VALUE;
-               minor = -2147483647;
-            }
-
-            if (minor != runMinor) {
-               if (runMinor != Integer.MIN_VALUE) {
-                  int a = runStart;
-                  int b = (int)Math.round(flat ? x0 + dx * Math.min(1.0, (double)(i - 1) / n) : y0 + dy * Math.min(1.0, (double)(i - 1) / n));
-                  int lo = Math.min(a, b);
-                  int hi = Math.max(a, b);
-                  if (flat) {
-                     g.fill(lo - h, runMinor - h, hi - h + w, runMinor - h + w, col);
-                  } else {
-                     g.fill(runMinor - h, lo - h, runMinor - h + w, hi - h + w, col);
-                  }
-               }
-
-               runMinor = minor;
-               runStart = major;
-            }
-         }
+         g.pose().pushMatrix();
+         g.pose().translate((float)x0, (float)y0);
+         g.pose().rotate((float)Math.atan2(dy, dx));
+         g.pose().translate(0.0F, -w / 2.0F);
+         g.fill(0, 0, Math.max(1, (int)Math.round(Math.hypot(dx, dy))), w, col);
+         g.pose().popMatrix();
       }
    }
-
    private static double[] clip(double x0, double y0, double x1, double y1, double minX, double minY, double maxX, double maxY) {
       double t0 = 0.0;
       double t1 = 1.0;

@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.0.206
+**Diana**
+- Fixed a crash that made the mod skip the next arrow after digging a burrow, so no guess showed up
+- With several chains at once, the hit rate only compares a guess with the burrow it belongs to
+
+**FPS**
+- Lines, boxes and tracers for Diana burrows and slayer mobs are drawn in one piece instead of up to hundreds of small ones
+- The Diana window no longer sorts your whole drop history every frame
+
+**Fixes**
+- Storage preview: a page is no longer remembered as empty when its items load late
+- Slayer: after a failed quest with a cocooned boss, the next paid boss is no longer counted as free
+- Item cooldowns: items with two abilities now show the time of the right click ability
+- Museum, storage and money data: an unreadable file is backed up instead of being overwritten
+
 ## 5.0.205
 
 **Faster menus and HUD**

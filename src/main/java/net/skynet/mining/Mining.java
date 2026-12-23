@@ -247,7 +247,7 @@ public final class Mining {
       MiningConfig.save();
       lastCorpse = color(type) + type + " §6" + sign(profit);
       if (MiningConfig.D.corpseTitle) {
-         Fx.title(color(type) + "§l" + type.toUpperCase() + " CORPSE", (profit >= 0 ? "§a" : "§c") + sign(profit), 35);
+         Fx.title(color(type) + "§l" + type.toUpperCase(java.util.Locale.ROOT) + " CORPSE", (profit >= 0 ? "§a" : "§c") + sign(profit), 35);
          Fx.sound("entity.experience_orb.pickup", profit >= 0 ? 1.2F : 0.7F, 0.8F);
       }
       if (MiningConfig.D.corpseChat) {

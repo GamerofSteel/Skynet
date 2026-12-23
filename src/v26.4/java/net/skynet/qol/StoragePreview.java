@@ -86,7 +86,8 @@ public final class StoragePreview {
          int idx = index(Gui.title(s));
          if (idx >= 0) {
             int size = menu.getRowCount() * 9;
-            if (size > 9) {
+            // Kopfzeile noch leer = Inhalt noch unterwegs; sonst würde die gemerkte Seite mit Leere überschrieben
+            if (size > 9 && !menu.getSlot(0).getItem().isEmpty()) {
                ItemStack[] old = STORES[idx];
                boolean same = old != null && old.length == size - 9;
                for (int i = 9; i < size && same; i++) {
@@ -147,7 +148,7 @@ public final class StoragePreview {
             STORES[i] = a;
          }
       } catch (Exception e) {
-         LOG.warn("SkyNet: could not read storage preview: {}", e.toString());
+         net.skynet.common.JsonFile.broken(f, e);
       }
    }
 

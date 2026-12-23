@@ -584,16 +584,14 @@ public final class Museum {
                store = s;
             }
          }
-      } catch (Throwable ignored) {
+      } catch (Throwable e) {
+         net.skynet.common.JsonFile.broken(file(), e);
       }
    }
 
    private static void save() {
       try {
-         Path f = file();
-         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
-         Files.writeString(tmp, GSON.toJson(store));
-         Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);
+         net.skynet.common.JsonFile.write(file(), GSON.toJson(store));
       } catch (Throwable ignored) {
       }
    }

@@ -51,9 +51,11 @@ public final class Cooldowns {
       if (left(in.cdKey) > 0.0F) {
          return; // läuft schon, nicht neu starten
       }
+      boolean right = false;
       for (String l : Gui.lore(st)) {
+         right |= l.contains("RIGHT CLICK"); // davor steht ggf. die Linksklick-Fähigkeit mit eigener Zeit
          Matcher m = SlotFx.COOLDOWN.matcher(l);
-         if (m.find()) {
+         if (right && m.find()) {
             try {
                long ms = (long)(Double.parseDouble(m.group(1)) * 1000.0);
                if (ms >= 500L) {

@@ -634,6 +634,9 @@ public final class Slayer {
             }
             questStarted = false;
             questCost = 0L;
+            questFree = false;
+            questCocoon = false; // sonst gälte der nächste, bezahlte Boss noch als gratis
+            costWatchUntil = 0L;
             status = Slayer.Status.NONE;
             bossSpawnAt = 0L;
          } else {

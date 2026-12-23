@@ -33,7 +33,7 @@ public final class MoneyConfig {
             }
          }
       } catch (Exception e) {
-         // kaputte Datei: Standard behalten
+         net.skynet.common.JsonFile.broken(file(), e);
       }
       if (D.methods == null) {
          D.methods = new ArrayList<>();
@@ -67,16 +67,9 @@ public final class MoneyConfig {
       dirty = false;
       lastSave = System.currentTimeMillis();
       try {
-         Path f = file();
-         Files.createDirectories(f.getParent());
-         Path tmp = f.resolveSibling("skynet-money.json.tmp");
-         Files.writeString(tmp, GSON.toJson(D), StandardCharsets.UTF_8);
-         Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING, java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+         net.skynet.common.JsonFile.write(file(), GSON.toJson(D));
       } catch (Exception e) {
-         try {
-            Files.writeString(file(), GSON.toJson(D), StandardCharsets.UTF_8);
-         } catch (Exception ignored) {
-         }
+         dirty = true; // beim nächsten Speichern erneut versuchen
       }
    }
 

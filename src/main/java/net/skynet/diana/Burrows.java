@@ -489,16 +489,17 @@ public final class Burrows {
       if (s.startsWith("Poof! You have cleared your griffin burrows")) {
          clear();
       } else {
-         if (dug) {
-            Config.D.burrows++;
-            Stats.burrow();
-            Config.save();
-            burrowDug(step);
-         }
-
+         // Zuerst der Zeitstempel: ohne ihn gilt der nächste Pfeil nicht, also darf ihn kein Fehler weiter unten verhindern
          if (dug || s.contains("Defeat all the burrow defenders") || s.contains("Defeat the burrow defenders")) {
             burrowChatAt = System.currentTimeMillis();
             lastActivity = burrowChatAt;
+         }
+
+         if (dug) {
+            Config.D.burrows++;
+            Stats.burrow();
+            burrowDug(step);
+            Config.save();
          }
       }
    }
@@ -538,7 +539,7 @@ public final class Burrows {
       clicked = null;
       if (best != null) {
          forget(best, sure ? 60000L : 2500L);
-         measure(best);
+         measure(best, step);
       }
       lastDug = best != null ? best : mc.player.blockPosition();
       // Jeder Guess kennt seine Nummer in der Kette. Burrow k gegraben: der nächste Guess mit Nummer k ist erledigt, egal wie weit er daneben lag.
@@ -560,17 +561,22 @@ public final class Burrows {
    }
 
    /** Vergleicht den Guess mit dem Block, der dann wirklich gegraben wurde. */
-   private static void measure(BlockPos dug) {
+   private static void measure(BlockPos dug, int step) {
       Burrows.Guess near = null;
-      for (Burrows.Guess g : GUESSES) {
-         if (System.currentTimeMillis() - g.at > 1500L && g.first != null && (near == null || g.first.distSqr(dug) < near.first.distSqr(dug))) {
+      List<Burrows.Guess> all = new ArrayList<>(GUESSES);
+      if (arrived != null) {
+         all.add(arrived);
+      }
+      arrived = null;
+      for (Burrows.Guess g : all) {
+         // andere Ketten nicht mitzählen: der Guess muss zu diesem Burrow der Kette gehören (Echo und unbekannte immer)
+         if (g.first == null || System.currentTimeMillis() - g.at <= 1500L || g.step > 0 && step > 0 && g.step != step) {
+            continue;
+         }
+         if (near == null || g.first.distSqr(dug) < near.first.distSqr(dug)) {
             near = g;
          }
       }
-      if (near == null && arrived != null) {
-         near = arrived;
-      }
-      arrived = null;
       if (near == null || near.first.distSqr(dug) > 2500.0) {
          return;
       }

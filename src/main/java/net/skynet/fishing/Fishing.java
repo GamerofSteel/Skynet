@@ -136,7 +136,7 @@ public final class Fishing {
          Fx.msg("§3[Fishing debug]", c.colored() + " §7x" + n + " · since " + since);
       }
       if (d.rareAlert && c.rarity() >= d.alertMinRarity) {
-         Fx.title(SeaCreature.COLOR[c.rarity()] + "§l" + c.name().toUpperCase(), SeaCreature.COLOR[c.rarity()] + SeaCreature.RARITY[c.rarity()]
+         Fx.title(SeaCreature.COLOR[c.rarity()] + "§l" + c.name().toUpperCase(java.util.Locale.ROOT), SeaCreature.COLOR[c.rarity()] + SeaCreature.RARITY[c.rarity()]
             + (since > 0 ? " §7· after " + since + " catches" : ""), 50);
          Fx.sound("ui.toast.challenge_complete", 1.2F, 0.8F);
       }
