@@ -1,5 +1,16 @@
 # Changelog
 
+## 5.0.207
+**Experiments**
+- Superpairs solver works again: covered cards are recognised, so uncovered items stay visible and pairs are marked
+- Different enchanted books no longer count as a pair, the enchantment is compared
+- "?" no longer shows up as a reward in the Experiments menu, also for old runs
+
+**Fixes**
+- Mining: Glacite Powder from corpses was counted twice when the powder widget is in the tab list
+- Pet display: if you own the same pet more than once, the icon of the active one is used, and the pets menu no longer saves the settings over and over
+- Booster Cookie warning from chat is remembered after a restart
+
 ## 5.0.206
 **Diana**
 - Fixed a crash that made the mod skip the next arrow after digging a burrow, so no guess showed up

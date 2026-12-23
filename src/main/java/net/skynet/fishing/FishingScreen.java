@@ -66,7 +66,7 @@ public class FishingScreen extends SkillScreen {
       tile(g, x, y + 44, tw, 38, Fmt.tr("Aktiv", "Active"), ItemSession.time(Fishing.activeMs), -18905);
       long dh = FishingConfig.D.doubleHooks;
       long tot = Math.max(1L, FishingConfig.D.total);
-      tile(g, x + tw + 6, y + 44, tw, 38, "Double Hook", String.format("%.1f%%", dh * 100.0 / tot), -43521);
+      tile(g, x + tw + 6, y + 44, tw, 38, "Double Hook", String.format(java.util.Locale.ROOT, "%.1f%%", dh * 100.0 / tot), -43521);
       int yy = y + 92;
       if (Fishing.castAt > 0L) {
          long s = (System.currentTimeMillis() - Fishing.castAt) / 1000L;
@@ -221,7 +221,7 @@ public class FishingScreen extends SkillScreen {
       row(g, tx, y + 46, tw, Fmt.tr("§7Gefangen", "§7Caught"), n == 0 ? "—" : ItemSession.num(n), -1446409);
       row(g, tx, y + 58, tw, Fmt.tr("§7Fänge seit", "§7Catches since"), since > 0 ? ItemSession.num(since) : "—", -1446409);
       long tot = Math.max(1L, FishingConfig.D.total);
-      row(g, tx, y + 70, tw, Fmt.tr("§7Anteil", "§7Share"), n == 0 ? "—" : String.format("%.2f%%", n * 100.0 / tot), -1446409);
+      row(g, tx, y + 70, tw, Fmt.tr("§7Anteil", "§7Share"), n == 0 ? "—" : String.format(java.util.Locale.ROOT, "%.2f%%", n * 100.0 / tot), -1446409);
       // Knopf: Drop-Animation testen
       String b = Fmt.tr("▶ Drop-Animation", "▶ Drop animation");
       int bx = tx, by = y + h - 20, bww = Math.min(tw, this.font.width(b) + 12);

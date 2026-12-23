@@ -77,6 +77,29 @@ public final class Experiments {
       return id(st).endsWith("stained_glass_pane") || id(st).equals("glass_pane");
    }
 
+   /** Superpairs: noch zugedeckt. Verdeckte Karten sind Glasblöcke mit dem Namen „?“, der Rand sind Scheiben. */
+   static boolean covered(ItemStack st) {
+      return st.isEmpty() || pane(st) || id(st).endsWith("stained_glass") || Theme.strip(st.getHoverName().getString()).trim().equals("?");
+   }
+
+   private static final java.util.regex.Pattern ENCHANT = java.util.regex.Pattern.compile("^[A-Z][A-Za-z'\\- ]+ (?:[IVX]+|\\d+)$");
+
+   /** Name der Belohnung. Bücher heißen alle „Enchanted Book“, die Verzauberung steht in der Beschreibung. */
+   static String label(String name, List<String> lore) {
+      if (name.equals("Enchanted Book")) {
+         for (String l : lore) {
+            if (ENCHANT.matcher(l.trim()).matches()) {
+               return l.trim();
+            }
+         }
+      }
+      return name;
+   }
+
+   private static String label(ItemStack st) {
+      return label(Theme.strip(st.getHoverName().getString()).trim(), net.skynet.qol.Gui.lore(st));
+   }
+
    public static void tick(Minecraft mc) {
       if (!(mc.gui.screen() instanceof AbstractContainerScreen<?> s)) {
          if (kind != Kind.NONE) {
@@ -180,8 +203,8 @@ public final class Experiments {
       }
       for (int i = 0; i < 45; i++) {
          ItemStack st = s.getMenu().slots.get(i).getItem();
-         if (!st.isEmpty() && !pane(st)) {
-            String n = Theme.strip(st.getHoverName().getString()).trim();
+         if (!covered(st)) {
+            String n = label(st);
             if (!n.isEmpty()) {
                SEEN.put(i, st.copy());
                SEEN_NAME.put(i, n);
@@ -193,7 +216,7 @@ public final class Experiments {
    /** Power-ups (Klicks, Instant Find) sind keine Belohnungen. */
    static boolean powerUp(String n) {
       String l = n.toLowerCase(java.util.Locale.ROOT);
-      return l.contains("click") || l.contains("instant find");
+      return l.equals("?") || l.contains("click") || l.contains("instant find"); // "?": verdeckte Karten aus alten Runs
    }
 
    /** Merkt gesehene Belohnungen und Paare, die gleichzeitig offen sind (= gefunden). Läuft auch ohne Solver. */
@@ -201,10 +224,10 @@ public final class Experiments {
       Map<String, Integer> open = new HashMap<>();
       for (int i = 0; i < 45; i++) {
          ItemStack st = s.getMenu().slots.get(i).getItem();
-         if (st.isEmpty() || pane(st)) {
+         if (covered(st)) {
             continue;
          }
-         String n = Theme.strip(st.getHoverName().getString()).trim();
+         String n = label(st);
          if (n.isEmpty() || powerUp(n)) {
             continue;
          }
@@ -305,7 +328,7 @@ public final class Experiments {
             }
             for (Map.Entry<Integer, ItemStack> e : SEEN.entrySet()) {
                Slot sl = slots.get(e.getKey());
-               boolean covered = pane(sl.getItem());
+               boolean covered = covered(sl.getItem());
                boolean pair = pairs.getOrDefault(SEEN_NAME.get(e.getKey()), 0) >= 2;
                if (covered) {
                   Slots.fill(s, g, sl, pair ? 0x9000AA44 : 0x90202838);

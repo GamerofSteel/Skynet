@@ -218,7 +218,8 @@ public final class Mining {
       for (Map.Entry<String, Long> e : LOOT.entrySet()) {
          if (e.getKey().contains("Powder")) {
             powder += e.getValue();
-            if (!Sessions.paused("mining")) {
+            // Steht Glacite in der Tab-Liste, zählt tick() den Zuwachs schon
+            if (!Sessions.paused("mining") && !LAST_POWDER.containsKey("Glacite")) {
                POWDER.merge("Glacite", e.getValue(), Long::sum);
             }
             continue;

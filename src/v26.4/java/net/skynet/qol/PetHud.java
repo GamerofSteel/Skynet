@@ -153,8 +153,6 @@ public final class PetHud {
             continue;
          }
          String name = m.group(2).trim();
-         ICONS.put(name, st.copy());
-         rememberSkin(name, skinOf(st));
          List<String> lore = Gui.lore(st);
          boolean active = false;
          float prog = -1.0F;
@@ -172,6 +170,13 @@ public final class PetHud {
             if (l.contains("MAX LEVEL")) {
                prog = 1.0F;
             }
+         }
+         // Dasselbe Pet mehrfach (andere Seltenheit oder Skin): der Kopf des aktiven zählt
+         if (active || !ICONS.containsKey(name)) {
+            ICONS.put(name, st.copy());
+         }
+         if (active || QolConfig.D.petSkins == null || !QolConfig.D.petSkins.containsKey(name)) {
+            rememberSkin(name, skinOf(st));
          }
          if (active) {
             SlotFx.Info in = SlotFx.info(st, Gui.title(s));

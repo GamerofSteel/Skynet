@@ -158,6 +158,7 @@ public final class Reminders {
       Matcher c = COOKIE.matcher(s);
       if (c.matches() && now - QolConfig.D.cookieTold > 600_000L) {
          QolConfig.D.cookieTold = now;
+         QolConfig.save();
          Alerts.show(Fmt.tr("Booster Cookie läuft ab", "Booster Cookie is running out"), c.group(1));
       }
    }
