@@ -283,7 +283,7 @@ public class FishingScreen extends SkillScreen {
          float sx = r.nextFloat() * this.width;
          float sp = 10.0F + r.nextFloat() * 18.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float y = this.height - (now / 1000.0F * sp + ph * 3.0F) % (this.height + 20);
+         float y = this.height - (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.height + 20);
          int x = (int)(sx + Math.sin(now / 600.0 + ph) * 3.0);
          int s = 1 + i % 3;
          int a = (int)(40.0 + 50.0 * Math.abs(Math.sin(now / 800.0 + ph)));

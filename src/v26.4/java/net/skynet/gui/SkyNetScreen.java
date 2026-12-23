@@ -208,7 +208,7 @@ public class SkyNetScreen extends Screen {
          float sx = this.SIDE + r.nextFloat() * (this.W - this.SIDE);
          float speed = 5.0F + r.nextFloat() * 12.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float yy = this.H - ((float)now / 1000.0F * speed + ph * 3.0F) % (this.H + 20);
+         float yy = this.H - (now % 3600000L / 1000.0F * speed + ph * 3.0F) % (this.H + 20);
          float xx = sx + (float)Math.sin(now / 1700.0 + ph) * 5.0F;
          int a = (int)(40.0 + 50.0 * Math.abs(Math.sin(now / 700.0 + ph)));
          g.fill((int)xx, (int)yy, (int)xx + 1 + (i % 4 == 0 ? 1 : 0), (int)yy + 1 + (i % 4 == 0 ? 1 : 0), Theme.alpha(sp[i % 3], a));

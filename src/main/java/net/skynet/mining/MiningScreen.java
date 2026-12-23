@@ -201,7 +201,7 @@ public class MiningScreen extends SkillScreen {
          float sx = r.nextFloat() * this.width;
          float sp = 8.0F + r.nextFloat() * 16.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float y = (now / 1000.0F * sp + ph * 3.0F) % (this.height + 20) - 10;
+         float y = (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.height + 20) - 10;
          int c = GEMS[i % GEMS.length];
          int a = (int)(40.0 + 80.0 * Math.abs(Math.sin(now / 500.0 + ph)));
          int x = (int)(sx + Math.sin(now / 1500.0 + ph) * 4.0);

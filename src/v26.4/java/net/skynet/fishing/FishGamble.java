@@ -102,6 +102,9 @@ public final class FishGamble {
    private static Vec3 fwd = new Vec3(0.0, 0.0, 1.0);
    private static Vec3 side = new Vec3(1.0, 0.0, 0.0);
 
+   /** Drops, die während einer laufenden Szene kommen: laufen danach, statt sie abzubrechen. */
+   private static final java.util.ArrayDeque<Object[]> NEXT = new java.util.ArrayDeque<>();
+
    private FishGamble() {
    }
 
@@ -133,7 +136,13 @@ public final class FishGamble {
    static void gamble(SeaCreature c, String drop, String t) {
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> {
-         start(c, drop, t);
+         if (style != null && now() <= revealAt() + SLOT + HOLD + 600L) {
+            if (NEXT.size() < 4) {
+               NEXT.add(new Object[]{c, drop, t, System.currentTimeMillis()});
+            }
+         } else {
+            start(c, drop, t);
+         }
       });
    }
 
@@ -197,7 +206,8 @@ public final class FishGamble {
    /** Test-Animation für eine Sea Creature (Beispiel-Drop). */
    public static void test(SeaCreature c) {
       String drop = c == null ? "Enchanted Book" : SAMPLE.getOrDefault(c.name(), c.name() + " Trophy");
-      gamble(c, drop, c != null && c.rarity() >= 5 ? "CRAZY RARE DROP" : "VERY RARE DROP");
+      // Test: sofort, auch wenn gerade eine Szene läuft
+      Minecraft.getInstance().execute(() -> start(c, drop, c != null && c.rarity() >= 5 ? "CRAZY RARE DROP" : "VERY RARE DROP"));
    }
 
    /** Creatures mit eigener Animation (für Test-Buttons). */
@@ -1738,6 +1748,15 @@ public final class FishGamble {
       if (t > rv + SLOT + HOLD + 600L || mc.player == null || mc.level == null) {
          style = null;
          cleanup();
+         if (mc.player == null || mc.level == null) {
+            NEXT.clear();
+         }
+         for (Object[] n = NEXT.poll(); n != null; n = NEXT.poll()) {
+            if (System.currentTimeMillis() - (Long)n[3] < 60_000L) {
+               start((SeaCreature)n[0], (String)n[1], (String)n[2]);
+               break;
+            }
+         }
          return;
       }
       int sw = mc.getWindow().getGuiScaledWidth();

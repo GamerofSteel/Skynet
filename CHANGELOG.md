@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.208
+**Music**
+- The settings page can be scrolled: in 16:9 windows the lower half was hidden behind the player bar
+- SoundCloud: fixed up to 20 seconds of silence at the end of a song
+- Spotify: pausing keeps the right position, and after a rate limit the mod waits 30 seconds instead of asking on
+
+**Animations**
+- Fishing: a second rare drop no longer cuts off the running animation, it plays right after it
+- Spins: beat sounds play exactly once, no matter how many FPS you have
+- Trophies turn on their own again, and the background particles in the menus move smoothly
+- Slayer contest: the confetti works, and switching between this week and last week no longer shows a wrong gain
+
 ## 5.0.207
 **Experiments**
 - Superpairs solver works again: covered cards are recognised, so uncovered items stay visible and pairs are marked

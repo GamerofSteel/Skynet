@@ -43,7 +43,7 @@ public class ContestScreen extends Screen {
    private final List<Object[]> hits = new ArrayList<>();
    /** Slayer:uuid → {letzte Punkte, Zeit des letzten Anstiegs, Anstieg} */
    private final Map<String, long[]> seen = new HashMap<>();
-   /** Konfetti: {x, y, vx, vy, Farbe, Start} */
+   /** Konfetti: {x, y, vx, vy, Farbe, Start in ms nach animAt} */
    private final List<float[]> confetti = new ArrayList<>();
    private final Random rnd = new Random();
 
@@ -147,7 +147,7 @@ public class ContestScreen extends Screen {
          long seed = i * 7919L;
          float px = (seed * 37 % 1000) / 1000f;
          float sp = 0.004f + (seed % 7) * 0.0012f;
-         float yy = 1f - ((now / 1000f * sp * 10f + (seed % 997) / 997f) % 1f);
+         float yy = 1f - ((now % 3600000L / 1000f * sp * 10f + (seed % 997) / 997f) % 1f);
          int fx = x0 + 4 + (int)(px * (W - 8)) + (int)(Math.sin(now / 900.0 + i) * 3);
          int fy = y0 + 4 + (int)(yy * (H - 8));
          float tw0 = 0.5f + 0.5f * (float)Math.sin(now / 300.0 + i * 1.7);
@@ -277,7 +277,7 @@ public class ContestScreen extends Screen {
          Contest.live(lu);
       }
       // Punkte-Anstieg merken (für „+N“-Blitz)
-      for (Contest.Entry e : list) {
+      for (Contest.Entry e : this.lastWeek ? List.<Contest.Entry>of() : list) {
          String k = this.sel + ":" + e.uuid();
          long[] v = this.seen.get(k);
          if (v == null) {
@@ -360,7 +360,7 @@ public class ContestScreen extends Screen {
                int[] pal = {GOLD, ACCENT, 0xFFFF7AD9, 0xFF7AD9FF, -1};
                for (int c = 0; c < 46; c++) {
                   this.confetti.add(new float[]{midX + (this.rnd.nextFloat() - 0.5f) * 40f, top - 30, (this.rnd.nextFloat() - 0.5f) * 3.2f,
-                     -1.5f - this.rnd.nextFloat() * 2.5f, pal[this.rnd.nextInt(pal.length)], now});
+                     -1.5f - this.rnd.nextFloat() * 2.5f, pal[this.rnd.nextInt(pal.length)], now - this.animAt});
                }
             } else {
                sound(SoundEvents.EXPERIENCE_ORB_PICKUP, place == 1 ? 1.2F : 1.0F, 0.55F);
@@ -403,7 +403,7 @@ public class ContestScreen extends Screen {
       // Konfetti
       for (int i = this.confetti.size() - 1; i >= 0; i--) {
          float[] c = this.confetti.get(i);
-         float age = (now - (long)c[5]) / 16f;
+         float age = (now - this.animAt - (long)c[5]) / 16f;
          if (age > 160f) {
             this.confetti.remove(i);
             continue;
@@ -536,7 +536,7 @@ public class ContestScreen extends Screen {
          int pxp = rx + rw - 8 - pw;
          Theme.big(g, this.font, p, pxp, ry + 5, 1.15F, e.points() > 0 ? GOLD : DIM);
          long[] v = this.seen.get(this.sel + ":" + e.uuid());
-         boolean flash = v != null && v[1] > 0L && now - v[1] < 2200L;
+         boolean flash = !this.lastWeek && v != null && v[1] > 0L && now - v[1] < 2200L;
          if (flash) {
             float f = (now - v[1]) / 2200f;
             String plus = "+" + v[2];

@@ -272,7 +272,7 @@ public class ForagingScreen extends SkillScreen {
          float sx = r.nextFloat() * this.width;
          float sp = 6.0F + r.nextFloat() * 10.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float y = (now / 1000.0F * sp + ph * 3.0F) % (this.height + 20) - 10;
+         float y = (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.height + 20) - 10;
          int x = (int)(sx + Math.sin(now / 1100.0 + ph) * 18.0);
          int c = Theme.alpha(cols[i % cols.length], (int)(45.0 + 55.0 * Math.abs(Math.sin(now / 800.0 + ph))));
          g.fill(x + 1, (int)y, x + 4, (int)y + 1, c);

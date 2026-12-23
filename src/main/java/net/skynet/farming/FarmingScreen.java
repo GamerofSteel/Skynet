@@ -180,7 +180,7 @@ public class FarmingScreen extends SkillScreen {
          float sx = r.nextFloat() * this.width;
          float sp = 5.0F + r.nextFloat() * 10.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float y = (now / 1000.0F * sp + ph * 3.0F) % (this.height + 20) - 10;
+         float y = (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.height + 20) - 10;
          int x = (int)(sx + Math.sin(now / 900.0 + ph) * 12.0);
          int a = (int)(50.0 + 60.0 * Math.abs(Math.sin(now / 700.0 + ph)));
          int c = Theme.alpha(cols[i % cols.length], a);

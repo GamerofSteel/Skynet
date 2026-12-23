@@ -48,7 +48,7 @@ public class HollowsScreen extends Screen {
          float sx = r.nextFloat() * this.width;
          float sp = 6.0F + r.nextFloat() * 14.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float y = this.height - ((float)now / 1000.0F * sp + ph * 3.0F) % (this.height + 20);
+         float y = this.height - (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.height + 20);
          float x = sx + (float)Math.sin(now / 1600.0 + ph) * 5.0F;
          int a = (int)(50.0 + 70.0 * Math.abs(Math.sin(now / 650.0 + ph)));
          int c = Theme.alpha(cs[i % cs.length].color, a);

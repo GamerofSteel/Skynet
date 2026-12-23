@@ -192,7 +192,7 @@ public class TrophyScreen extends Screen {
       RevealScreen.glow2(g, this.W / 2.0F, fl + 8, 190, 40, c, 90);
       for (int i = 0; i < 46; i++) {
          float sp = 9.0F + RevealScreen.rnd(i) * 14.0F;
-         float y = hor + 60 - (RevealScreen.rnd(i + 90) * (hor + 20) + now / 1000.0F * sp) % (hor + 20);
+         float y = hor + 60 - (RevealScreen.rnd(i + 90) * (hor + 20) + now % 3600000L / 1000.0F * sp) % (hor + 20);
          float x = RevealScreen.rnd(i + 40) * this.W + (float)Math.sin(now / 1700.0 + i) * 9.0F;
          float tw = 0.4F + 0.6F * (float)Math.abs(Math.sin(now / 900.0 + i * 1.7));
          g.fill((int)x, (int)y, (int)x + 1 + i % 2, (int)y + 1 + i % 2, RevealScreen.a(RevealScreen.mix(c, -1, 0.5F), (int)(110 * tw)));
@@ -224,7 +224,7 @@ public class TrophyScreen extends Screen {
          float size = (68 + 34 * near) * s;
          float cy = y - ph - size * 0.62F - 6 * s + (float)Math.sin(now / 900.0 + i) * 2.5F * s;
          RevealScreen.glow2(g, x, cy, size * 0.95F, size * 0.95F, c, (int)((60 + 60 * near) * fade));
-         float yaw = now / 1500.0F + i * 0.7F;
+         float yaw = (float)(now / 1500.0 % (Math.PI * 2.0)) + i * 0.7F; // als double: in float bleibt die Uhrzeit minutenlang stehen
          boolean me = i == this.sel;
          Item3D m = Item3D.of(t.id(), t.name());
          if (!m.draw(g, x, cy, size, me ? yaw + this.spin : yaw, 0.18F + (me ? this.tilt : 0.0F), 0.0F, fade, c, 0.25F + 0.35F * near, now)) {

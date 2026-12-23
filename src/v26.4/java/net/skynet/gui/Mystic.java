@@ -84,7 +84,7 @@ public final class Mystic {
          float sx = r.nextFloat() * w;
          float speed = 6.0F + r.nextFloat() * 14.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float y = h - ((float)now / 1000.0F * speed + ph * 3.0F) % (h + 20);
+         float y = h - (now % 3600000L / 1000.0F * speed + ph * 3.0F) % (h + 20);
          float x = sx + (float)Math.sin(now / 1700.0 + ph) * 8.0F;
          int c = i % 2 == 0 ? 0xFFB57CFF : 0xFF5CD0FF;
          g.fill((int)x, (int)y, (int)x + 2, (int)y + 2, Theme.alpha(c, (int)(a * 0.5F)));

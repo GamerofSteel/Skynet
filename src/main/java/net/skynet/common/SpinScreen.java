@@ -74,6 +74,17 @@ public abstract class SpinScreen extends Screen implements Cinematic {
    private int miniH = 0;
    private boolean miniDone = false;
 
+   /** Takt-Sounds: jeder Schlag genau einmal, egal wie viele Bilder pro Sekunde laufen. */
+   private final long[] beats = new long[]{0L, 0L, 2L};
+
+   private boolean beat(int i, long n) {
+      if (n <= this.beats[i]) {
+         return false;
+      }
+      this.beats[i] = n;
+      return true;
+   }
+
    protected abstract int rankColor(int var1);
 
    protected abstract String idOf(DropLike var1);
@@ -217,11 +228,11 @@ public abstract class SpinScreen extends Screen implements Cinematic {
             this.winSounds();
          }
 
-         if (this.glow >= 3 && rs > 400L && rs < 2400L && rs / 400L != (rs - 16L) / 400L) {
+         if (this.glow >= 3 && rs > 400L && rs < 2400L && this.beat(0, rs / 400L)) {
             sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F + (float)(rs / 400L) * 0.15F, 0.8F);
          }
 
-         if (this.glow >= 3 && rs > 300L && rs < 2600L && rs / 550L != (rs - 16L) / 550L) {
+         if (this.glow >= 3 && rs > 300L && rs < 2600L && this.beat(1, rs / 550L)) {
             sound(SoundEvents.FIREWORK_ROCKET_BLAST, 0.9F + (float)(rs / 550L) * 0.1F, 0.6F);
          }
 
@@ -1093,11 +1104,11 @@ public abstract class SpinScreen extends Screen implements Cinematic {
                   this.winSounds();
                }
 
-               if (this.glow >= 3 && rs > 400L && rs < 2400L && rs / 400L != (rs - 16L) / 400L) {
+               if (this.glow >= 3 && rs > 400L && rs < 2400L && this.beat(0, rs / 400L)) {
                   sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F + (float)(rs / 400L) * 0.15F, 0.8F);
                }
 
-               if (this.glow >= 3 && rs > 300L && rs < 2600L && rs / 550L != (rs - 16L) / 550L) {
+               if (this.glow >= 3 && rs > 300L && rs < 2600L && this.beat(1, rs / 550L)) {
                   sound(SoundEvents.FIREWORK_ROCKET_BLAST, 0.9F + (float)(rs / 550L) * 0.1F, 0.6F);
                }
 
@@ -1164,7 +1175,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
          g.fill(0, 0, w, h, Theme.alpha(-1, (int)(144.0F * burst)));
       }
 
-      if (rot == 0 && el > 380L && el / 140L != (el - 16L) / 140L) {
+      if (rot == 0 && el > 380L && this.beat(2, el / 140L)) {
          sound((SoundEvent)SoundEvents.UI_BUTTON_CLICK.value(), 0.7F + shake * 0.8F, 0.4F);
       }
    }

@@ -328,7 +328,7 @@ public class MusicScreen extends Screen {
          float sx = 150.0F + r.nextFloat() * (this.W - 150);
          float sp = 5.0F + r.nextFloat() * 12.0F;
          float ph = r.nextFloat() * 1000.0F;
-         float yy = this.H - ((float)now / 1000.0F * sp + ph * 3.0F) % (this.H + 20);
+         float yy = this.H - (now % 3600000L / 1000.0F * sp + ph * 3.0F) % (this.H + 20);
          float xx = sx + (float)Math.sin(now / 1700.0 + ph) * 5.0F;
          int a = (int)(35.0 + 45.0 * Math.abs(Math.sin(now / 700.0 + ph)));
          g.fill((int)xx, (int)yy, (int)xx + 1, (int)yy + 2, Theme.alpha(i % 3 == 0 ? -18905 : acc, a));
@@ -448,7 +448,7 @@ public class MusicScreen extends Screen {
       }
 
       if (view == 4) {
-         this.settings(g, cx, top, cw, bottom - top, mx, my);
+         this.settingsArea(g, cx, top, cw, bottom - top, mx, my);
       } else if (!l.connected()) {
          this.notConnected(g, cx, top, cw, mx, my);
       } else if (view == 1) {
@@ -716,6 +716,32 @@ public class MusicScreen extends Screen {
          g.disableScissor();
          this.scrollbar(g, x + w - 5, this.listTop, visible, list.size() * rowH);
       }
+   }
+
+   /** Einstellungen mit Scrollen: sonst liegt die letzte Zeile unter der Player-Leiste. */
+   private void settingsArea(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
+      int content = (w >= 532 ? 200 : 372) + 230;
+      this.scroll = Math.max(0.0, Math.min(this.scroll, Math.max(0, content - h)));
+      int from = this.hits.size();
+      g.enableScissor(x - 2, y, x + w + 2, y + h);
+      this.settings(g, x, y - (int)this.scroll, w - (content > h ? 8 : 0), h, mx, my >= y && my < y + h ? my : -9999);
+      g.disableScissor();
+      for (int i = this.hits.size() - 1; i >= from; i--) {
+         MusicScreen.Hit t = this.hits.get(i);
+         int a = Math.max(y, t.y());
+         int b = Math.min(y + h, t.y() + t.h());
+         if (b <= a) {
+            this.hits.remove(i);
+         } else {
+            this.hits.set(i, new MusicScreen.Hit(t.x(), a, t.w(), b - a, t.r()));
+         }
+      }
+      for (EditBox e : new EditBox[]{this.spId, this.scId, this.scSecret}) {
+         if (e != null) {
+            e.setVisible(e.getY() - 5 >= y && e.getY() + 13 <= y + h);
+         }
+      }
+      this.scrollbar(g, x + w - 3, y, h, content);
    }
 
    private void settings(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
