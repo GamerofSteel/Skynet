@@ -2,6 +2,7 @@ package net.skynet.slayer;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -430,6 +431,7 @@ public final class Drops {
          case "CRAZY RARE" -> 3;
          default -> 4;
       };
+      double mf = test ? 0.0 : Wrapped.mf(m.group(2));
       String rest = m.group(2).replaceAll("(?i)\\s*\\([^()]*magic\\s*find.*$", "").trim();
       if (rest.startsWith("(") && rest.contains(")")) {
          rest = rest.substring(1, rest.lastIndexOf(41));
@@ -512,6 +514,9 @@ public final class Drops {
       if (!test) {
          Config.Drop nd = new Config.Drop(name, id, okey, rank, 0.0);
          nd.count = amt;
+         if (mf > 0.0 && owner != null) {
+            Config.D.mfSeen.merge(owner.name(), mf, (o, n) -> o * 0.9 + n * 0.1);
+         }
          double pv = SkyItems.price(name, id);
          if (!Double.isNaN(pv) && pv > 0.0) {
             nd.value = pv * amt;
@@ -552,6 +557,8 @@ public final class Drops {
          bindRecent();
          if (!test) {
             ownAt = now;
+         } else {
+            net.skynet.common.Clip.test(name);
          }
 
          synchronized (QUEUE) {
@@ -837,6 +844,24 @@ public final class Drops {
       }
 
       return n;
+   }
+
+   /** Vorführ-Drop mit großem Reveal (/skynet clips test): ein zufälliger RNGesus-Drop, wird nicht gezählt. */
+   public static void showcase() {
+      List<SlayerType> l = new ArrayList<>(List.of(SlayerType.values()));
+      Collections.shuffle(l);
+      for (SlayerType t : l) {
+         List<SlayerType.DropInfo> top = t.allDrops().stream().filter(d -> d.rank() == 4).toList();
+         if (!top.isEmpty()) {
+            SlayerType prevType = Slayer.type;
+            SlayerType prevLast = Slayer.lastType;
+            Slayer.type = t;
+            handle("PRAY TO RNGESUS DROP! (" + top.get(ThreadLocalRandom.current().nextInt(top.size())).name() + ")", true);
+            Slayer.type = prevType;
+            Slayer.lastType = prevLast;
+            return;
+         }
+      }
    }
 
    public static void simulate(SlayerType t) {

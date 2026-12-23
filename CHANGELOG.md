@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.212
+**New: SkyNet Wrapped (`/skynet wrapped`)**
+- Your SkyBlock recap as an animated story: how many drops and what they were worth, your best drop, the three items that paid the bills, slayer bosses, Diana, fishing and dungeons, your lucky hour and best day, and a title made for you
+- "You were luckier than 62 of 100 players": compares your slayer drops with the wiki chances, your bosses and your Magic Find. The page appears once the mod has seen your Magic Find in a slayer drop message
+- `C` or "Copy as image" copies a page, ready to paste into Discord
+- Only shows what the mod has counted itself. Nothing is uploaded
+
+**New: drop clips (`/skynet clips`)**
+- Every rare drop animation is saved as a GIF: slayer spins and reveals, Diana, dungeons, fishing, Crystal Hollows
+- The chat message copies the clip, opens it or opens the folder. Clips stay below 10 MB, so they fit into Discord without Nitro
+- `/skynet clips test` records one right away. Settings: on/off and from which rarity on (default: RNGesus). The newest 50 clips are kept
+
 ## 5.0.211
 **Windows no longer cover each other**
 - Bazaar, Mining, Fishing, Foraging, Farming, Garden, Commissions, Crimson Isle, Hoppity and Rift move next to or below the Slayer, Diana and Money windows, the music player, the Crystal Hollows map and the dungeon map

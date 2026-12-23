@@ -105,7 +105,9 @@ public class SkyNetSettings extends Screen {
       RANGE.put("previewOpacity", new int[]{10, 100, 5});
       RANGE.put("bestOpacity", new int[]{10, 100, 5});
       RANGE.put("manualSweep", new int[]{0, 2500, 10});
+      RANGE.put("clipMinRank", new int[]{1, 5, 1});
       NAMES.put("MinRarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"});
+      NAMES.put("clipMinRank", new String[]{"", "Rare", "Very rare", "Crazy rare", "RNGesus", "Golden"});
    }
 
    private static String cat = "keys";

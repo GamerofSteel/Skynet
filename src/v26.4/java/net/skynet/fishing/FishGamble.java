@@ -208,7 +208,10 @@ public final class FishGamble {
    public static void test(SeaCreature c) {
       String drop = c == null ? "Enchanted Book" : SAMPLE.getOrDefault(c.name(), c.name() + " Trophy");
       // Test: sofort, auch wenn gerade eine Szene läuft
-      Minecraft.getInstance().execute(() -> start(c, drop, c != null && c.rarity() >= 5 ? "CRAZY RARE DROP" : "VERY RARE DROP"));
+      Minecraft.getInstance().execute(() -> {
+         net.skynet.common.Clip.test(drop);
+         start(c, drop, c != null && c.rarity() >= 5 ? "CRAZY RARE DROP" : "VERY RARE DROP");
+      });
    }
 
    /** Creatures mit eigener Animation (für Test-Buttons). */
@@ -276,6 +279,7 @@ public final class FishGamble {
       hopAt = -1L;
       finGround = Double.NaN;
       snd("block.beacon.activate", 1.6F, 0.6F);
+      net.skynet.common.Clip.begin(drop, Math.max(level + 1, FishSpin.rankOf(t)));
    }
 
    /**
@@ -1748,13 +1752,19 @@ public final class FishGamble {
          return;
       }
       Minecraft mc = Minecraft.getInstance();
+      net.skynet.common.Clip.draw();
+      net.skynet.Safe.sceneUntil = System.nanoTime() + 200_000_000L;
       long t = now();
       long rv = revealAt();
+      if (t >= rv + SLOT + HOLD) {
+         net.skynet.common.Clip.end(mc.player != null && mc.level != null); // danach fliegt das Item weg
+      }
       if (removeAt > 0L && System.currentTimeMillis() > removeAt) {
          cleanup();
       }
       if (t > rv + SLOT + HOLD + 600L || mc.player == null || mc.level == null) {
          style = null;
+         net.skynet.common.Clip.end(false);
          cleanup();
          if (mc.player == null || mc.level == null) {
             NEXT.clear();

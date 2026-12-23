@@ -832,6 +832,7 @@ public final class Gamble {
    /** Test: /skynetd gamble f7|m7 – Spin mit dem Haupt-Drop des Floors. */
    public static void test(int floor, boolean master) {
       Loot best = table(floor, master).get(0);
+      net.skynet.common.Clip.test(best.name());
       testPending = new Pending(best.name(), best.id(), best.rank(), fc(floor), master, Double.NaN, "Bedrock Chest", 2000000.0);
    }
 }

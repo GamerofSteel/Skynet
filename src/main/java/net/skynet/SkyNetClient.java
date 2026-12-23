@@ -129,6 +129,7 @@ public class SkyNetClient implements ClientModInitializer {
       SkyBlockJoin.register();
       ModUpdater.register();
       SelfTest.register();
+      net.skynet.common.Clip.register();
       CraftPanel.register();
       ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> Safe.run("save", net.skynet.common.JsonFile::tick));
       net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> net.skynet.common.JsonFile.close());

@@ -108,6 +108,10 @@ public final class Config {
          D.failedCost = new HashMap<>();
       }
 
+      if (D.mfSeen == null) {
+         D.mfSeen = new HashMap<>();
+      }
+
       if (D.cocoonCount == null) {
          D.cocoonCount = new HashMap<>();
       }
@@ -323,6 +327,8 @@ public final class Config {
       public List<Config.Drop> fragments = new ArrayList<>();
       public boolean fragmentAlert = true;
       public java.util.Set<String> mfManual = new java.util.HashSet<>();
+      /** Magic Find aus den Drop-Zeilen im Chat, je Slayer gleitend gemittelt */
+      public Map<String, Double> mfSeen = new HashMap<>();
    }
 
    public static final class Drop {

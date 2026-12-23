@@ -41,6 +41,10 @@ public final class QolConfig {
    }
 
    public static final class Data {
+      /** Drop-Animationen als GIF speichern (Ordner skynet-clips, /skynet clips) */
+      public boolean dropClips = true;
+      /** ab welcher Seltenheit (1 = Rare … 4 = RNGesus, 5 = Golden) */
+      public int clipMinRank = 4;
       /** Warp-Karte statt Hypixels Fast-Travel-Menü (/skynet warp und Taste gehen immer) */
       public boolean warpMenu = true;
       /** Favoriten der Warp-Karte (Ziel hinter /warp) */

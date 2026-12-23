@@ -63,6 +63,8 @@ public final class RevealScreen extends Screen implements Cinematic {
    private final long tOpen;
    /** Dungeon: Start der Floor-Aktion (Slayer: = tOpen). */
    private final long tAct;
+   /** mit R zum Einsammeln gesprungen */
+   private boolean skipped;
    private final long tName;
    private final long tFlip;
    private final long tRev;
@@ -813,7 +815,13 @@ public final class RevealScreen extends Screen implements Cinematic {
    private void render(GuiGraphicsExtractor g) {
       int w = this.miniW > 0 ? this.miniW : g.guiWidth();
       int h = this.miniW > 0 ? this.miniH : g.guiHeight();
+      if (this.miniW == 0) {
+         net.skynet.common.Clip.draw();
+      }
       long t = this.el();
+      if (this.miniW == 0 && t >= this.tCol + (this.skipped ? 90L : 0L)) {
+         net.skynet.common.Clip.end(true); // Schlussbild ist das Item mit Name und Preis, nicht das Inventar
+      }
       if (t >= this.tEnd) {
          if (!this.closing) {
             this.closing = true;
@@ -4764,6 +4772,7 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
          if (t < this.tCol) {
             this.skipMs = this.skipMs + (this.tCol - t);
             this.last = this.tCol - 1L;
+            this.skipped = true;
          } else {
             this.onClose();
          }
@@ -4790,6 +4799,7 @@ private void sky(GuiGraphicsExtractor g, int w, int h, long t) {
       }
 
       SpinHooks.end();
+      net.skynet.common.Clip.end(this.el() >= this.tName + 500L);
       if (this.floor == 0) {
          Drops.spinFinished(this.name);
       }

@@ -127,4 +127,6 @@ Feature|Hunting Box|Attributes you have enough shards for|hunting box attribute 
 Feature|Pause / reset session|Buttons at the session windows while the chat is open, in the menus, or /skynet session pause and reset|session pause resume reset stop timer tracker coins per hour pausieren fortsetzen zurücksetzen|set:inventory
 Feature|Session history|Every session of the last weeks: coins per day, average per hour, sessions compared|history sessions verlauf past average coins per hour day statistics chart compare best method|cmd:skynet history
 Feature|Trophy hall|Your best drops as 3D models on display, with count, value and date|trophies trophy hall drops museum rng best rare 3d collection show|cmd:skynet trophies
+Feature|SkyNet Wrapped|Your recap as an animated story: drops, best item, bosses, luck, lucky hour and a title, with a share image|wrapped recap rueckblick jahresrueckblick year review summary story stats luck glueck title lucky share image|cmd:skynet wrapped
+Feature|Drop clips|Every rare drop animation is saved as a GIF for Discord|clip clips gif record recording aufnahme video discord share teilen drop animation|cmd:skynet clips
 Feature|Bug report|Saves versions, errors and logs without names in one file to share|bug report fehler melden crash log error support discord help|cmd:skynet report

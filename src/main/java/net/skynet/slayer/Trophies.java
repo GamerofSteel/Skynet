@@ -45,7 +45,7 @@ final class Trophies {
       return Double.isNaN(v) || v < 0.0 ? 0.0 : v;
    }
 
-   private static String id(String name, String id) {
+   static String id(String name, String id) {
       String s = id == null || id.isEmpty() ? net.skynet.bazaar.ItemId.byName(name) : id;
       return s == null || s.isEmpty() ? SkyItems.idOf(name) : s;
    }

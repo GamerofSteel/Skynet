@@ -51,6 +51,9 @@ public class QolClient implements ClientModInitializer {
       })).then(ClientCommands.literal("trophies").executes(c -> {
          net.skynet.common.History.showTrophies();
          return 1;
+      })).then(ClientCommands.literal("wrapped").executes(c -> {
+         net.skynet.common.History.showWrapped();
+         return 1;
       })).then(ClientCommands.literal("report").executes(c -> {
          net.skynet.common.Report.write();
          return 1;

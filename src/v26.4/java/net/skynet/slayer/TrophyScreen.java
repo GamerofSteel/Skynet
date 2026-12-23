@@ -225,7 +225,7 @@ public class TrophyScreen extends Screen {
          int la = (int)((26 + 46 * near) * fade);
          RevealScreen.poly(g, RevealScreen.a(c, la / 3), x - 10 * s, 0, x + 10 * s, 0, x + 62 * s, y - ph, x - 62 * s, y - ph);
          RevealScreen.poly(g, RevealScreen.a(-1, la / 4), x - 5 * s, 0, x + 5 * s, 0, x + 34 * s, y - ph, x - 34 * s, y - ph);
-         this.block(g, x, y, hw, ph, s, c, fade, near);
+         block(g, x, y, hw, ph, s, c, fade, near);
          float size = (68 + 34 * near) * s;
          float cy = y - ph - size * 0.62F - 6 * s + (float)Math.sin(now / 900.0 + i) * 2.5F * s;
          RevealScreen.glow2(g, x, cy, size * 0.95F, size * 0.95F, c, (int)((60 + 60 * near) * fade));
@@ -253,7 +253,7 @@ public class TrophyScreen extends Screen {
    }
 
    /** Podest: dunkler Stein mit Kanten in der Farbe der Seltenheit */
-   private void block(GuiGraphicsExtractor g, float x, float y, float hw, float ph, float s, int c, float fade, float near) {
+   static void block(GuiGraphicsExtractor g, float x, float y, float hw, float ph, float s, int c, float fade, float near) {
       int al = (int)(255 * fade);
       RevealScreen.ellipse(g, x, y + 2 * s, hw * 1.35F, 9 * s, RevealScreen.a(0xFF000000, (int)(130 * fade)));
       float dy = 9 * s, top = y - ph;

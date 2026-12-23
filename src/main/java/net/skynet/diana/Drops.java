@@ -145,6 +145,9 @@ public final class Drops {
 
       if (test || Config.D.spin && allowed && !sphinxReward && rank >= need) {
          HOLD.put(name.toLowerCase(Locale.ROOT), now + 300000L);
+         if (test) {
+            net.skynet.common.Clip.test(name);
+         }
          synchronized (QUEUE) {
             QUEUE.add(new Drops.Pending(name, id, owner, rank, 0.0, before + (test ? 0 : 1), before == 0, null, sync));
          }

@@ -140,6 +140,10 @@ public final class History {
       open = () -> new HistoryScreen(null);
    }
 
+   public static void showWrapped() {
+      open = net.skynet.slayer.SlayerClient::wrapped;
+   }
+
    public static void showTrophies() {
       open = net.skynet.slayer.SlayerClient::trophies;
    }

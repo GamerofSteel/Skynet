@@ -699,6 +699,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
       this.onFinished(this.drop.name());
       if (this.songStarted && !this.handedOff) {
          SpinHooks.end();
+         Clip.end(this.finishedAt > 0L && !this.mysteryOn); // noch „???“ = der Drop war nie zu sehen
       }
    }
 
@@ -844,6 +845,9 @@ public abstract class SpinScreen extends Screen implements Cinematic {
       if (!this.songStarted) {
          this.songStarted = true;
          SpinHooks.start(this.brand().toUpperCase(Locale.ROOT).contains("DIANA") ? "diana" : "slayer");
+         if (!this.isParty()) {
+            Clip.begin(this.drop.name(), this.drop.rank());
+         }
       }
    }
 
@@ -1002,6 +1006,9 @@ public abstract class SpinScreen extends Screen implements Cinematic {
    public void extractRenderState(GuiGraphicsExtractor g) { int mx = this.noMouse ? -1 : g.mouseX(); int my = this.noMouse ? -1 : g.mouseY(); float pt = g.partialTicks();
       int w = this.miniW > 0 ? this.miniW : g.guiWidth();
       int h = this.miniW > 0 ? this.miniH : g.guiHeight();
+      if (this.miniW == 0) {
+         Clip.draw();
+      }
       this.checkMystery();
       this.unveil();
       long el = this.elapsed();

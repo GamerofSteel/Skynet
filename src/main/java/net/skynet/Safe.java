@@ -16,10 +16,29 @@ public final class Safe {
    private static volatile long perfAt = System.currentTimeMillis();
    private static final long WINDOW = 15000L;
 
+   /** Bis wann (System.nanoTime) eine Fishing-Animation den Bildschirm für sich hat. */
+   public static long sceneUntil;
+
    private Safe() {
    }
 
+   /** Fenster, die während einer Fishing-Animation Pause haben. Warnungen, Leben und Pet bleiben sichtbar. */
+   private static boolean covered(String where) {
+      if (System.nanoTime() - sceneUntil > 0L) {
+         sceneUntil = 0L;
+         return false;
+      }
+      return where.endsWith(" hud") && switch (where) {
+         case "fishing hud", "alerts hud", "status bars hud", "pet hud", "cooldown hud", "join hud" -> false;
+         case "slayer hud" -> net.skynet.slayer.Hud.mini == null && net.skynet.slayer.Hud.miniReveal == null;
+         default -> true;
+      };
+   }
+
    public static void run(String where, Runnable r) {
+      if (sceneUntil != 0L && covered(where)) {
+         return;
+      }
       long t0 = System.nanoTime();
       try {
          r.run();

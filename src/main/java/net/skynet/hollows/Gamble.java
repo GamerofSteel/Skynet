@@ -213,6 +213,7 @@ public final class Gamble {
    }
 
    public static void simulate() {
+      net.skynet.common.Clip.test(null);
       ThreadLocalRandom r = ThreadLocalRandom.current();
       List<String> lines = new ArrayList<>();
       lines.add("                         CRYSTAL NUCLEUS LOOT BUNDLE");
