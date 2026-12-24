@@ -179,6 +179,11 @@ public final class Store {
       public boolean partyIn = false;
       public long partySeenAt = 0L;
       public boolean autoUpdateMods = true;
+      /** SkyNet-Symbol im Nametag anderer SkyNet-Spieler; dafür wird ein Hash der eigenen UUID gesendet (qol.ModUsers) */
+      public boolean showModUsers = true;
+      public long modUsersToldAt = 0L;
+      public long modUsersSentAt = 0L;
+      public String modUsersSentFor = "";
       public int heldItemSize = 100;
       public int heldItemX = 0;
       public int heldItemY = 0;

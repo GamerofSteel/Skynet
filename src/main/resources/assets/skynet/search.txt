@@ -128,4 +128,5 @@ Feature|Session history|Every session of the last weeks: coins per day, average 
 Feature|Trophy hall|Your best drops as 3D models on display, with count, value and date|trophies trophy hall drops museum rng best rare 3d collection show|cmd:skynet trophies
 Feature|SkyNet Wrapped|Your recap as an animated story: drops, best item, bosses, luck, lucky hour and a title, with a share image|wrapped recap rueckblick jahresrueckblick year review summary story stats luck glueck title lucky share image|cmd:skynet wrapped
 Feature|Drop clips|The animation of your best drops is saved as a GIF for Discord|clip clips gif record recording aufnahme video discord share teilen drop animation|cmd:skynet clips
+Feature|SkyNet players|A symbol in the name tag of everyone who also uses SkyNet|mod users user symbol badge icon nametag name tag spieler benutzer nutzer zeichen logo hide ausblenden privacy datenschutz|cmd:skynet users
 Feature|Bug report|Saves versions, errors and logs without names in one file to share|bug report fehler melden crash log error support discord help|cmd:skynet report

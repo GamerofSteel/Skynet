@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "EntityCullMixin",
+    "NameTagMixin",
     "ItemInHandRendererMixin",
     "LivingEntitySwingMixin",
     "SoundMuteMixin",

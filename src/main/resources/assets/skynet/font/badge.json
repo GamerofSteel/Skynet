@@ -1,0 +1,11 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "skynet:font/badge.png",
+      "height": 9,
+      "ascent": 8,
+      "chars": ["\ue5a1"]
+    }
+  ]
+}

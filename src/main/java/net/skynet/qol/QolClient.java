@@ -45,6 +45,7 @@ public class QolClient implements ClientModInitializer {
       Safe.run("helpers init", Helpers::register);
       Safe.run("waypoints init", Pins::register);
       Safe.run("auctions init", Auctions::register);
+      Safe.run("mod users init", ModUsers::register);
       ClientCommandRegistrationCallback.EVENT.register((d, access) -> d.register(ClientCommands.literal("skynet").then(ClientCommands.literal("history").executes(c -> {
          net.skynet.common.History.show();
          return 1;
@@ -152,6 +153,7 @@ public class QolClient implements ClientModInitializer {
          Safe.run("waypoints", () -> Pins.tick(mc));
          Safe.run("builder", () -> Builder.tick(mc));
          Safe.run("auctions", () -> Auctions.tick(mc));
+         Safe.run("mod users", () -> ModUsers.tick(mc));
          if (++ticks % 200 == 0) {
             QolConfig.flush(); // sonst ginge bei einem Absturz verloren, was kurz nach dem letzten Speichern kam
          }

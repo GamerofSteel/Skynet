@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.0.215
+**New: see who else uses SkyNet**
+- Other players who use SkyNet get a small SN symbol in front of the name above their head. They need 5.0.215 or newer
+- `/skynet users` lists the SkyNet players around you and how many were seen in the last 12 hours
+- What is sent: a hash of your player ID, through ntfy.sh. No name and no lobby, but anyone who knows your player ID can check whether you use SkyNet. It is on by default. The game tells you once before anything is sent, and `/skynet users off` hides your symbol for others and theirs for you
+- The README now has a table with everything SkyNet shares and how to turn it off
+
 ## 5.0.214
 - Removed the item pickup log: the "+1 Item" list no longer shows up when something lands in your inventory. Its setting and its entry in the overlay editor are gone too
 - Drop animations: no more "+1" text when the drop lands in the inventory
