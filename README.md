@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3%20%7C%2026.4-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.215-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.216-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
@@ -161,7 +161,7 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 - Diana burrows, music player
 - **SkyNet Wrapped:** your drops, bosses, luck and lucky hour as an animated story with a title and an image to share (`/skynet wrapped`)
 - SkyNet Window: your own browser window docked over the game, also in fullscreen (`/skynet window`)
-- **See who else uses SkyNet:** other SkyNet players get a small SN symbol in front of the name above their head, `/skynet users` lists the ones around you
+- **See who else uses SkyNet:** SkyNet players have a small SN symbol in front of their name, above the head and in the tab list. `/skynet users` lists the ones in your lobby
 - SkyNet Settings: every key, module and option in one place, with search
 - Warp map: all islands as block worlds, right-click for every warp spot, search and favorites (replaces Fast Travel)
 - Unified menus with module tabs
@@ -188,7 +188,7 @@ Changes: [CHANGELOG.md](CHANGELOG.md)
 | `/skynet search`, `/skynet help` | Search everything: features, settings, commands, items (typos are fine) |
 | `/skynet wrapped` | Your recap as an animated story (`C` copies a page as image) |
 | `/skynet clips` | Your drop clips (`test` records one now) |
-| `/skynet users` | Who else here uses SkyNet (`off` / `on` for the name tag symbols) |
+| `/skynet users` | Who else in your lobby uses SkyNet |
 | `/skynet warp` | Warp map (left-click warps, right-click lists all spots) |
 | `Right Shift`, `/sns` | SkyNet Settings (keys, modules, all options) |
 | `O` | Main menu |
@@ -212,11 +212,11 @@ Every key can be rebound in SkyNet Settings.
 
 ## What SkyNet shares
 
-Three features send data to other SkyNet players through the public service [ntfy.sh](https://ntfy.sh). All are on by default:
+Three features send data to other SkyNet players through the public service [ntfy.sh](https://ntfy.sh):
 
 | Feature | What is sent | Turn off |
 |---|---|---|
-| Name tag symbol | A hash of your player ID. No name, no lobby, but anyone who knows your player ID can check whether you use SkyNet | `/skynet users off` |
+| SN symbol in front of your name | A hash of your player ID and one of your name, no lobby. Anyone who knows your name can check whether you use SkyNet | Always on |
 | Weekly Slayer Contest | Name, player ID and slayer boss kills, for the leaderboard | Settings → Slayer → Weekly contest |
 | Crystal Hollows waypoints | Place, coordinates and start time of the lobby | Settings → Crystal Hollows → Lobby share |
 

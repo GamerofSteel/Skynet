@@ -6,6 +6,7 @@
   "client": [
     "EntityCullMixin",
     "NameTagMixin",
+    "TabListMixin",
     "ItemInHandRendererMixin",
     "LivingEntitySwingMixin",
     "SoundMuteMixin",

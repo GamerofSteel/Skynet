@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.0.216
+**SN symbol in the tab list**
+- The symbol of SkyNet players is now also in the tab list, for everyone in your lobby with 5.0.216 or newer
+- Your own name in the tab list has it too. When you see it there, others can see it on you
+- For the tab list, a hash of your name is now sent as well, in addition to the hash of your player ID. Anyone who knows your name can check whether you use SkyNet
+- The symbol is now always on: `/skynet users off`, the setting and the button in the chat are gone. If you had turned it off, it is on again. The game tells you once what is sent before it sends anything
+- Fixed: after a dropped connection the list of SkyNet players could stop updating until a restart
+
 ## 5.0.215
 **New: see who else uses SkyNet**
 - Other players who use SkyNet get a small SN symbol in front of the name above their head. They need 5.0.215 or newer
