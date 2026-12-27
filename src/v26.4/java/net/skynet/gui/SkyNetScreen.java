@@ -73,8 +73,10 @@ public class SkyNetScreen extends Screen {
    private final int[] hdrY = new int[4];
    private final float[] hov = new float[17];
 
+   /** Höhe der Gruppen-Überschriften. In kleinen Fenstern niedriger, sonst läge der letzte Eintrag unter „Live“. */
    private int hdrH() {
-      return this.compact() ? 4 : 14;
+      int room = (this.H - this.navTop() - this.footH() - 2 - 13 * this.pages.length) / GROUPS.length - 3;
+      return this.compact() ? 4 : Math.max(8, Math.min(14, room));
    }
 
    private void layoutNav() {
@@ -112,6 +114,27 @@ public class SkyNetScreen extends Screen {
       "..###....", ".#...#...", "#.....#..", "#.....#..", "#.....#..", ".#...#...", "..####...", "......##.", ".......##"
    };
 
+   // Socials: Knopf neben „Live“, klappt die Links nach oben auf
+   static final String[] SOCIAL_URL = new String[]{
+      "https://github.com/GamerofSteel/Skynet", "https://discord.gg/wuz99tdWyT", "https://modrinth.com/mod/skynet-skyblock"
+   };
+   private static final String[] SOCIAL = new String[]{"GitHub", "Discord", "Modrinth"};
+   private static final String[] SOCIAL_SUB = new String[]{"Releases", "Community", "Download"};
+   private static final int[] SOCIAL_C = new int[]{0xFFE6EDF3, 0xFF8D99FF, 0xFF1BD96A};
+   private static final String[][] SOCIAL_ICON = new String[][]{
+      {".#.......#.", ".###...###.", ".#########.", "###########", "##..###..##", "##..###..##", "###########", ".#########.", "...#####...", "##.#####...", ".#######..."},
+      {"...........", "..##...##..", ".#########.", ".#########.", "###########", "##..###..##", "##..###..##", "###########", "###########", ".##.....##.", "..........."},
+      {"...#####...", ".##.....##.", ".#..###..#.", "#..#...#..#", "#.#...#.#.#", "#.#..#..#.#", "#.#.#...#.#", "#..#...#..#", ".#..###..#.", ".##.....##.", "...#####..."}
+   };
+   private static final String[] SHARE = new String[]{
+      ".......##", "......###", "...###.##", ".###.....", "###......", ".###.....", "...###.##", "......###", ".......##"
+   };
+   private boolean socials = false;
+   private int copied = -1;
+   private long copiedAt = 0L;
+   static java.util.function.Consumer<String> openLink = net.skynet.compat.Mc::openUri;
+   static java.util.function.Consumer<String> copyLink = u -> net.minecraft.client.Minecraft.getInstance().keyboardHandler.setClipboard(u);
+
    public SkyNetScreen(int tab) {
       super(Component.literal("SkyNet"));
       this.tab = Math.max(0, Math.min(tab, this.pages.length - 1));
@@ -134,7 +157,7 @@ public class SkyNetScreen extends Screen {
    }
 
    private boolean compact() {
-      return this.W < 620;
+      return this.W < 620 || this.H < 410; // sonst passen die Einträge der Leiste nicht untereinander
    }
 
    private int cx() {
@@ -147,8 +170,11 @@ public class SkyNetScreen extends Screen {
       int winW = this.minecraft.getWindow().getWidth();
       double eff = Math.round(winH / 450.0) + Store.S.uiSize;
       eff = Math.max(1.0, Math.min(gui, eff));
-      if (Store.S.uiSize <= 0 && (winW / eff < 760.0 || winH / eff < 420.0)) {
-         eff = Math.max(1.0, Math.min(eff, Math.min(winW / 760.0, winH / 420.0)));
+      // „Groß“ darf enger sein, aber nur so weit, dass die schmale Leiste noch ganz hineinpasst
+      double minW = Store.S.uiSize > 0 ? 480.0 : 760.0;
+      double minH = Store.S.uiSize > 0 ? 340.0 : 420.0;
+      if (winW / eff < minW || winH / eff < minH) {
+         eff = Math.max(1.0, Math.min(eff, Math.min(winW / minW, winH / minH)));
       }
 
       this.f = (float)(gui / eff);
@@ -161,7 +187,68 @@ public class SkyNetScreen extends Screen {
    }
 
    private int footH() {
-      return this.compact() ? 22 : 66;
+      return this.compact() ? 44 : 66;
+   }
+
+   /** Lage von Knopf und aufgeklapptem Fenster: {x, y, Breite, Höhe} */
+   int[] socialBtn() {
+      return this.compact() ? new int[]{6, this.H - 41, this.SIDE - 12, 18} : new int[]{80, this.H - 64, this.SIDE - 90, 26};
+   }
+
+   int[] socialBox() {
+      int h = SOCIAL.length * 20 + 7;
+      return this.compact() ? new int[]{this.SIDE + 4, this.H - 8 - h, 138, h} : new int[]{10, this.H - 68 - h, this.SIDE - 20, h};
+   }
+
+   private static boolean in(int[] r, double x, double y) {
+      return x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3];
+   }
+
+   /** Link unter der Maus, -1 = keiner */
+   int socialAt(double x, double y) {
+      int[] b = this.socialBox();
+      return this.socials && in(new int[]{b[0] + 4, b[1] + 4, b[2] - 8, SOCIAL.length * 20}, x, y) ? (int)((y - b[1] - 4) / 20.0) : -1;
+   }
+
+   private void socialButton(GuiGraphicsExtractor g, int mx, int my) {
+      int[] b = this.socialBtn();
+      boolean h = this.socials || in(b, mx, my);
+      boolean cp = this.compact();
+      Theme.box(g, b[0], b[1], b[2], b[3], h ? -15393746 : -15789022, h ? 0xFF8D99FF : cp ? -13945515 : -14735552);
+      int x = b[0] + (b[2] - (cp ? 9 : 14 + this.font.width("Socials"))) / 2;
+      Theme.bitmap(g, SHARE, x, b[1] + (b[3] - 9) / 2, h ? 0xFFFFFFFF : 0xFF8D99FF);
+      if (!cp) {
+         g.text(this.font, "Socials", x + 14, b[1] + (b[3] - 8) / 2, h ? 0xFFFFFFFF : -1446409, false);
+      } else if (h && !this.socials) {
+         this.tooltip(g, List.of(Component.literal("Socials")), mx, my);
+      }
+   }
+
+   private void socialPopup(GuiGraphicsExtractor g, int mx, int my) {
+      int[] b = this.socialBox();
+      int hit = this.socialAt(mx, my);
+      Theme.rrect(g, b[0] - 2, b[1] - 2, b[2] + 4, b[3] + 5, 6, 0x70000000);
+      Theme.box(g, b[0], b[1], b[2], b[3], -15789022, 0xFF8D99FF);
+      for (int i = 0; i < SOCIAL.length; i++) {
+         int y = b[1] + 4 + i * 20;
+         boolean h = i == hit;
+         int c = SOCIAL_C[i];
+         if (h) {
+            Theme.rrect(g, b[0] + 4, y, b[2] - 8, 19, 4, Theme.alpha(c, 46));
+         }
+         Theme.rrect(g, b[0] + 6, y + 1, 17, 17, 4, Theme.alpha(c, h ? 80 : 38));
+         Theme.bitmap(g, SOCIAL_ICON[i], b[0] + 9, y + 4, c);
+         g.text(this.font, SOCIAL[i], b[0] + 29, y + 6, h ? 0xFFFFFFFF : -1446409, false);
+         boolean done = this.copied == i && System.currentTimeMillis() - this.copiedAt < 1500L;
+         String sub = done ? Fmt.tr("kopiert", "copied") : SOCIAL_SUB[i];
+         g.text(this.font, sub, b[0] + b[2] - 9 - this.font.width(sub), y + 6, done ? 0xFF34D399 : -7892824, false);
+      }
+      if (hit >= 0) {
+         this.tooltip(g, List.of(
+            Component.literal(SOCIAL_URL[hit].substring(8)),
+            Component.literal(Fmt.tr("§7Klick: öffnen · Rechtsklick: kopieren", "§7Click: open · Right click: copy"))
+         ), mx, my);
+      }
    }
 
    @Override
@@ -235,6 +322,12 @@ public class SkyNetScreen extends Screen {
    public void extractRenderState(GuiGraphicsExtractor g) { int rmx = g.mouseX(); int rmy = g.mouseY(); float pt = g.partialTicks();
       int mx = (int)(rmx * this.f);
       int my = (int)(rmy * this.f);
+      int px = mx;
+      int py = my;
+      if (this.socials && in(this.socialBox(), mx, my)) {
+         mx = -9999; // was hinter den Links liegt, reagiert nicht
+         my = -9999;
+      }
       g.pose().pushMatrix();
       g.pose().scale(1.0F / this.f, 1.0F / this.f);
       boolean cp = this.compact();
@@ -277,7 +370,7 @@ public class SkyNetScreen extends Screen {
       for (int gI = 0; gI < GROUPS.length; gI++) {
          int gc = GROUP_C[gI];
          if (!cp) {
-            int hy = this.hdrY[gI];
+            int hy = this.hdrY[gI] - 2 + Math.min(2, (this.hdrH() - 8) / 2);
             Theme.spaced(g, this.font, Fmt.tr(GROUP_DE[gI], GROUP_EN[gI]), 14, hy + 2, Theme.alpha(gc, 190), 1);
             Theme.hgrad(g, 14 + Theme.spacedWidth(this.font, Fmt.tr(GROUP_DE[gI], GROUP_EN[gI]), 1) + 6, hy + 6, this.SIDE - 14 - 14 - Theme.spacedWidth(this.font, Fmt.tr(GROUP_DE[gI], GROUP_EN[gI]), 1) - 6, 1, Theme.alpha(gc, 110), Theme.alpha(gc, 0));
          } else if (gI > 0) {
@@ -328,6 +421,7 @@ public class SkyNetScreen extends Screen {
       }
 
       String st;
+      String time = null;
       int sc;
       if (Data.loading()) {
          st = Fmt.tr("lädt…", "loading…");
@@ -336,7 +430,8 @@ public class SkyNetScreen extends Screen {
          st = "offline";
          sc = -303249;
       } else if (Data.updatedAt > 0L) {
-         st = Fmt.tr("Stand ", "Updated ") + DateFormat.getTimeInstance(2).format(new Date(Data.updatedAt));
+         time = DateFormat.getTimeInstance(2).format(new Date(Data.updatedAt));
+         st = Fmt.tr("Stand ", "Updated ") + time;
          sc = -13315175;
       } else {
          st = "–";
@@ -346,15 +441,20 @@ public class SkyNetScreen extends Screen {
       float blink = (float)(0.55 + 0.45 * Math.sin(System.currentTimeMillis() / 400.0));
       if (cp) {
          Theme.rrect(g, this.SIDE / 2 - 3, this.H - 14, 6, 6, 3, Theme.alpha(sc, (int)(255.0F * blink)));
-         if (mx < this.SIDE && my >= this.H - 22) {
+         if (mx >= 0 && mx < this.SIDE && my >= this.H - 22) {
             this.tooltip(g, List.of(Component.literal(st)), mx, my);
          }
+         this.socialButton(g, px, py);
       } else {
          int ly = this.H - 64;
-         Theme.box(g, 10, ly, this.SIDE - 20, 26, -15789022, -14735552);
+         Theme.box(g, 10, ly, 66, 26, -15789022, -14735552);
          Theme.rrect(g, 17, ly + 6, 5, 5, 2, Theme.alpha(sc, (int)(255.0F * blink)));
          g.text(this.font, "Live", 26, ly + 5, -1446409, false);
-         g.text(this.font, Theme.fit(this.font, st, this.SIDE - 36), 17, ly + 15, -10656384, false);
+         g.text(this.font, Theme.fit(this.font, time == null ? st : time, 56), 17, ly + 15, -10656384, false);
+         if (mx >= 10 && mx < 76 && my >= ly && my < ly + 26) {
+            this.tooltip(g, List.of(Component.literal(st)), mx, my);
+         }
+         this.socialButton(g, px, py);
          int ay = this.H - 34;
          boolean ah = mx >= 10 && mx < this.SIDE - 10 && my >= ay && my < ay + 26;
          Theme.box(g, 10, ay, this.SIDE - 20, 26, ah ? -15393746 : -15789022, ah ? -13945515 : -14735552);
@@ -410,6 +510,10 @@ public class SkyNetScreen extends Screen {
       p.render(g, mx, (int)(my - slide));
       g.pose().popMatrix();
       super.extractRenderState(g);
+      if (this.socials) {
+         g.nextStratum();
+         this.socialPopup(g, px, py);
+      }
       g.pose().popMatrix();
    }
 
@@ -442,6 +546,24 @@ public class SkyNetScreen extends Screen {
    @Override
    public boolean mouseClicked(MouseButtonEvent re, boolean doubled) {
       MouseButtonEvent e = this.v(re);
+      if (this.socials) {
+         int hit = this.socialAt(e.x(), e.y());
+         if (hit >= 0 && net.skynet.compat.Mc.button(e) == 1) {
+            copyLink.accept(SOCIAL_URL[hit]);
+            this.copied = hit;
+            this.copiedAt = System.currentTimeMillis();
+         } else if (hit >= 0) {
+            this.socials = false;
+            openLink.accept(SOCIAL_URL[hit]);
+         } else if (!in(this.socialBox(), e.x(), e.y())) {
+            this.socials = false;
+         }
+         return true;
+      }
+      if (in(this.socialBtn(), e.x(), e.y())) {
+         this.socials = true;
+         return true;
+      }
       if (e.x() < this.SIDE) {
          boolean cp = this.compact();
          int sy = cp ? 32 : 62;

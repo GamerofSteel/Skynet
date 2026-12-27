@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.skynet.Modules;
 import net.skynet.Safe;
@@ -28,10 +27,6 @@ public class ExperimentsClient implements ClientModInitializer {
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> acs) {
             ScreenEvents.afterExtract(screen).register((sc, g) -> { int mx = g.mouseX(); int my = g.mouseY(); float pt = g.partialTicks(); Safe.run("experiments draw", () -> Experiments.draw(acs, g)); });
-            ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> {
-               Safe.run("experiments click", () -> Experiments.onClick(acs, e.x(), e.y()));
-               return true;
-            });
          }
       });
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> ExpConfig.flush());

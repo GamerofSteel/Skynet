@@ -13,6 +13,8 @@
     "ScreenEffectRendererMixin",
     "ContainerSlotMixin",
     "ContainerOverlayMixin",
+    "ContainerPacketMixin",
+    "ContainerClickMixin",
     "LocalPlayerDropMixin",
     "ActionBarMixin",
     "HudBarsMixin",
