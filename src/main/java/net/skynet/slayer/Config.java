@@ -120,6 +120,14 @@ public final class Config {
          D.cocoonSaved = new HashMap<>();
       }
 
+      if (D.dropAtKill == null) {
+         D.dropAtKill = new HashMap<>();
+      }
+
+      if (D.dropAtGuess == null) {
+         D.dropAtGuess = new java.util.HashSet<>();
+      }
+
       if (D.minRankBy == null) {
          D.minRankBy = new HashMap<>();
       }
@@ -255,6 +263,8 @@ public final class Config {
       public Map<String, Integer> killCount = null;
       /** „SLAYER:minRank“ → Kill-Stand beim letzten Drop ab diesem Rang (für „Bosse seit …“ ohne 500er-Grenze). */
       public Map<String, Integer> dropAtKill = new HashMap<>();
+      /** Schlüssel aus dropAtKill, deren Kill-Stand nur geschätzt ist (Drop älter als der Kill-Verlauf). */
+      public java.util.Set<String> dropAtGuess = new java.util.HashSet<>();
       /** „SLAYER|item“ → RNG-Meter-XP-Ziel, gelesen im RNG-Meter-Menü. */
       public Map<String, Long> meterGoal = new HashMap<>();
       public boolean markOwnBoss = true;

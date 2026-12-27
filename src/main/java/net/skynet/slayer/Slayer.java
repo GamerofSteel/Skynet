@@ -97,6 +97,12 @@ public final class Slayer {
       return cocoonAt > 0L && System.currentTimeMillis() - cocoonAt < 60000L;
    }
 
+   /** Boss tot oder fast tot, sein „SLAYER QUEST COMPLETE“ (dort zählt der Kill) kommt aber noch: Hypixel meldet Drops vorher. */
+   static boolean killPending() {
+      return System.currentTimeMillis() - completeAt > 4000L
+         && (status == Slayer.Status.BOSS || status == Slayer.Status.SLAIN || bossSpawnAt > 0L || cocoonActive());
+   }
+
    public static boolean recentlyActive() {
       return questActive || System.currentTimeMillis() - completeAt < 20000L;
    }

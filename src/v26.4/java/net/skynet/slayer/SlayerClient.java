@@ -241,7 +241,7 @@ public class SlayerClient implements ClientModInitializer {
             }
          });
          HudElementRegistry.replaceElement(VanillaHudElements.HELD_ITEM_TOOLTIP, old -> (g) -> { net.minecraft.client.DeltaTracker dt = g.deltaTracker(); 
-            if (!Drops.spinSoon()) {
+            if (!Drops.spinSoon() && !HotbarVeil.handHidden()) {
                old.extractRenderState(g);
             }
          });

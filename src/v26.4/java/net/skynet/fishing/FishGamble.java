@@ -113,6 +113,23 @@ public final class FishGamble {
       return style != null;
    }
 
+   /** Gehört dieses Item (Name aufgeräumt und klein) zu einer laufenden oder wartenden Szene? So lange zeigt die Hotbar es nicht. */
+   public static boolean hides(String name) {
+      if (style == null) {
+         return false;
+      }
+      boolean hit = same(name, item);
+      for (Object[] n : NEXT) {
+         hit |= same(name, (String)n[1]);
+      }
+      return hit;
+   }
+
+   private static boolean same(String name, String drop) {
+      String d = drop == null ? "" : Theme.clean(drop).toLowerCase(Locale.ROOT);
+      return !d.isEmpty() && (name.contains(d) || name.contains("enchanted book") && (d.contains("book") || d.matches(".*\\b[ivx]+$")));
+   }
+
    // ------------------------------------------------------------------ Auslöser
 
    /** Von DropLog aufgerufen, wenn ein Fishing-Drop kommt. */

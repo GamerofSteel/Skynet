@@ -44,6 +44,8 @@ public final class Drops {
    private static final Set<Integer> BOUND = ConcurrentHashMap.newKeySet();
    private static volatile long lastPartyDropAt = 0L;
    private static final Deque<Drops.Pending> QUEUE = new ArrayDeque<>();
+   /** Eigener Drop im laufenden Mini-Fenster, null bei einem Party-Drop. */
+   private static Drops.Pending miniOwn;
    /** Diana-Drops aus der Party; laufen wie Slayer-Drops im kleinen Fenster */
    private static final Deque<java.util.function.Supplier<net.skynet.common.SpinScreen>> OTHERS = new ArrayDeque<>();
    private static final Set<String> BOSS_ONLY = Set.of("Enchanted Blaze Powder");
@@ -101,14 +103,43 @@ public final class Drops {
       }
    }
 
-   /** Spin steht an (Warteschlange) oder läuft gerade als Vollbild → Hotbar sofort ausblenden. */
+   /**
+    * Vollbild-Spin läuft oder steht an → ganze Hotbar ausblenden. Während eines Cocoons oder Mini-Spins kämpft man weiter und
+    * braucht sie, dort verdeckt HotbarVeil nur den Platz mit dem Drop.
+    */
    static boolean spinSoon() {
+      return Minecraft.getInstance().gui.screen() instanceof Cinematic
+         || Config.D.spin && !Slayer.cocoonActive() && !Hud.miniBusy() && ownQueued(p -> true);
+   }
+
+   private static boolean ownQueued(java.util.function.Predicate<Drops.Pending> want) {
       synchronized (QUEUE) {
-         if (!QUEUE.isEmpty()) {
-            return Config.D.spin;
+         for (Drops.Pending p : QUEUE) {
+            if (p.from() == null && want.test(p)) {
+               return true;
+            }
          }
       }
-      return Minecraft.getInstance().gui.screen() instanceof Cinematic;
+      return false;
+   }
+
+   /** Wartet oder läuft gerade ein Spin für dieses eigene Item? (Name aufgeräumt und klein) */
+   static boolean ownSpin(String name) {
+      Drops.Pending p = miniOwn;
+      return p != null && Hud.miniBusy() && isDrop(name, p) || ownQueued(q -> isDrop(name, q));
+   }
+
+   /** Bücher heißen im Inventar nur „Enchanted Book“, die Verzauberung steht erst in der Beschreibung. */
+   private static boolean isDrop(String name, Drops.Pending p) {
+      SlayerType.DropInfo di = SlayerType.info(p.name());
+      return di != null && "ENCHANTED_BOOK".equals(di.fixedId()) && name.contains("enchanted book")
+         || sameItem(name, Theme.clean(p.name()).toLowerCase(Locale.ROOT));
+   }
+
+   /** Item schon da, Chat-Meldung noch nicht: Sieht es nach einem Drop aus, für den gleich ein Spin kommt? */
+   static boolean maybeDrop(String name) {
+      long now = System.currentTimeMillis();
+      return Config.D.spin && now - lastContainerAt > 1000L && (dropWindow(now) || Slayer.killPending()) && looksLikeRngDrop(name);
    }
 
    public static boolean spinPending() {
@@ -254,10 +285,7 @@ public final class Drops {
          SlayerType.DropInfo di = SlayerType.info(fixName(d.name));
          if (di != null && di.rank() != d.rank) { // auch Herabstufung (z. B. Overflux Capacitor → Crazy Rare)
             d.rank = di.rank();
-            if (Config.D.dropAtKill != null) {
-               String pre = d.slayer + ":";
-               Config.D.dropAtKill.keySet().removeIf(k -> k.startsWith(pre)); // Rang geändert: „Bosse seit“ neu berechnen
-            }
+            Session.forget(d.slayer); // „Bosse seit“ neu berechnen
             changed = true;
          }
 
@@ -703,6 +731,7 @@ public final class Drops {
             }
 
             if (m != null) {
+               miniOwn = m.from() == null ? m : null;
                Hud.mini = new SpinScreen(m).asMini(480, 270);
             } else {
                java.util.function.Supplier<net.skynet.common.SpinScreen> o;
@@ -710,6 +739,7 @@ public final class Drops {
                   o = OTHERS.poll();
                }
                if (o != null) {
+                  miniOwn = null;
                   Hud.mini = o.get().asMini(480, 270);
                }
             }
@@ -828,7 +858,9 @@ public final class Drops {
             return;
          }
 
-         Config.D.drops.remove(idx);
+         if (!Config.D.drops.remove(idx).manual) {
+            Session.forget(t.name());
+         }
       }
 
       Config.save();

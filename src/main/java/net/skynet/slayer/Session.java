@@ -2,6 +2,7 @@ package net.skynet.slayer;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.skynet.common.Sessions;
 
@@ -111,28 +112,49 @@ public final class Session {
       return out;
    }
 
-   /**
-    * Bosse seit dem letzten Drop mit Rang ≥ minRank (für diesen Slayer), aus Kill- und Drop-Verlauf.
-    * Nie gedroppt → alle Kills. Reicht der Kill-Verlauf (500) nicht so weit zurück, endet der Text mit „+“.
-    */
+   /** Ein Kill so kurz nach dem Drop ist der Boss, aus dem der Drop kam (nach einem Cocoon gut 5 s). */
+   private static final long OWN_KILL = 10_000L;
+
    /** Drop ab Rang 1/3/4/5: Kill-Stand merken. */
    public static void markDrop(SlayerType t, int rank) {
-      if (Config.D.dropAtKill == null) {
-         Config.D.dropAtKill = new java.util.HashMap<>();
-      }
-      // Drop kam vor „SLAYER QUEST COMPLETE“ (Boss lebt noch / gerade tot) → dieser Kill wird gleich noch gezählt
-      int pending = Slayer.status == Slayer.Status.BOSS ? 1 : 0;
+      // Drop kommt vor „SLAYER QUEST COMPLETE“ → dieser Kill wird gleich noch gezählt
+      int pending = Slayer.killPending() ? 1 : 0;
       for (int r : new int[]{1, 3, 4, 5}) {
          if (rank >= r) {
-            Config.D.dropAtKill.put(t.name() + ":" + r, Slayer.kills(t) + pending);
+            mark(t.name() + ":" + r, Slayer.kills(t) + pending, false);
          }
       }
    }
 
+   private static void mark(String key, int kills, boolean guess) {
+      Config.D.dropAtKill.put(key, kills);
+      if (guess) {
+         Config.D.dropAtGuess.add(key);
+      } else {
+         Config.D.dropAtGuess.remove(key);
+      }
+   }
+
+   /** Gemerkte Kill-Stände eines Slayers verwerfen (Drop entfernt, Rang geändert), since rechnet sie dann neu aus. */
+   static void forget(String slayer) {
+      String pre = slayer + ":";
+      Config.D.dropAtKill.keySet().removeIf(k -> k.startsWith(pre));
+      Config.D.dropAtGuess.removeIf(k -> k.startsWith(pre));
+   }
+
+   private static String num(int n, boolean guess) {
+      return (guess ? "≈" : "") + String.format(Locale.ROOT, "%,d", Math.max(0, n));
+   }
+
+   /**
+    * Bosse seit dem letzten Drop mit Rang ≥ minRank, nie gedroppt → alle Kills. „≈“ = geschätzt, weil der Drop älter ist als der
+    * Kill-Verlauf (500 Bosse, alle Slayer zusammen). „12+“ oder „?“ = auch dafür zu wenig Daten.
+    */
    public static String since(SlayerType t, int minRank) {
-      Integer at = Config.D.dropAtKill == null ? null : Config.D.dropAtKill.get(t.name() + ":" + minRank);
+      String key = t.name() + ":" + minRank;
+      Integer at = Config.D.dropAtKill.get(key);
       if (at != null) {
-         return String.valueOf(Math.max(0, Slayer.kills(t) - at));
+         return num(Slayer.kills(t) - at, Config.D.dropAtGuess.contains(key));
       }
       long last = 0L;
       for (Config.Drop d : new ArrayList<>(Config.D.drops)) {
@@ -141,32 +163,53 @@ public final class Session {
          }
       }
       if (last == 0L) {
-         return String.valueOf(Slayer.kills(t));
+         return num(Slayer.kills(t), false);
       }
       int n = 0;
       int total = 0;
-      long oldest = Long.MAX_VALUE;
+      long first = Long.MAX_VALUE; // Anfang des Verlaufs, egal welcher Slayer: davor fehlen Bosse
       for (Config.Kill k : new ArrayList<>(Config.D.kills)) {
-         if (k != null && t.name().equals(k.slayer)) {
-            oldest = Math.min(oldest, k.at);
+         if (k == null) {
+            continue;
+         }
+         first = Math.min(first, k.at);
+         if (t.name().equals(k.slayer)) {
             total++;
-            if (k.at > last) {
+            if (k.at - last > OWN_KILL) {
                n++;
             }
          }
       }
-      if (total == 0 && last > 0L) {
-         return "?"; // keine Kills dieses Slayers mehr im Verlauf: unbekannt bis zum nächsten Drop
+      int older = Slayer.kills(t) - total; // Bosse, die nicht mehr im Verlauf stehen
+      boolean guess = older > 0 && first - last > OWN_KILL;
+      if (guess) {
+         int more = missing(t, last, first, older);
+         if (more < 0) {
+            return total == 0 ? "?" : n + "+";
+         }
+         n += more;
       }
-      if (oldest > last && Config.D.kills.size() >= 500) {
-         return n + "+";
+      // festhalten, damit es ab jetzt genau weiterzählt
+      mark(key, Slayer.kills(t) - n, guess);
+      return num(n, guess);
+   }
+
+   /**
+    * Wie viele der älteren Bosse nach dem Drop kamen, hochgerechnet aus dem Drop-Verlauf (der bleibt vollständig): Drops aller Ränge
+    * verteilen sich gleichmäßig auf die Bosse. -1 = zu wenig Drops für eine Schätzung.
+    */
+   private static int missing(SlayerType t, long last, long first, int older) {
+      int all = 0;
+      int after = 0;
+      for (Config.Drop d : new ArrayList<>(Config.D.drops)) {
+         if (d != null && !d.manual && t.name().equals(d.slayer) && d.at > 0L && d.at < first) {
+            all++;
+            if (d.at > last) {
+               after++;
+            }
+         }
       }
-      // exakt aus dem Verlauf → Kill-Stand festhalten, damit es auch nach 500 Kills exakt bleibt
-      if (Config.D.dropAtKill == null) {
-         Config.D.dropAtKill = new java.util.HashMap<>();
-      }
-      Config.D.dropAtKill.put(t.name() + ":" + minRank, Slayer.kills(t) - n);
-      return String.valueOf(n);
+      return all < 20 ? -1 : (int)Math.round((double)older * after / all);
    }
 
    public static double profit() {

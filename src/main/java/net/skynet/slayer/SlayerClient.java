@@ -241,7 +241,7 @@ public class SlayerClient implements ClientModInitializer {
             }
          });
          HudElementRegistry.replaceElement(VanillaHudElements.HELD_ITEM_TOOLTIP, old -> (g, dt) -> {
-            if (!Drops.spinSoon()) {
+            if (!Drops.spinSoon() && !HotbarVeil.handHidden()) {
                old.extractRenderState(g, dt);
             }
          });

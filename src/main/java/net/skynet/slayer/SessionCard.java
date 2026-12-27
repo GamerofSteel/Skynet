@@ -104,7 +104,7 @@ public final class SessionCard {
 
    static long parse(String v) {
       try {
-         return Long.parseLong(v.replace("+", "").trim());
+         return Long.parseLong(v.replaceAll("[≈+,]", "").trim());
       } catch (NumberFormatException e) {
          return -1L;
       }

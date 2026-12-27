@@ -247,7 +247,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
 
          this.reveal(g, w, h, reelY, rs, col);
          int ac = this.set.autoCloseSec();
-         if (ac > 0 && !this.closing && rs > ac * 1000L) {
+         if (ac > 0 && this.miniW == 0 && !this.closing && rs > ac * 1000L) { // kleines Fenster schließt renderMini, sonst entfiele der Reveal
             this.closing = true;
             Minecraft.getInstance().execute(this::onClose);
          }
@@ -1130,7 +1130,7 @@ public abstract class SpinScreen extends Screen implements Cinematic {
 
                this.reveal(g, w, h, reelY, rs, col);
                int ac = this.set.autoCloseSec();
-               if (ac > 0 && !this.closing && rs > ac * 1000L) {
+               if (ac > 0 && this.miniW == 0 && !this.closing && rs > ac * 1000L) { // kleines Fenster schließt renderMini, sonst entfiele der Reveal
                   this.closing = true;
                   Minecraft.getInstance().execute(this::onClose);
                }

@@ -16,6 +16,7 @@
     "LocalPlayerDropMixin",
     "ActionBarMixin",
     "HudBarsMixin",
+    "HotbarMixin",
     "WindowTitleMixin",
     "RecipeBookOverlayMixin",
     "PauseInactiveMixin",

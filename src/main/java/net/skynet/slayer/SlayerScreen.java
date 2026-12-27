@@ -1380,10 +1380,12 @@ public class SlayerScreen extends Screen {
       String[] heads = {Theme.tr("Irgendein Drop", "Any drop"), "Crazy Rare", "RNGesus", "Golden"};
       int[] ranks = {1, 3, 4, 5};
       int colW = (iw - 3 * 6) / 4;
+      boolean guess = false;
       for (int c = 0; c < 4; c++) {
          int x = cx0 + c * (colW + 6);
          double p = Odds.chanceRank(t, ranks[c]);
          String v = Session.since(t, ranks[c]);
+         guess |= p > 0.0 && v.startsWith("≈");
          long n = SessionCard.parse(v);
          int rc = c == 0 ? -1446409 : SkyItems.rankColor(ranks[c]);
          Theme.round(g, x, y, colW, 50, Theme.alpha(rc, 24));
@@ -1406,6 +1408,11 @@ public class SlayerScreen extends Screen {
       y += 56;
       g.text(this.font, Theme.fit(this.font, Theme.tr("§8Pech = Anteil der Spieler, die nach so vielen Bossen schon einen Drop hätten · Ø = erwartete Bosse pro Drop",
          "§8Bad luck = share of players who would have a drop after this many bosses · Ø = expected bosses per drop"), iw), cx0, y, -10656384, false);
+      if (guess) {
+         y += 11;
+         g.text(this.font, Theme.fit(this.font, Theme.tr("§8≈ = geschätzt, dieser Drop ist älter als die letzten 500 Bosse. Ab dem nächsten zählt die Mod genau",
+            "§8≈ = estimated, that drop is older than the last 500 bosses. The next one is counted exactly"), iw), cx0, y, -10656384, false);
+      }
       y += 14;
 
       // Drop-Prognose

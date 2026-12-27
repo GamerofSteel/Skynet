@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.0.217
+- Mini spin: the item you got stays hidden in your hotbar until the spin is over, so it no longer gives the result away. The slot shows what was in it before. The same goes for fishing drops while their scene runs. Only the display changes, nothing is moved in your inventory
+- Slayer analysis: if your last drop of a rarity is older than the last 500 bosses, the bad-luck meter now shows an estimate, marked with ≈. Before, it showed a minimum that was far too low. From the next drop on it is counted exactly
+- Slayer analysis: a cocooned boss that gave you the drop is no longer counted as a boss without a drop
+- Fixed: your whole hotbar disappeared while a party member's drop was waiting for its spin
+- Fixed: with auto-close set to 1 or 2 seconds, the big reveal after a mini spin never showed
 ## 5.0.216
 **SN symbol in the tab list**
 - The symbol of SkyNet players is now also in the tab list, for everyone in your lobby with 5.0.216 or newer
