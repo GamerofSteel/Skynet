@@ -118,6 +118,7 @@ public class ProfilePage extends TablePage {
    private int accMode = 0;
    private int seenProf = -1;
    private int seenPlayer = -1;
+   private int seenData = -1;
    private int seenView = -1;
    private int ownCount = 0;
    private int missCount = 0;
@@ -172,13 +173,8 @@ public class ProfilePage extends TablePage {
    @Override
    public String subtitle() {
       return Profiles.status.isEmpty()
-         ? Fmt.tr("Live über Coflnet · lädt alle 60 s automatisch neu", "Live via Coflnet · refreshes every 60 s")
+         ? Fmt.tr("Über Coflnet · lädt beim Öffnen, gilt 6 Stunden", "Via Coflnet · loads when you open it, kept for 6 hours")
          : Profiles.status;
-   }
-
-   private static String ago(long at) {
-      long s = Math.max(0L, (System.currentTimeMillis() - at) / 1000L);
-      return s < 60L ? Fmt.tr("vor ", "") + s + Fmt.tr(" s", "s ago") : Fmt.tr("vor ", "") + s / 60L + Fmt.tr(" Min", " min ago");
    }
 
    private static double purse(Profiles.Prof p) {
@@ -722,15 +718,16 @@ public class ProfilePage extends TablePage {
    public void render(GuiGraphicsExtractor g, int mx, int my) {
       this.tip = null;
       Profiles.Prof p = Profiles.current;
-      Profiles.refresh(false);
       if (this.seenPlayer != Profiles.player) {
          this.seenPlayer = Profiles.player;
          this.loadedAt = System.currentTimeMillis();
          this.scrollY = this.scrollTo = 0.0;
       }
 
-      if (this.seenProf != Profiles.version || this.seenView != this.view) {
+      // auch bei neuen Preisen: das Profil selbst lädt nicht mehr von allein neu
+      if (this.seenProf != Profiles.version || this.seenView != this.view || this.seenData != Data.version) {
          this.seenProf = Profiles.version;
+         this.seenData = Data.version;
          this.seenView = this.view;
          this.ownCount = p == null ? 0 : Accessories.owned(p).size();
          List<Accessories.Acc> miss = p == null ? List.of() : Accessories.missing(p);
@@ -852,8 +849,8 @@ public class ProfilePage extends TablePage {
          Theme.rrect(g, this.skinX, this.skinY, this.skinW, this.skinH, 6, Theme.alpha(-16316145, 96), Theme.alpha(-16316145, 96));
          Theme.rrect(g, this.skinX, this.skinY + this.skinH - 34, this.skinW, 34, 6, Theme.alpha(lc, 0), Theme.alpha(lc, 34));
          Theme.ring(g, this.skinX, this.skinY, this.skinW, this.skinH, 6, Theme.alpha(-14735552, 204));
-         boolean fresh = System.currentTimeMillis() - Profiles.currentAt < 75000L;
-         String st0 = Profiles.refreshing ? Fmt.tr("aktualisiere…", "updating…") : Fmt.tr("Stand ", "updated ") + ago(Profiles.currentAt);
+         boolean fresh = System.currentTimeMillis() - Profiles.currentAt < Profiles.KEEP_MS;
+         String st0 = Profiles.refreshing ? Fmt.tr("aktualisiere…", "updating…") : Fmt.tr("Stand ", "updated ") + Profiles.age(Profiles.currentAt) + Fmt.tr(" · neu laden", " · reload");
          int sw = this.font.width(st0) + 26;
          int sx = this.cx0 + this.cw0 - 12 - sw;
          int sy0 = cy + 9;
@@ -866,7 +863,7 @@ public class ProfilePage extends TablePage {
          if (shov) {
             this.tip = List.of(
                Component.literal(Fmt.tr("§aKlick: jetzt neu laden", "§aClick: reload now")),
-               Component.literal(Fmt.tr("§7Lädt alle 60 s von selbst neu.", "§7Reloads by itself every 60 s.")),
+               Component.literal(Fmt.tr("§7Gilt 6 Stunden, danach lädt es beim Öffnen der Seite neu.", "§7Kept for 6 hours. After that it reloads when you open this page.")),
                Component.literal(Fmt.tr("§8Hypixel speichert Inventare erst nach ein paar Minuten.", "§8Hypixel saves inventories with a few minutes' delay."))
             );
          }
@@ -895,15 +892,14 @@ public class ProfilePage extends TablePage {
             g.text(this.font, "⟲", this.skinX + 4, this.skinY + 4, Theme.alpha(-1446409, 153), false);
          }
 
-         Theme.spaced(
-            g,
-            this.font,
-            Fmt.tr("SKYBLOCK-PROFIL", "SKYBLOCK PROFILE") + (st.selectedClass.isEmpty() ? "" : " · " + title(st.selectedClass).toUpperCase(Locale.ROOT)),
-            ix,
-            cy + 12,
-            -7892824,
-            1
-         );
+         String klasse = st.selectedClass.isEmpty() ? "" : title(st.selectedClass).toUpperCase(Locale.ROOT);
+         String cap = Fmt.tr("SKYBLOCK-PROFIL", "SKYBLOCK PROFILE") + (klasse.isEmpty() ? "" : " · " + klasse);
+         if (this.font.width(cap) + cap.length() > sx - 6 - ix) {
+            // zu wenig Platz neben dem Knopf: nur die Klasse
+            cap = this.font.width(klasse) + klasse.length() > sx - 6 - ix ? "" : klasse;
+         }
+
+         Theme.spaced(g, this.font, cap, ix, cy + 12, -7892824, 1);
          String badge = String.valueOf(lv);
          int bwid = this.font.width(badge) + 14;
          Theme.pill(g, ix, cy + 26, bwid, 20, Theme.alpha(lc, 48), Theme.alpha(lc, 204));

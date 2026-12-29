@@ -11,12 +11,17 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
@@ -28,7 +33,27 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 
 public final class Profiles {
-   private static final String CF = "https://sky.coflnet.com/api";
+   /** nicht final, damit der Selbsttest einen Server auf dem eigenen PC einsetzen kann */
+   static String cofl = "https://sky.coflnet.com/api";
+   static String playerDb = "https://playerdb.co/api";
+   /** So lange gilt ein geladenes Profil. Danach holt es erst das nächste Öffnen einer Seite neu, nie die Mod von selbst. */
+   public static final long KEEP_MS = 21600000L;
+   /** so viele Spieler bleiben gemerkt */
+   private static final int KEEP_MAX = 5;
+   private static final Map<String, Stand> STAND = new LinkedHashMap<>(8, 0.75F, true) {
+      @Override
+      protected boolean removeEldestEntry(Map.Entry<String, Stand> e) {
+         return this.size() > KEEP_MAX;
+      }
+   };
+   private static final Map<String, CompletableFuture<Stand>> LAEUFT = new HashMap<>();
+   /** Stände hinter mine und current */
+   private static volatile Stand meins;
+   private static volatile Stand gezeigt;
+   /** aktives SkyBlock-Profil laut Chat, und wie oft es gewechselt hat */
+   private static volatile String profil = "";
+   private static volatile int wechsel = 0;
+   private static boolean wartetAufSkills = false;
    public static final long[] CATA = cum(
       new long[]{
          50L,
@@ -112,12 +137,12 @@ public final class Profiles {
       if (loading) {
          queued = name.trim();
       } else {
+         gezeigt = null;
          current = null;
          version++;
          load(name.trim());
       }
    }
-   public static final long FRESH_MS = 60000L;
 
    private Profiles() {
    }
@@ -150,8 +175,145 @@ public final class Profiles {
       return l + Math.max(0.0, (xp - prev) / (next - prev));
    }
 
+   /** ein geladenes Profil: wann es geholt wurde und wie oft das SkyBlock-Profil bis dahin gewechselt hatte */
+   private record Stand(Profiles.Prof prof, long at, int wechsel) {
+   }
+
+   /** Gilt der Stand noch? Nach KEEP_MS nicht mehr, der eigene auch nach einem Profilwechsel nicht. */
+   private static boolean gilt(Stand s) {
+      long alter = System.currentTimeMillis() - s.at();
+      return alter >= 0L && alter < KEEP_MS && (s.wechsel() == wechsel || !isMe(s.prof()));
+   }
+
+   /**
+    * Das gemerkte Profil oder, wenn es nicht mehr gilt, ein frisch geladenes. Läuft für den Spieler schon eine Abfrage, wird auf
+    * sie gewartet. Blockiert, also nie im Spiel-Thread. Nur auf eine Aktion des Nutzers hin aufrufen (Seite geöffnet, Knopf
+    * gedrückt): Hypixels Regeln verbieten, einzelne Spieler von selbst oder im Hintergrund abzufragen.
+    */
+   private static Stand holen(String[] who, boolean neu, long maxAgeSec) {
+      int w = wechsel;
+      boolean selbst = false;
+      CompletableFuture<Stand> f;
+      synchronized (STAND) {
+         Stand s = STAND.get(who[0]);
+         Stand m = meins;
+         if (s == null && m != null && m.prof().uuid().equals(who[0])) {
+            // das eigene bleibt auch gemerkt, wenn inzwischen viele andere angesehen wurden
+            s = m;
+         }
+
+         if (!neu && s != null && gilt(s)) {
+            return s;
+         }
+
+         if (neu || s != null && s.wechsel() != w) {
+            // nach einem Wechsel hat der Dienst sonst evtl. selbst noch das alte Profil
+            maxAgeSec = 20L;
+         }
+
+         f = LAEUFT.get(who[0]);
+         if (f == null) {
+            f = new CompletableFuture<>();
+            LAEUFT.put(who[0], f);
+            selbst = true;
+         }
+      }
+
+      if (selbst) {
+         try {
+            Stand s = new Stand(parse(who[1], who[0], profileJson(who[0], maxAgeSec)), System.currentTimeMillis(), w);
+            boolean ohneSkills = false;
+            synchronized (STAND) {
+               STAND.put(who[0], s);
+               LAEUFT.remove(who[0]);
+               if (s.prof().skills().isEmpty() && !wartetAufSkills) {
+                  wartetAufSkills = ohneSkills = true;
+               }
+            }
+
+            f.complete(s);
+            if (ohneSkills) {
+               nachrechnen();
+            }
+         } catch (Throwable t) {
+            synchronized (STAND) {
+               LAEUFT.remove(who[0]);
+            }
+
+            f.completeExceptionally(t);
+         }
+      }
+
+      return f.join();
+   }
+
+   /**
+    * Kam ein Profil an, bevor die Skill-Tabellen geladen waren, fehlen ihm die Skills. Sobald die Tabellen da sind, wird aus den
+    * schon geladenen Daten nachgerechnet, ohne neue Abfrage.
+    */
+   private static void nachrechnen() {
+      if (Data.skills.isEmpty()) {
+         CompletableFuture.delayedExecutor(2L, TimeUnit.SECONDS).execute(Profiles::nachrechnen);
+         return;
+      }
+
+      List<Stand> alle;
+      synchronized (STAND) {
+         wartetAufSkills = false;
+         alle = new ArrayList<>(STAND.values());
+      }
+
+      for (Stand s : alle) {
+         Profiles.Prof p = s.prof();
+         if (p.skills().isEmpty()) {
+            Stand n = new Stand(parse(p.name(), p.uuid(), p.raw()), s.at(), s.wechsel());
+            synchronized (STAND) {
+               if (STAND.get(p.uuid()) == s) {
+                  STAND.put(p.uuid(), n);
+               }
+            }
+
+            if (meins == s) {
+               meins = n;
+               mine = n.prof();
+            }
+
+            if (gezeigt == s) {
+               gezeigt = n;
+               current = n.prof();
+            }
+         }
+      }
+
+      version++;
+   }
+
+   /** Neuen Stand überall einsetzen, wo dieser Spieler gezeigt wird. */
+   private static void zeigen(Stand s) {
+      if (isMe(s.prof())) {
+         meins = s;
+         mine = s.prof();
+         mineAt = s.at();
+         if (!mineLoading) {
+            mineStatus = "";
+         }
+      }
+
+      Profiles.Prof c = current;
+      if (c != null && c.uuid().equals(s.prof().uuid())) {
+         gezeigt = s;
+         current = s.prof();
+         currentAt = s.at();
+      }
+   }
+
+   /**
+    * Eigenes Profil. false: eine Seite wurde geöffnet, lädt nur, wenn noch nichts da ist oder der Stand nicht mehr gilt.
+    * true: Knopf „neu laden“. Nie aus einer Zeichen- oder Tick-Schleife aufrufen, sonst fragt die Mod von selbst ab.
+    */
    public static void loadMine(boolean force) {
-      if (!mineLoading && (force || mine == null || System.currentTimeMillis() - mineAt >= 60000L)) {
+      Stand m = meins;
+      if (!mineLoading && (force || m == null || !gilt(m))) {
          String name = Minecraft.getInstance().getUser().getName();
          mineLoading = true;
          mineStatus = Fmt.tr("Lade deine Inventare…", "Loading your inventories…");
@@ -160,15 +322,18 @@ public final class Profiles {
             try {
                String[] who = resolve(name);
                if (who != null) {
-                  mine = parse(who[1], who[0], profileJson(who[0], force ? 20L : 180L));
-                  mineAt = System.currentTimeMillis();
+                  Stand s = holen(who, force, 180L);
+                  meins = s;
+                  mine = s.prof();
+                  mineAt = s.at();
+                  zeigen(s);
                   mineStatus = "";
                   return;
                }
 
                mineStatus = Fmt.tr("§cDein Account wurde nicht gefunden.", "§cYour account was not found.");
             } catch (Exception e) {
-               mineStatus = Fmt.tr("§cInventare konnten nicht geladen werden: ", "§cInventories could not be loaded: ") + e.getMessage();
+               mineStatus = Fmt.tr("§cInventare konnten nicht geladen werden: ", "§cInventories could not be loaded: ") + grund(e);
                return;
             } finally {
                mineLoading = false;
@@ -189,13 +354,13 @@ public final class Profiles {
                if (who != null) {
                   status = Fmt.tr("Lade SkyBlock-Profil…", "Loading SkyBlock profile…");
                   version++;
-                  Profiles.Prof np = parse(who[1], who[0], profileJson(who[0]));
-                  if (current == null || !current.uuid().equals(np.uuid())) {
+                  Stand s = holen(who, false, 600L);
+                  if (current == null || !current.uuid().equals(s.prof().uuid())) {
                      player++;
                   }
 
-                  current = np;
-                  currentAt = System.currentTimeMillis();
+                  current = s.prof();
+                  zeigen(s);
                   Minecraft.getInstance().execute(() -> {
                      Store.S.lastPlayer = who[1];
                      Store.save();
@@ -206,7 +371,7 @@ public final class Profiles {
 
                status = Fmt.tr("§cSpieler nicht gefunden.", "§cPlayer not found.");
             } catch (Exception e) {
-               status = Fmt.tr("§cProfil konnte nicht geladen werden: ", "§cProfile could not be loaded: ") + e.getMessage();
+               status = Fmt.tr("§cProfil konnte nicht geladen werden: ", "§cProfile could not be loaded: ") + grund(e);
                return;
             } finally {
                loading = false;
@@ -214,6 +379,7 @@ public final class Profiles {
                String qn = queued;
                queued = null;
                if (qn != null) {
+                  gezeigt = null;
                   current = null;
                   load(qn);
                }
@@ -222,34 +388,81 @@ public final class Profiles {
       }
    }
 
+   /** Das gezeigte Profil. false: Seite geöffnet, lädt nur, wenn der Stand nicht mehr gilt. true: Knopf „neu laden“. */
    public static void refresh(boolean force) {
-      Profiles.Prof p = current;
-      if (p != null && !loading && !refreshing) {
-         if (force || System.currentTimeMillis() - currentAt >= 60000L) {
-            refreshing = true;
-            version++;
-            CompletableFuture.runAsync(() -> {
-               try {
-                  Profiles.Prof np = parse(p.name(), p.uuid(), profileJson(p.uuid(), force ? 20L : 90L));
-                  if (current != null && current.uuid().equals(p.uuid())) {
-                     current = np;
-                     currentAt = System.currentTimeMillis();
-                  }
-
-                  status = "";
-               } catch (Exception e) {
-                  currentAt = System.currentTimeMillis() - 60000L + 15000L;
-               } finally {
-                  refreshing = false;
-                  version++;
-               }
-            });
-         }
+      Stand c = gezeigt;
+      if (c != null && !loading && !refreshing && (force || !gilt(c))) {
+         refreshing = true;
+         version++;
+         CompletableFuture.runAsync(() -> {
+            try {
+               zeigen(holen(new String[]{c.prof().uuid(), c.prof().name()}, force, 600L));
+               status = "";
+            } catch (Exception e) {
+               // Daten und Zeit bleiben stehen, sonst sähe der alte Stand frisch aus
+               status = Fmt.tr("§cNeu laden ging nicht: ", "§cCould not reload: ") + grund(e);
+            } finally {
+               refreshing = false;
+               version++;
+            }
+         });
       }
    }
 
-   private static JsonObject profileJson(String uuid) {
-      return profileJson(uuid, 600L);
+   /**
+    * Der Chat nennt das aktive SkyBlock-Profil. Nach einem Wechsel gilt der gemerkte eigene Stand nicht mehr; geladen wird erst,
+    * wenn das nächste Mal eine Seite geöffnet wird.
+    */
+   public static void profil(String name, boolean gewechselt) {
+      String alt = profil;
+      profil = name;
+      if (!name.equals(alt) && (gewechselt || !alt.isEmpty())) {
+         wechsel++;
+      }
+   }
+
+   /** „just now“, „12 min ago“, „3 h ago“ */
+   public static String age(long at) {
+      long m = Math.max(0L, System.currentTimeMillis() - at) / 60000L;
+      if (m < 1L) {
+         return Fmt.tr("gerade eben", "just now");
+      } else {
+         return m < 60L ? Fmt.tr("vor " + m + " Min", m + " min ago") : Fmt.tr("vor " + m / 60L + " Std", m / 60L + " h ago");
+      }
+   }
+
+   /** Wann dieses Profil geholt wurde, 0 = nicht mehr bekannt. */
+   public static long at(Profiles.Prof p) {
+      synchronized (STAND) {
+         for (Stand s : STAND.values()) {
+            if (s.prof() == p) {
+               return s.at();
+            }
+         }
+      }
+
+      return 0L;
+   }
+
+   /** Beschriftung des Knopfs, der das eigene Profil neu lädt: zugleich Alter oder Fehler. */
+   public static String mineLabel() {
+      if (mineLoading) {
+         return Fmt.tr("lädt…", "loading…");
+      } else if (!mineStatus.isEmpty()) {
+         return Fmt.tr("§cfehlgeschlagen · neu versuchen", "§cfailed · click to retry");
+      } else {
+         return mine == null ? Fmt.tr("zum Laden klicken", "click to load") : age(mineAt) + Fmt.tr(" · neu laden", " · reload");
+      }
+   }
+
+   /** Kurzer Grund ohne Adresse, z. B. „HTTP 502“. */
+   public static String grund(Throwable t) {
+      while (t.getCause() != null) {
+         t = t.getCause();
+      }
+
+      String m = t.getMessage();
+      return m == null || m.isBlank() ? t.getClass().getSimpleName() : m.replaceAll(" \\(https?://\\S+\\)", "");
    }
 
    /** maxAgeSec: wie alt die Daten bei SkyCofl hoechstens sein duerfen (kleiner = frischer, aber langsamer). */
@@ -257,9 +470,14 @@ public final class Profiles {
       String since = DateTimeFormatter.ISO_INSTANT.format(Instant.now().minusSeconds(maxAgeSec).truncatedTo(ChronoUnit.SECONDS));
 
       try {
-         return Http.json("https://sky.coflnet.com/api/profile/" + uuid + "/auto?maxAge=" + since).join().getAsJsonObject();
+         return Http.json(cofl + "/profile/" + uuid + "/auto?maxAge=" + since).join().getAsJsonObject();
       } catch (Exception e) {
-         return Http.json("https://sky.coflnet.com/api/profile/" + uuid + "/auto").join().getAsJsonObject();
+         if (grund(e).startsWith("HTTP 429")) {
+            // zu viele Anfragen: nicht gleich noch eine hinterher
+            throw e;
+         }
+
+         return Http.json(cofl + "/profile/" + uuid + "/auto").join().getAsJsonObject();
       }
    }
 
@@ -309,7 +527,9 @@ public final class Profiles {
       if (who == null) {
          throw new IllegalStateException(Fmt.tr("Spieler „", "Player \"") + name + Fmt.tr("“ nicht gefunden", "\" not found"));
       } else {
-         return parse(who[1], who[0], profileJson(who[0]));
+         Stand s = holen(who, false, 600L);
+         zeigen(s);
+         return s.prof();
       }
    }
 
@@ -330,7 +550,7 @@ public final class Profiles {
 
    private static String[] viaCofl(String q) {
       try {
-         JsonElement r = Http.json("https://sky.coflnet.com/api/search/player/" + URLEncoder.encode(q, StandardCharsets.UTF_8)).join();
+         JsonElement r = Http.json(cofl + "/search/player/" + URLEncoder.encode(q, StandardCharsets.UTF_8)).join();
          if (r.isJsonArray()) {
             for (JsonElement e : r.getAsJsonArray()) {
                JsonObject o = e.getAsJsonObject();
@@ -346,15 +566,20 @@ public final class Profiles {
 
    private static String[] viaPlayerDb(String q) {
       try {
-         JsonObject p = Http.json("https://playerdb.co/api/player/minecraft/" + URLEncoder.encode(q, StandardCharsets.UTF_8)).join().getAsJsonObject().getAsJsonObject("data").getAsJsonObject("player");
+         JsonObject p = Http.json(playerDb + "/player/minecraft/" + URLEncoder.encode(q, StandardCharsets.UTF_8)).join().getAsJsonObject().getAsJsonObject("data").getAsJsonObject("player");
          return new String[]{p.get("raw_id").getAsString(), p.get("username").getAsString()};
       } catch (Exception var5) {
          return null;
       }
    }
 
-   /** Beide Dienste gleichzeitig fragen (der erste brauchbare gewinnt), Ergebnis merken. */
+   /** Beide Dienste gleichzeitig fragen (der erste brauchbare gewinnt), Ergebnis merken. Sich selbst kennt die Mod ohne Abfrage. */
    private static String[] resolve(String q) {
+      User ich = Minecraft.getInstance().getUser();
+      if (ich != null && q.equalsIgnoreCase(ich.getName()) && ich.getProfileId() != null && ich.getProfileId().version() == 4) {
+         return new String[]{ich.getProfileId().toString().replace("-", ""), ich.getName()};
+      }
+
       String key = q.toLowerCase(Locale.ROOT);
       String[] hit = WHO.get(key);
       if (hit != null) {

@@ -441,6 +441,9 @@ public class SlayerScreen extends Screen {
          net.skynet.common.Chrome.subTabs(g, this.font, this.tab == 0 ? C.mx + C.mw : C.mx + C.mw, top, tabs, this.tab, AC, mx, my, this.adder(), ti -> {
             this.tab = ti;
             this.scroll = 0.0;
+            if (ti == 2) {
+               Profiles.loadMine(false);
+            }
          });
          this.card(g, rx, top, rw, ch, Theme.tr("Einstellungen", "Settings"), -18905);
          i = top + 20;
@@ -998,7 +1001,7 @@ public class SlayerScreen extends Screen {
                sy,
                sw,
                Theme.tr("Slayer-XP über Köpfen", "Slayer XP above heads"),
-               Theme.tr("Deine (3rd Person) und die anderer Spieler", "Yours (3rd person) and other players'"),
+               Theme.tr("Deine (3rd Person) und die von Party-Mitgliedern mit SkyNet", "Yours (3rd person) and party members with SkyNet"),
                Config.D.xpTags,
                true,
                mx,
@@ -1141,7 +1144,6 @@ public class SlayerScreen extends Screen {
    }
 
    private void mfTab(GuiGraphicsExtractor g, int x0, int y0, int w, int h, int mx, int my) {
-      Profiles.loadMine(false);
       Profiles.Prof p = Profiles.mine;
       long nowMs = System.currentTimeMillis();
       if (this.mfRows == null || this.mfFor != p || nowMs - this.mfAt >= 2000L) {
@@ -1175,7 +1177,10 @@ public class SlayerScreen extends Screen {
       String s1 = Theme.tr("Aktiv/erledigt: ", "Active/done: ") + "§b+" + MfForge.fmt(got) + " MF";
       String s2 = Theme.tr("§7  ·  noch möglich: ", "§7  ·  still possible: ") + "§b+" + MfForge.fmt(open) + " MF";
       String s3 = best == null ? "" : Theme.tr("§7  ·  bester Deal: §6", "§7  ·  best deal: §6") + best.name() + " §8(" + Fmt.coins(best.perMf()) + "/MF)";
-      g.text(this.font, Theme.fit(this.font, s1 + s2 + s3, iw - 12), cx0 + 6, sy + 5, -1446409, false);
+      String age = Theme.tr("Profil: ", "Profile: ") + Profiles.mineLabel();
+      int aw = this.font.width(age) + 16;
+      net.skynet.common.Chrome.pill(g, this.font, cx0 + iw - aw, sy, age, false, AC, mx, my, this.adder(), () -> Profiles.loadMine(true));
+      g.text(this.font, Theme.fit(this.font, s1 + s2 + s3, iw - 18 - aw), cx0 + 6, sy + 5, -1446409, false);
       int cMf = cx0 + iw - 340;
       int cCost = cx0 + iw - 285;
       int cPer = cx0 + iw - 220;
@@ -1284,7 +1289,7 @@ public class SlayerScreen extends Screen {
 
       String hint = Theme.tr(
          "Live: Tab-Liste (Cookie/Trank) & angezogene Rüstung · sonst Profil-API (bis 1 Min. alt) · Slayer-Kosten = Quest-Gebühren T4",
-         "Live: tab list (cookie/potion) & worn armor · otherwise profile API (up to 1 min old) · slayer cost = T4 quest fees"
+         "Live: tab list (cookie/potion) & worn armor · the rest from your profile (up to 6 h old) · slayer cost = T4 quest fees"
       );
       g.text(this.font, Theme.fit(this.font, hint, iw), cx0, y0 + h + 3, -10656384, false);
    }

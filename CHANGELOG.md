@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.220
+**Player profiles are only loaded when you ask for them**
+- SkyNet loads a player profile when you open a page that needs it, look up a player or click "reload", and keeps it for 6 hours. Pages that stay open no longer reload on their own. The button shows how old the values are
+- Slayer XP above heads: SkyNet no longer looks up the players near you. You see your own XP and that of party members who have SkyNet
+- Progress: the page now only records the value of your portfolio. Coins, skills and levels from your profile are no longer saved over time. The points you already have stay in your file. The savings goal still shows what is missing, but no longer guesses the days
+- If you switch your SkyBlock profile, the next page you open loads the new one
+- Fixed: when loading a profile failed, SkyNet asked again and again, and old values looked up to date
+- Fixed: a portfolio point could be saved while prices were still loading
+- Fixed: in narrower windows the Item-Finder had no reload button
+
 ## 5.0.219
 **Weekly Slayer Contest: SkyNet now counts your bosses itself**
 - Your points come from the bosses SkyNet sees you finish. For the contest, no player profiles are requested anymore

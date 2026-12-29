@@ -79,7 +79,7 @@ Feature|Calculator|Coins, essence and upgrade costs|calculator rechner calc|tab:
 Feature|Profile viewer|Look at any player's profile|profile viewer player stats networth view pv|tab:profil
 Feature|Compare players|Two profiles side by side|compare vergleich players|tab:vergleich
 Feature|Item finder|Find items across your storage|finder find item where|tab:finder
-Feature|Progress|Your goals and progress|progress fortschritt goals ziele|tab:fortschritt
+Feature|Progress|Your portfolio over time and a savings goal|progress fortschritt goals ziele portfolio savings|tab:fortschritt
 Feature|AH flips|Auction house flips|ah auction house flips bin snipe|tab:ah
 Feature|Alerts|Price alerts and timers|alerts alarm price alert timer|tab:alerts
 Feature|Stats|Your SkyNet statistics|stats statistics statistik|tab:stats

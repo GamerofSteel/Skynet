@@ -28,6 +28,8 @@ public class StatsScreen extends Screen {
    private int H;
    private net.minecraft.client.gui.components.EditBox search;
    private static String query = "";
+   /** Profil beim Öffnen geholt (init läuft auch beim Ändern der Fenstergröße) */
+   private boolean asked;
 
    public StatsScreen() {
       super(Component.literal("SkyNet Stats"));
@@ -51,6 +53,10 @@ public class StatsScreen extends Screen {
       });
       this.addRenderableWidget(this.search);
       this.setInitialFocus(this.search);
+      if (!this.asked) {
+         this.asked = true;
+         net.skynet.Profiles.loadMine(false);
+      }
    }
 
    @Override
@@ -82,7 +88,7 @@ public class StatsScreen extends Screen {
       }
       Chrome.header(g, this.font, this.W, "stats", net.skynet.common.Chrome.stack(net.minecraft.world.item.Items.WRITABLE_BOOK),
          "Stats", Fmt.tr("Alle Tracker · ein Ort", "All trackers · one place"), AC,
-         Fmt.tr("Gespeicherte Werte aller Module §8· §7live aktualisiert", "Saved values of every module §8· §7live updated"),
+         Fmt.tr("Gespeicherte Werte aller Module §8· §7live, Profil beim Öffnen", "Saved values of every module §8· §7live, profile when opened"),
          new String[][]{{Fmt.tr("Tracker", "Trackers"), filled + "/" + this.secs.size()}},
          mx, my, this.adder());
       Chrome.footer(g, this.font, this.W, this.H, AC, mx, my, this.adder(), null,
@@ -101,6 +107,9 @@ public class StatsScreen extends Screen {
          }
          g.text(this.font, Fmt.tr(hitsN + " Treffer", hitsN + " matches"), 290, Chrome.TOP + 5, -10656384, false);
       }
+      String age = Fmt.tr("Profil: ", "Profile: ") + net.skynet.Profiles.mineLabel();
+      Chrome.pill(g, this.font, this.W - 16 - this.font.width(age) - 16, Chrome.TOP, age, false, AC, mx, my, this.adder(),
+         () -> net.skynet.Profiles.loadMine(true));
       int top = Chrome.TOP + 26;
       int viewH = this.H - 40 - top;
       int left = 16, gap = 12;

@@ -162,6 +162,7 @@ public final class Museum {
          p = p.replaceAll("\\(.*\\)", "").trim();
          if (!p.isEmpty()) {
             profile = p;
+            net.skynet.Profiles.profil(p, s.startsWith("Your profile was changed"));
          }
       }
    }

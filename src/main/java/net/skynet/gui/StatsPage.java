@@ -121,8 +121,7 @@ public class StatsPage extends Page {
 
    public static List<Sec> build() {
       List<Sec> out = new ArrayList<>();
-      // Hypixel-Profil (über die vorhandene Profil-Ladung, höchstens alle 60 s neu)
-      net.skynet.Profiles.loadMine(false);
+      // Hypixel-Profil: geladen wird es beim Öffnen (StatsScreen.init), nie hier, denn build() läuft alle 2 s
       net.skynet.Profiles.Prof p = net.skynet.Profiles.mine;
       if (p == null) {
          List<Row> wait = new ArrayList<>();

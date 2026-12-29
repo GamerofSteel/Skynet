@@ -85,10 +85,11 @@ public class ComparePage extends Page {
          pa.<Profiles.Prof, Object>thenCombine(pb, (x1, x2) -> {
             A = x1;
             B = x2;
-            status = "";
+            long at = Math.min(Profiles.at(x1), Profiles.at(x2));
+            status = at > 0L && System.currentTimeMillis() - at >= 60000L ? Fmt.tr("§8Ältester Stand: ", "§8Oldest data: ") + Profiles.age(at) : "";
             return null;
          }).exceptionally(e -> {
-            status = "§c" + (e.getCause() != null ? e.getCause().getMessage() : e.getMessage());
+            status = "§c" + Profiles.grund(e);
             return null;
          }).whenComplete((r, e) -> loading = false);
          this.scroll = 0.0;

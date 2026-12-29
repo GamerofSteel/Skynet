@@ -1,18 +1,7 @@
 package net.skynet.slayer;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpResponse.BodyHandlers;
-import java.time.Duration;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,14 +9,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 import net.skynet.common.Party;
 
+/**
+ * Slayer-XP über den Köpfen: die eigene aus dem Chat, die der Party-Mitglieder aus ihrer Party-Nachricht (nur wer SkyNet hat).
+ * Von anderen Spielern werden keine Profile abgefragt.
+ */
 public final class PlayerXp {
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8L)).build();
    private static final Map<String, Map<SlayerType, Long>> BY_NAME = new ConcurrentHashMap<>();
    private static final Map<String, SlayerType> DOING = new ConcurrentHashMap<>();
-   private static final Map<UUID, Long> FETCHED = new ConcurrentHashMap<>();
-   private static volatile long lastRequest = 0L;
-   private static volatile long apiBlockedUntil = 0L;
-   public static volatile String apiStatus = "";
    private static final Pattern PARTY_XP = Pattern.compile("^Party > (?:\\[[^\\]]+\\] )?([A-Za-z0-9_]{1,16})\\s*[^:]*: \\[SkyNet\\] XP ([A-Z]+) (\\d{1,15})$");
    private static long lastSent = 0L;
    private static String lastSentKey = "";
@@ -86,10 +74,6 @@ public final class PlayerXp {
       }
 
       Map<SlayerType, Long> m = BY_NAME.get(p.getName().getString().toLowerCase(Locale.ROOT));
-      if (m == null || !m.containsKey(t)) {
-         request(p);
-      }
-
       return m == null ? -1L : m.getOrDefault(t, -1L);
    }
 
@@ -111,71 +95,6 @@ public final class PlayerXp {
             return d;
          } else {
             return Slayer.type != null ? Slayer.type : Slayer.lastType;
-         }
-      }
-   }
-
-   private static void request(Player p) {
-      UUID id = p.getUUID();
-      if (id.version() == 4) {
-         long now = System.currentTimeMillis();
-         Long last = FETCHED.get(id);
-         if (last == null || now - last >= 900000L) {
-            if (now >= apiBlockedUntil && now - lastRequest >= 1200L) {
-               lastRequest = now;
-               FETCHED.put(id, now);
-               String name = p.getName().getString().toLowerCase(Locale.ROOT);
-               String uuid = id.toString().replace("-", "");
-               CompletableFuture.runAsync(
-                  () -> {
-                     try {
-                        HttpResponse<String> r = HTTP.send(
-                           HttpRequest.newBuilder(URI.create("https://sky.coflnet.com/api/profile/" + uuid + "/auto"))
-                              .header("User-Agent", "SkyNet-Mod/2.0")
-                              .header("Accept", "application/json")
-                              .timeout(Duration.ofSeconds(20L))
-                              .GET()
-                              .build(),
-                           BodyHandlers.ofString()
-                        );
-                        if (r.statusCode() == 429) {
-                           apiStatus = "Rate-Limit";
-                           apiBlockedUntil = System.currentTimeMillis() + 60000L;
-                           FETCHED.remove(id);
-                           return;
-                        }
-
-                        if (r.statusCode() != 200) {
-                           apiStatus = "HTTP " + r.statusCode();
-                           FETCHED.put(id, System.currentTimeMillis() - 720000L);
-                           return;
-                        }
-
-                        JsonElement root = JsonParser.parseString(r.body());
-                        if (!root.isJsonObject()) {
-                           return;
-                        }
-
-                        JsonObject o = root.getAsJsonObject();
-                        JsonObject bosses = o.has("slayer") && o.get("slayer").isJsonObject() ? o.getAsJsonObject("slayer") : null;
-                        bosses = bosses != null && bosses.has("slayer_bosses") && bosses.get("slayer_bosses").isJsonObject()
-                           ? bosses.getAsJsonObject("slayer_bosses")
-                           : null;
-                        Map<SlayerType, Long> map = BY_NAME.computeIfAbsent(name, k -> new ConcurrentHashMap<>());
-
-                        for (SlayerType t : SlayerType.values()) {
-                           String key = t.mob.toLowerCase(Locale.ROOT);
-                           JsonObject b = bosses != null && bosses.has(key) && bosses.get(key).isJsonObject() ? bosses.getAsJsonObject(key) : null;
-                           map.put(t, b != null && b.has("xp") && !b.get("xp").isJsonNull() ? b.get("xp").getAsLong() : 0L);
-                        }
-
-                        apiStatus = "ok";
-                     } catch (Exception e) {
-                        apiStatus = "Error: " + e.getClass().getSimpleName();
-                     }
-                  }
-               );
-            }
          }
       }
    }
