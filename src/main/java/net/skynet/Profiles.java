@@ -175,14 +175,17 @@ public final class Profiles {
       return l + Math.max(0.0, (xp - prev) / (next - prev));
    }
 
-   /** ein geladenes Profil: wann es geholt wurde und wie oft das SkyBlock-Profil bis dahin gewechselt hatte */
-   private record Stand(Profiles.Prof prof, long at, int wechsel) {
+   /**
+    * ein geladenes Profil: wann es geholt wurde und wie oft das SkyBlock-Profil bis dahin gewechselt hatte.
+    * alt: Der Dienst konnte nichts Frisches holen und gab nur heraus, was er noch hatte. Wie alt das ist, sagt er nicht.
+    */
+   private record Stand(Profiles.Prof prof, long at, int wechsel, boolean alt) {
    }
 
-   /** Gilt der Stand noch? Nach KEEP_MS nicht mehr, der eigene auch nach einem Profilwechsel nicht. */
+   /** Gilt der Stand noch? Nach KEEP_MS nicht mehr (Alter unbekannt: nach 5 min), der eigene auch nach einem Profilwechsel nicht. */
    private static boolean gilt(Stand s) {
       long alter = System.currentTimeMillis() - s.at();
-      return alter >= 0L && alter < KEEP_MS && (s.wechsel() == wechsel || !isMe(s.prof()));
+      return alter >= 0L && alter < (s.alt() ? 300000L : KEEP_MS) && (s.wechsel() == wechsel || !isMe(s.prof()));
    }
 
    /**
@@ -221,7 +224,9 @@ public final class Profiles {
 
       if (selbst) {
          try {
-            Stand s = new Stand(parse(who[1], who[0], profileJson(who[0], maxAgeSec)), System.currentTimeMillis(), w);
+            boolean[] alt = new boolean[1];
+            JsonObject roh = profileJson(who[0], maxAgeSec, alt);
+            Stand s = new Stand(parse(who[1], who[0], roh), System.currentTimeMillis(), w, alt[0]);
             boolean ohneSkills = false;
             synchronized (STAND) {
                STAND.put(who[0], s);
@@ -266,7 +271,7 @@ public final class Profiles {
       for (Stand s : alle) {
          Profiles.Prof p = s.prof();
          if (p.skills().isEmpty()) {
-            Stand n = new Stand(parse(p.name(), p.uuid(), p.raw()), s.at(), s.wechsel());
+            Stand n = new Stand(parse(p.name(), p.uuid(), p.raw()), s.at(), s.wechsel(), s.alt());
             synchronized (STAND) {
                if (STAND.get(p.uuid()) == s) {
                   STAND.put(p.uuid(), n);
@@ -431,12 +436,28 @@ public final class Profiles {
       }
    }
 
-   /** Wann dieses Profil geholt wurde, 0 = nicht mehr bekannt. */
+   private static String alter(Stand s, long at) {
+      return s != null && s.alt() ? Fmt.tr("Alter unbekannt", "age unknown") : age(at);
+   }
+
+   /** Alter des angezeigten Profils, z. B. „updated 3 h ago“ */
+   public static String currentAge() {
+      Stand s = gezeigt;
+      return (s != null && s.alt() ? "" : Fmt.tr("Stand ", "updated ")) + alter(s, currentAt);
+   }
+
+   /** false: das angezeigte Profil ist zu alt oder sein Alter unbekannt */
+   public static boolean currentFresh() {
+      Stand s = gezeigt;
+      return (s == null || !s.alt()) && System.currentTimeMillis() - currentAt < KEEP_MS;
+   }
+
+   /** Von wann dieses Profil ist, 0 = unbekannt oder nicht mehr gemerkt. */
    public static long at(Profiles.Prof p) {
       synchronized (STAND) {
          for (Stand s : STAND.values()) {
             if (s.prof() == p) {
-               return s.at();
+               return s.alt() ? 0L : s.at();
             }
          }
       }
@@ -451,7 +472,7 @@ public final class Profiles {
       } else if (!mineStatus.isEmpty()) {
          return Fmt.tr("§cfehlgeschlagen · neu versuchen", "§cfailed · click to retry");
       } else {
-         return mine == null ? Fmt.tr("zum Laden klicken", "click to load") : age(mineAt) + Fmt.tr(" · neu laden", " · reload");
+         return mine == null ? Fmt.tr("zum Laden klicken", "click to load") : alter(meins, mineAt) + Fmt.tr(" · neu laden", " · reload");
       }
    }
 
@@ -465,8 +486,8 @@ public final class Profiles {
       return m == null || m.isBlank() ? t.getClass().getSimpleName() : m.replaceAll(" \\(https?://\\S+\\)", "");
    }
 
-   /** maxAgeSec: wie alt die Daten bei SkyCofl hoechstens sein duerfen (kleiner = frischer, aber langsamer). */
-   private static JsonObject profileJson(String uuid, long maxAgeSec) {
+   /** maxAgeSec: wie alt die Daten bei SkyCofl hoechstens sein duerfen (kleiner = frischer, aber langsamer). alt[0] = true: es gab nur einen Stand unbekannten Alters. */
+   private static JsonObject profileJson(String uuid, long maxAgeSec, boolean[] alt) {
       String since = DateTimeFormatter.ISO_INSTANT.format(Instant.now().minusSeconds(maxAgeSec).truncatedTo(ChronoUnit.SECONDS));
 
       try {
@@ -477,7 +498,9 @@ public final class Profiles {
             throw e;
          }
 
-         return Http.json(cofl + "/profile/" + uuid + "/auto").join().getAsJsonObject();
+         JsonObject o = Http.json(cofl + "/profile/" + uuid + "/auto").join().getAsJsonObject();
+         alt[0] = true;
+         return o;
       }
    }
 

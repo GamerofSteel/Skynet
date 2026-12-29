@@ -849,8 +849,8 @@ public class ProfilePage extends TablePage {
          Theme.rrect(g, this.skinX, this.skinY, this.skinW, this.skinH, 6, Theme.alpha(-16316145, 96), Theme.alpha(-16316145, 96));
          Theme.rrect(g, this.skinX, this.skinY + this.skinH - 34, this.skinW, 34, 6, Theme.alpha(lc, 0), Theme.alpha(lc, 34));
          Theme.ring(g, this.skinX, this.skinY, this.skinW, this.skinH, 6, Theme.alpha(-14735552, 204));
-         boolean fresh = System.currentTimeMillis() - Profiles.currentAt < Profiles.KEEP_MS;
-         String st0 = Profiles.refreshing ? Fmt.tr("aktualisiere…", "updating…") : Fmt.tr("Stand ", "updated ") + Profiles.age(Profiles.currentAt) + Fmt.tr(" · neu laden", " · reload");
+         boolean fresh = Profiles.currentFresh();
+         String st0 = Profiles.refreshing ? Fmt.tr("aktualisiere…", "updating…") : Profiles.currentAge() + Fmt.tr(" · neu laden", " · reload");
          int sw = this.font.width(st0) + 26;
          int sx = this.cx0 + this.cw0 - 12 - sw;
          int sy0 = cy + 9;

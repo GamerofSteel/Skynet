@@ -342,7 +342,7 @@ public class SlayerScreen extends Screen {
             b == null ? "–" : b.name + (b.hp.isEmpty() ? "" : " · " + b.hp) + (b.timer.isEmpty() ? "" : " · " + b.timer)
          );
          y += 12;
-         this.row(g, x, y, iw, Theme.tr("Kills (gesamt / Sitzung)", "Kills (total / session)"), Slayer.kills(t) + " / " + Slayer.sessionKills);
+         this.row(g, x, y, iw, Theme.tr("Kills (gesamt / Sitzung)", "Kills (total / session)"), Slayer.kills(t) + " / " + Session.kills(t));
          y += 12;
          if (t != null) {
             Config.Stat s = Config.stat(t);
@@ -1533,7 +1533,7 @@ public class SlayerScreen extends Screen {
    }
 
    private void sessionTab(GuiGraphicsExtractor g, int x0, int y0, int w, int h, int mx, int my) {
-      this.card(g, x0, y0, w, h, Theme.tr("Session · seit Spielstart bzw. /skynets session", "Session · since game start or /skynets session"), -1750963);
+      this.card(g, x0, y0, w, h, Theme.tr("Session · seit Spielstart oder Reset", "Session · since start or reset"), -1750963);
       int cx0 = x0 + 12;
       int top = y0 + 26;
       int bottom = y0 + h - 8;
@@ -1574,7 +1574,7 @@ public class SlayerScreen extends Screen {
          {Theme.tr("Drop-Wert", "Drop value"), Slayer.fmt(value)},
          {"Profit", (pr < 0 ? "-" : "") + Slayer.fmt(Math.abs(pr))},
          {"Coins/h", Double.isNaN(ph) ? "–" : Slayer.fmt(ph)},
-         {Theme.tr("Cocoon gespart", "Cocoon saved"), Slayer.sessionCocoons + "× · " + Slayer.fmt(Slayer.sessionSaved)}
+         {Theme.tr("Cocoon gespart", "Cocoon saved"), Session.cocoons() + "× · " + Slayer.fmt(Session.saved())}
       };
       int tw = (iw - (tiles.length - 1) * 6) / tiles.length;
       for (int i = 0; i < tiles.length; i++) {

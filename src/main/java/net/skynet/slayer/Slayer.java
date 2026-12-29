@@ -37,10 +37,6 @@ public final class Slayer {
    public static volatile String rngMeter = "";
    public static volatile String slayerLevel = "";
    public static volatile String debug = "";
-   public static volatile int sessionKills = 0;
-   /** Cocoon (The Primordial): Bosse und dadurch gesparte Quest-Kosten in dieser Sitzung. */
-   public static volatile int sessionCocoons = 0;
-   public static volatile long sessionSaved = 0L;
    private static long cocoonCountedAt = 0L;
    public static final long sessionStart = System.currentTimeMillis();
    public static volatile long lastKillMs = 0L;
@@ -535,11 +531,11 @@ public final class Slayer {
       long saved = questCost > 0L ? questCost : fallbackCost(t, tier > 0 ? tier : 4);
       Config.D.cocoonCount.merge(t.name(), 1, Integer::sum);
       Config.D.cocoonSaved.merge(t.name(), saved, Long::sum);
-      sessionCocoons++;
-      sessionSaved += saved;
+      Session.cocoon(saved);
       debug = "Cocoon: " + line;
       Config.save();
-      SlayerClient.msg("§aCocoon! §7Quest gespart: §6" + fmt(saved) + " §7(gesamt " + Config.D.cocoonCount.values().stream().mapToInt(Integer::intValue).sum() + "× · §6" + fmt(Config.D.cocoonSaved.values().stream().mapToLong(Long::longValue).sum()) + "§7)");
+      String all = Config.D.cocoonCount.values().stream().mapToInt(Integer::intValue).sum() + "× · §6" + fmt(Config.D.cocoonSaved.values().stream().mapToLong(Long::longValue).sum()) + "§7)";
+      SlayerClient.msg(Theme.tr("§aCocoon! §7Quest gespart: §6" + fmt(saved) + " §7(gesamt " + all, "§aCocoon! §7Quest cost saved: §6" + fmt(saved) + " §7(total " + all));
    }
 
    /**
@@ -583,9 +579,9 @@ public final class Slayer {
             long ms = bossSpawnAt > 0L ? now - bossSpawnAt : 0L;
             completeAt = now;
             status = Slayer.Status.SLAIN;
-            sessionKills++;
             lastKillMs = ms;
             SlayerType t = type != null ? type : lastType;
+            Session.kill(t, t == null ? 0L : t.killXp(tier));
             Config.Kill kill = new Config.Kill(t == null ? "" : t.name(), tier, ms);
             if (bossSpawnAt > 0L && questStartAt > 0L) {
                kill.spawnMs = Math.max(0L, bossSpawnAt - questStartAt);

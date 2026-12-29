@@ -1,8 +1,10 @@
 package net.skynet.slayer;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.skynet.common.Sessions;
 
@@ -20,24 +22,31 @@ public final class Session {
    private static long activeMs = 0L;
    private static long lastTick = 0L;
    private static long lastSample = 0L;
-   private static int killBase = -1;
-   private static int pauseKills = 0;
+   /** Bosse dieser Sitzung je Slayer, ohne die aus Pausen ("" = Slayer nicht erkannt). Einziger Zähler: Anzeige und Reset hängen beide daran. */
+   private static final Map<String, Integer> KILLS = new HashMap<>();
+   /** Slayer-XP dieser Bosse */
+   private static long xp = 0L;
+   /** Cocoon (The Primordial): Bosse und dadurch gesparte Quest-Kosten */
+   private static int cocoons = 0;
+   private static long saved = 0L;
    /** Beginn der Sitzung (Spielstart oder /skynets session). */
    public static volatile long startAt = System.currentTimeMillis();
-
-   static {
-      Sessions.listen("slayer", Session::onPause);
-   }
 
    private Session() {
    }
 
-   /** Bosse aus der Pause zählen nicht mit. */
-   private static synchronized void onPause(boolean on) {
-      if (on) {
-         pauseKills = Slayer.sessionKills;
-      } else {
-         killBase = Math.max(0, killBase) + Math.max(0, Slayer.sessionKills - pauseKills);
+   /** Ein besiegter Boss (t = null: Slayer nicht erkannt). In der Pause zählt er nicht mit. */
+   static synchronized void kill(SlayerType t, long gain) {
+      if (!Sessions.paused("slayer")) {
+         KILLS.merge(t == null ? "" : t.name(), 1, Integer::sum);
+         xp += gain;
+      }
+   }
+
+   static synchronized void cocoon(long coins) {
+      if (!Sessions.paused("slayer")) {
+         cocoons++;
+         saved += coins;
       }
    }
 
@@ -48,7 +57,10 @@ public final class Session {
       profit = 0.0;
       activeMs = 0L;
       lastSample = 0L;
-      killBase = Slayer.sessionKills;
+      KILLS.clear();
+      xp = 0L;
+      cocoons = 0;
+      saved = 0L;
    }
 
    /** Jeden Frame aus dem HUD; rechnet höchstens alle 15 s neu. */
@@ -60,9 +72,6 @@ public final class Session {
       // Nur echte Spielzeit: große Lücken (Pause, Alt-Tab-Freeze) nicht mitzählen.
       if (active && dt > 0L && dt < 120000L) {
          activeMs += dt;
-      }
-      if (killBase < 0) {
-         killBase = Slayer.sessionKills;
       }
       if (now - lastSample < SAMPLE_MS && !POINTS.isEmpty() || !active && !POINTS.isEmpty()) {
          return;
@@ -220,9 +229,30 @@ public final class Session {
       return activeMs;
    }
 
-   public static int kills() {
-      int now = Sessions.paused("slayer") ? pauseKills : Slayer.sessionKills;
-      return Math.max(0, now - Math.max(0, killBase));
+   /** Alle Bosse dieser Sitzung, über alle Slayer */
+   public static synchronized int kills() {
+      int n = 0;
+      for (int k : KILLS.values()) {
+         n += k;
+      }
+      return n;
+   }
+
+   /** Bosse dieses Slayers in dieser Sitzung (null = alle) */
+   public static synchronized int kills(SlayerType t) {
+      return t == null ? kills() : KILLS.getOrDefault(t.name(), 0);
+   }
+
+   public static synchronized long xp() {
+      return xp;
+   }
+
+   public static synchronized int cocoons() {
+      return cocoons;
+   }
+
+   public static synchronized long saved() {
+      return saved;
    }
 
    /** Pro Stunde, erst ab 2 min aktiver Zeit sinnvoll. */

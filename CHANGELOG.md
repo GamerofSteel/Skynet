@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.221
+**Slayer: session kills reset properly**
+- Resetting the session now also sets the session kills to 0, no matter if you use the button, the hotkey, the menu or a command. The saved cocoon costs start over too
+- Session kills count per slayer: switch to another slayer and it starts at 0, switch back and it goes on. Profit and time still cover the whole session
+- `/skynets reset` now resets the whole session. Before, bosses/h and the average per boss were wrong after it
+- Fixed: slayer XP/h was wrong after switching the slayer, and a boss killed while the session was paused still counted in the overlay
+- Fixed: the chat message about a cocooned boss was in German
+- Fixed: if fresh profile data could not be loaded, older data was shown as "just now". It now says "age unknown"
+
 ## 5.0.220
 **Player profiles are only loaded when you ask for them**
 - SkyNet loads a player profile when you open a page that needs it, look up a player or click "reload", and keeps it for 6 hours. Pages that stay open no longer reload on their own. The button shows how old the values are

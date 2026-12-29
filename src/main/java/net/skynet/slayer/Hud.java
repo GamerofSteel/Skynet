@@ -254,9 +254,9 @@ public final class Hud {
       rows.add(kv(Theme.tr("Ø pro Boss", "Avg per boss"), k > 0 ? Prices.coins(p / k) : "–"));
       double kh = Session.perHour(k);
       rows.add(kv(Theme.tr("Bosse / h", "Bosses / h"), Double.isNaN(kh) ? "–" : String.format(Locale.ROOT, "%.1f", kh)));
-      long xp = t == null ? 0L : t.killXp(Slayer.tier > 0 ? Slayer.tier : 4);
-      if (xp > 0L && !Double.isNaN(kh)) {
-         rows.add(kv("Slayer-XP / h", Slayer.fmt(kh * xp), -10390));
+      double xh = Session.perHour(Session.xp());
+      if (xh > 0.0) {
+         rows.add(kv("Slayer-XP / h", Slayer.fmt(xh), -10390));
       }
       String sub = Double.isNaN(ph)
          ? Theme.tr("§7sammelt Daten…", "§7collecting data…")
@@ -489,7 +489,7 @@ public final class Hud {
 
       rows.add(SEP);
       rows.add(kv("Boss-Kills", n(Slayer.kills(t))));
-      rows.add(kv(Theme.tr("Sitzung", "Session"), n(Slayer.sessionKills)));
+      rows.add(kv(Theme.tr("Sitzung", "Session"), n(Session.kills(t))));
       // Performance: die Drop-Zusammenfassung nur neu berechnen, wenn sich die Drop-Liste geändert hat (vorher jeden Frame über alle Drops).
       String dropKey = t.name() + ":" + Config.D.drops.size() + ":" + Drops.veilGen + ":" + System.identityHashCode(Config.D.drops);
       List<Hud.DropSum> drops;
@@ -749,7 +749,7 @@ public final class Hud {
       }
 
       rows.add(SEP);
-      rows.add(kv(Theme.tr("Kills (Sitzung)", "Kills (session)"), String.valueOf(Slayer.sessionKills)));
+      rows.add(kv(Theme.tr("Kills (Sitzung)", "Kills (session)"), String.valueOf(Session.kills(t))));
       Config.Drop d = null;
       for (int i = Config.D.drops.size() - 1; i >= 0 && d == null; i--) {
          Config.Drop c = Config.D.drops.get(i);
