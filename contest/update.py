@@ -145,7 +145,9 @@ def main(folder, now):
         print("::warning::Briefkasten nicht lesbar, Status", status)
 
     for path, w in zip(files, weeks.values()):
-        w["updated"] = int(now) * 1000
+        if status == 200:  # sonst würde die Mod alle Meldungen überspringen, die hier noch fehlen
+            w["updated"] = int(now) * 1000
+        w.setdefault("updated", 0)
         save(path, w)
         print(w["week"], "Spieler:", len(w["players"]))
     # SkyNet bis 5.0.218 liest week.json und fragt zu jedem Spieler darin das Profil ab: deshalb leer, der Hinweis steht im Fenster

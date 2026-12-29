@@ -20,7 +20,8 @@ jobs:
       - name: Daten-Branch holen
         run: |
           REPO="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
-          git clone -q --depth 1 --branch contest-data "$REPO" data || (mkdir -p data && cd data && git init -q -b contest-data && git remote add origin "$REPO")
+          # Klappt das nicht, bricht der Lauf ab: der Push unten ersetzt den ganzen Branch, sonst waeren alle Punkte weg
+          git clone -q --depth 1 --branch contest-data "$REPO" data
       - name: Meldungen einsammeln (ntfy.sh, keine Spielerprofile)
         run: python3 main/contest/update.py data
       - name: Speichern (ein einzelner Commit, Branch waechst nicht)

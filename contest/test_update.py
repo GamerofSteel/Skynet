@@ -100,10 +100,15 @@ with tempfile.TemporaryDirectory() as d:
     # neue Woche: die alte wird zur letzten, eine späte Meldung zählt dort noch, Namen werden nicht nochmal geprüft
     (cur, last, old), asked = cycle(end + 7200, [line(report("2026-W53", C, "00000003", 20), end + 60), line(report("2027-W01", C, "00000003", 2), end + 3600)])
     assert cur["week"] == "2027-W01" and sven(cur, C) == {"00000003": 2} and sven(last, C) == {"00000003": 20} and len(last["players"]) == 2 and len(asked) == 1
-    # Briefkasten nicht erreichbar: Stand bleibt
-    update.get = lambda url: (429, "")
-    update.main(d, end + 9000)
-    assert sven(json.load(open(os.path.join(d, "contest.json"), encoding="utf-8")), C) == {"00000003": 2}
+    # Briefkasten nicht erreichbar: Stand und Zeit bleiben, die Mod holt sich dann alles seit dem letzten guten Lauf selbst
+    def failed(now):
+        update.get = lambda url: (429, "")
+        update.main(d, now)
+        return [json.load(open(os.path.join(d, f), encoding="utf-8")) for f in ("contest.json", "contest-last.json")]
+    cur, last = failed(end + 9000)
+    assert sven(cur, C) == {"00000003": 2} and cur["updated"] == last["updated"] == (end + 7200) * 1000, (cur["updated"], last["updated"])
+    cur, last = failed(end + update.WEEK + 60)
+    assert cur["week"] == "2027-W02" and cur["updated"] == 0 and sven(last, C) == {"00000003": 2} and last["updated"] == (end + 7200) * 1000
     # zwei Wochen Pause: nichts Altes bleibt stehen
     (cur, last, old), asked = cycle(end + 3 * update.WEEK, [])
     assert cur["players"] == [] and last["players"] == [] and cur["week"] == "2027-W04"
