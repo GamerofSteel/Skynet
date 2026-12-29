@@ -132,6 +132,15 @@ public final class Config {
          D.minRankBy = new HashMap<>();
       }
 
+      if (D.contestId == null) {
+         D.contestId = "";
+      }
+
+      if (D.contest == null) {
+         D.contest = new ArrayList<>();
+      }
+      D.contest.removeIf(c -> c == null || c.uuid == null || !c.uuid.matches("[0-9a-f]{32}") || c.name == null || c.device == null || c.kills == null || c.kills.length != Contest.COUNTERS);
+
       if (D.costFactor == null) {
          D.costFactor = new HashMap<>();
       }
@@ -307,9 +316,11 @@ public final class Config {
       public int statsW = 0;
       public int questW = 0;
       public boolean partySend = false;
-      /** Weekly Slayer Contest: beim ersten Boss des Tages Name + UUID anmelden (abschaltbar) */
+      /** Weekly Slayer Contest: die eigenen Boss-Zähler der Woche melden (abschaltbar) */
       public boolean weeklyContest = true;
-      public long contestSentAt = 0L;
+      /** Zufallsnummer dieser Config, siehe Contest.device() */
+      public String contestId = "";
+      public List<Config.ContestCount> contest = new ArrayList<>();
       public boolean partyRolls = true;
       public boolean miniSpin = true;
       public boolean miniAlways = false;
@@ -385,6 +396,20 @@ public final class Config {
          this.ms = ms;
          this.at = System.currentTimeMillis();
       }
+   }
+
+   /** Weekly Slayer Contest: eigene Bosse einer Woche, je Account und Installation */
+   public static final class ContestCount {
+      /** Montag 00:00 UTC */
+      public long start;
+      public String uuid = "";
+      public String name = "";
+      public String device = "";
+      /** Reihenfolge siehe Contest.TYPES */
+      public int[] kills = new int[Contest.COUNTERS];
+      /** Schon gemeldete Bosse, Zeit der letzten Meldung */
+      public int sent;
+      public long sentAt;
    }
 
    public static final class Learned {

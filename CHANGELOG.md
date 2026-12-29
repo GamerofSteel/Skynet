@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.219
+**Weekly Slayer Contest: SkyNet now counts your bosses itself**
+- Your points come from the bosses SkyNet sees you finish. For the contest, no player profiles are requested anymore
+- Your own points go up with the kill. Others see them within 15 minutes, and the bottom line of the window tells you when they were last sent
+- Bosses SkyNet already saw this week are included. If you play on several PCs or instances, they are added up
+- You need 5.0.219 or newer to take part. Older versions show an empty ranking
+- Fixed: last week's result could still change while you were playing
+- Fixed: in small windows, or in Full HD with the GUI scale on "Auto", the ranking did not fit and was not shown
+
 ## 5.0.218
 **Experimentation Table: solvers rebuilt**
 - Chronomatron: if the timer started together with the last color of a round, SkyNet missed that color, and from then on most marks were wrong or gone. Fixed. It now also copes with lag, fast clicks and colors that are still glowing from the round before

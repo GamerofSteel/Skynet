@@ -1,6 +1,5 @@
 package net.skynet.slayer;
 
-import com.google.gson.JsonObject;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -18,7 +17,7 @@ import net.skynet.common.WebIcons;
 
 /**
  * Weekly Slayer Contest: Kristall-Ansicht mit animiertem Siegertreppchen (Strahlen, Konfetti, Krone), eigener Platz-Karte,
- * Rangliste mit Balken, Tier-Chips und „+Punkte“-Blitz bei neuen Kills. Live-Werte für sich selbst und die Top 10.
+ * Rangliste mit Balken, Tier-Chips und „+Punkte“-Blitz bei neuen Kills. Die eigenen Punkte kommen direkt aus dem Zähler.
  */
 public class ContestScreen extends Screen {
    private static final int GOLD = 0xFFFFD86B;
@@ -40,6 +39,10 @@ public class ContestScreen extends Screen {
    private final boolean[] played = new boolean[3];
    private double scroll;
    private int maxScroll;
+   /** Verkleinerung in niedrigen Fenstern, dazu die Größe, in der gezeichnet wird */
+   private float f = 1f;
+   private int vw;
+   private int vh;
    private final List<Object[]> hits = new ArrayList<>();
    /** Slayer:uuid → {letzte Punkte, Zeit des letzten Anstiegs, Anstieg} */
    private final Map<String, long[]> seen = new HashMap<>();
@@ -56,8 +59,6 @@ public class ContestScreen extends Screen {
             this.sel = i;
          }
       }
-      Contest.register(); // beim Öffnen anmelden (höchstens 1× pro 20 h)
-      Contest.refresh(true);
    }
 
    public boolean isPauseScreen() {
@@ -121,17 +122,28 @@ public class ContestScreen extends Screen {
    }
 
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-      Contest.refresh(false);
+      // Unter 366 Höhe (z. B. Full HD mit GUI-Größe „Auto“) hätte die Rangliste keinen Platz: dann alles kleiner zeichnen
+      this.f = Math.max(1f, 366f / Math.max(1, this.height));
+      this.vw = Math.round(this.width * this.f);
+      this.vh = Math.round(this.height * this.f);
+      g.pose().pushMatrix();
+      g.pose().scale(1f / this.f, 1f / this.f);
+      this.draw(g, (int)(mx * this.f), (int)(my * this.f));
+      g.pose().popMatrix();
+      super.extractRenderState(g, mx, my, pt);
+   }
+
+   private void draw(GuiGraphicsExtractor g, int mx, int my) {
+      Contest.refresh();
       this.hits.clear();
       long now = System.currentTimeMillis();
       float el = now - this.animAt;
-      int W = Math.min(this.width - 16, 520);
-      int x0 = (this.width - W) / 2;
+      int W = Math.min(this.vw - 16, 520);
+      int x0 = (this.vw - W) / 2;
       int y0 = 8;
-      int H = this.height - 16;
-      JsonObject data = this.lastWeek ? Contest.last : Contest.week;
+      int H = this.vh - 16;
+      Contest.Board data = Contest.board(this.lastWeek);
       SlayerType t = Contest.TYPES[this.sel];
-      String me = this.minecraft.getUser() != null ? this.minecraft.getUser().getName() : "";
 
       // Panel: Kristall-Verlauf, Slayer-Glow, Rahmen mit wanderndem Glanz
       vgrad(g, x0, y0, W, H, 0xF81A0E36, 0xF80A0618);
@@ -185,18 +197,15 @@ public class ContestScreen extends Screen {
       }
       g.disableScissor();
       int py0 = y0 + 26;
-      if (data != null) {
-         int px = x0 + 12;
-         px = this.pill(g, px, py0, data.get("week").getAsString(), ACCENT);
-         if (this.lastWeek) {
-            this.pill(g, px, py0, Theme.tr("Endergebnis", "Final results"), GOLD);
-         } else {
-            px = this.pill(g, px, py0, "⏱ " + Theme.tr("endet in ", "ends in ") + Contest.left(data, now), DIM);
-            if (Contest.isLive(Contest.myUuid())) {
-               float pulse = 0.5f + 0.5f * (float)Math.sin(now / 250.0);
-               this.pill(g, px, py0, "   LIVE", GREEN);
-               g.fill(px + 5, py0 + 4, px + 9, py0 + 8, mix(0xFF1F6B3A, GREEN, pulse));
-            }
+      int px0 = this.pill(g, x0 + 12, py0, data.week(), ACCENT);
+      if (this.lastWeek) {
+         this.pill(g, px0, py0, Theme.tr("Endergebnis", "Final results"), GOLD);
+      } else {
+         px0 = this.pill(g, px0, py0, "⏱ " + Theme.tr("endet in ", "ends in ") + Contest.left(data.start(), now), DIM);
+         if (Config.D.weeklyContest) {
+            float pulse = 0.5f + 0.5f * (float)Math.sin(now / 250.0);
+            this.pill(g, px0, py0, "   LIVE", GREEN);
+            g.fill(px0 + 5, py0 + 4, px0 + 9, py0 + 8, mix(0xFF1F6B3A, GREEN, pulse));
          }
       }
       // Woche umschalten (Segment-Schalter)
@@ -235,17 +244,15 @@ public class ContestScreen extends Screen {
          ItemTex.draw(g, s.iconId, null, cx + 3, cy + 3 + lift, 16, s.color);
          g.text(this.font, Theme.fit(this.font, s.mob, cw - 24), cx + 21, cy + 4 + lift, on ? s.color : TEXT, on);
          String info = "–";
-         if (data != null) {
-            List<Contest.Entry> l = Contest.standings(data, Contest.KEYS[i], !this.lastWeek);
-            for (int k = 0; k < l.size(); k++) {
-               if (l.get(k).name().equalsIgnoreCase(me)) {
-                  info = l.get(k).points() > 0 ? "#" + (k + 1) + " · " + this.fmtPts(l.get(k).points()) + " P" : "0 P";
-                  break;
-               }
+         List<Contest.Entry> l = data.lists().get(i);
+         for (int k = 0; k < l.size(); k++) {
+            if (l.get(k).mine()) {
+               info = l.get(k).points() > 0 ? "#" + (k + 1) + " · " + this.fmtPts(l.get(k).points()) + " P" : "0 P";
+               break;
             }
-            if (info.equals("–") && !l.isEmpty() && l.get(0).points() > 0) {
-               info = "♛ " + this.fmtPts(l.get(0).points()) + " P";
-            }
+         }
+         if (info.equals("–") && !l.isEmpty() && l.get(0).points() > 0) {
+            info = "♛ " + this.fmtPts(l.get(0).points()) + " P";
          }
          g.text(this.font, Theme.fit(this.font, info, cw - 24), cx + 21, cy + 16 + lift, info.startsWith("#1 ") ? GOLD : DIM, false);
          final int idx = i;
@@ -258,23 +265,14 @@ public class ContestScreen extends Screen {
       }
 
       int py = cy + 38;
-      if (data == null) {
-         String msg = Contest.loading ? Theme.tr("Lade Rangliste …", "Loading leaderboard …")
-            : this.lastWeek ? Theme.tr("Noch keine abgeschlossene Woche.", "No finished week yet.")
-            : Theme.tr("Der Contest startet bald (noch keine Daten).", "The contest starts soon (no data yet).");
+      List<Contest.Entry> list = data.lists().get(this.sel);
+      if (list.isEmpty()) {
+         String msg = Contest.loadedAt == 0L ? Theme.tr("Lade Rangliste …", "Loading leaderboard …")
+            : !Contest.error.isEmpty() ? Theme.tr("Rangliste gerade nicht erreichbar (", "Ranking not available right now (") + Contest.error + ")"
+            : this.lastWeek ? Theme.tr("Keine Ergebnisse von letzter Woche.", "No results from last week.")
+            : Theme.tr("Diese Woche hat noch niemand einen Boss gemeldet.", "Nobody has reported a boss this week yet.");
          g.centeredText(this.font, msg, x0 + W / 2, py + 50, DIM);
-         super.extractRenderState(g, mx, my, pt);
          return;
-      }
-      List<Contest.Entry> list = Contest.standings(data, Contest.KEYS[this.sel], !this.lastWeek);
-      if (!this.lastWeek) {
-         // Live: man selbst + die sichtbaren Top 10 direkt aus der Profil-API
-         List<String> lu = new ArrayList<>();
-         lu.add(Contest.myUuid());
-         for (int i = 0; i < list.size() && i < 10; i++) {
-            lu.add(list.get(i).uuid());
-         }
-         Contest.live(lu);
       }
       // Punkte-Anstieg merken (für „+N“-Blitz)
       for (Contest.Entry e : this.lastWeek ? List.<Contest.Entry>of() : list) {
@@ -286,7 +284,7 @@ public class ContestScreen extends Screen {
             v[2] = e.points() - v[0];
             v[0] = e.points();
             v[1] = now;
-            if (e.name().equalsIgnoreCase(me)) {
+            if (e.mine()) {
                sound(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.6F, 0.5F);
             }
          }
@@ -393,7 +391,7 @@ public class ContestScreen extends Screen {
          }
          this.head(g, e.uuid(), -size / 2, -size / 2, size, col);
          g.pose().popMatrix();
-         boolean mine = e.name().equalsIgnoreCase(me);
+         boolean mine = e.mine();
          g.centeredText(this.font, Theme.fit(this.font, e.name(), colW), hx, top - 15, mine ? GOLD : TEXT);
          String pts = this.fmtPts(e.points()) + " P";
          int pw = this.font.width(pts) + 8;
@@ -419,7 +417,7 @@ public class ContestScreen extends Screen {
       int yc = baseY + 10;
       int myRank = -1;
       for (int i = 0; i < list.size(); i++) {
-         if (list.get(i).name().equalsIgnoreCase(me)) {
+         if (list.get(i).mine()) {
             myRank = i;
          }
       }
@@ -451,7 +449,8 @@ public class ContestScreen extends Screen {
          g.fill(bx, yc + 10, bx + bw, yc + 14, Theme.alpha(-1, 25));
          g.fill(bx, yc + 10, bx + Math.max(2, (int)(bw * Math.min(1f, prog))), yc + 14, cardCol);
       } else {
-         g.text(this.font, Theme.tr("Du bist gleich dabei – Anmeldung läuft …", "You'll be in shortly – signing up …"), x0 + 22, yc + 8, DIM, false);
+         g.text(this.font, this.lastWeek ? Theme.tr("Letzte Woche warst du nicht dabei.", "You did not take part last week.")
+            : Theme.tr("Du machst nicht mit. Einschalten: Einstellungen → Slayer → Weekly contest", "You are not taking part. Turn it on: Settings → Slayer → Weekly contest"), x0 + 22, yc + 8, DIM, false);
       }
 
       // ===== Rangliste =====
@@ -488,7 +487,7 @@ public class ContestScreen extends Screen {
          Contest.Entry e = list.get(i);
          float in = ease((el - 900f - i * 60f) / 320f);
          int off = (int)((1f - in) * 30f);
-         boolean mine = e.name().equalsIgnoreCase(me);
+         boolean mine = e.mine();
          boolean medal = i < 3 && e.points() > 0;
          int rc = medal ? MEDAL[i] : t.color;
          int rx = x0 + 12 + off;
@@ -520,15 +519,10 @@ public class ContestScreen extends Screen {
          int nx = rx + 46;
          g.text(this.font, e.name(), nx, ry + 6, mine ? GOLD : TEXT, false);
          nx += this.font.width(e.name()) + 4;
-         if (!this.lastWeek && Contest.isLive(e.uuid())) {
+         if (!this.lastWeek && mine && Config.D.weeklyContest) {
             float pulse = 0.5f + 0.5f * (float)Math.sin(now / 250.0 + i);
             g.fill(nx, ry + 8, nx + 3, ry + 11, mix(0xFF1F6B3A, GREEN, pulse));
             nx += 6;
-         }
-         if (e.reset()) {
-            String rs = "(" + Theme.tr("Profil gewechselt", "profile changed") + ")";
-            g.text(this.font, rs, nx, ry + 6, Theme.alpha(DIM, 160), false);
-            nx += this.font.width(rs) + 4;
          }
          // Punkte + „+N“-Blitz
          String p = this.fmtPts(e.points());
@@ -563,21 +557,18 @@ public class ContestScreen extends Screen {
          }
          ry += 22;
       }
-      if (list.isEmpty()) {
-         g.text(this.font, Theme.tr("Noch keine Teilnehmer.", "No participants yet."), x0 + 16, ry + 2, DIM, false);
-         ry += 14;
-      }
       g.disableScissor();
       this.maxScroll = Math.max(0, ry + (int)this.scroll - bottom);
       if (tipE != null) {
          this.tierTip(g, tipE, mx, tipY, x0, W);
       }
 
-      long upd = Contest.num(data, "updated");
-      String foot = (upd > 0 ? Theme.tr("Rangliste aktualisiert vor ", "Ranking updated ") + Math.max(0, (now - upd) / 60000L) + Theme.tr(" min", " min ago") + " · " : "")
-         + Theme.tr("Jeder SkyNet-User macht automatisch mit (abschaltbar: Einstellungen → Slayer)", "Every SkyNet user joins automatically (opt out: Settings → Slayer)");
-      g.text(this.font, Theme.fit(this.font, foot, W - 24), x0 + 12, y0 + H - 13, DIM, false);
-      super.extractRenderState(g, mx, my, pt);
+      String off = Theme.tr("Abschalten: Einstellungen → Slayer", "Opt out: Settings → Slayer");
+      int ow = this.font.width(off);
+      String foot = !Contest.error.isEmpty() ? Theme.tr("Rangliste gerade nicht erreichbar (", "Ranking not available right now (") + Contest.error + ")"
+         : this.lastWeek ? Theme.tr("SkyNet zählt nur Bosse, die du mit der Mod machst", "SkyNet counts the bosses you do with the mod") : Contest.status(now);
+      g.text(this.font, Theme.fit(this.font, foot, W - 36 - ow), x0 + 12, y0 + H - 13, DIM, false);
+      g.text(this.font, off, x0 + W - 12 - ow, y0 + H - 13, Theme.alpha(DIM, 170), false);
    }
 
    /** Aufschlüsselung beim Drüberfahren: je Tier „Bosse × Punkte = Summe“ mit Balken, unten die Gesamtsumme. */
@@ -591,10 +582,11 @@ public class ContestScreen extends Screen {
       if (rows.isEmpty()) {
          return;
       }
-      int tw = 170;
+      String tip = Theme.tr("Höhere Tiers zählen doppelt so viel", "Higher tiers count twice as much");
+      int tw = Math.max(170, this.font.width(tip) + 12);
       int th = 18 + rows.size() * 12 + 14;
       int tx = Math.min(Math.max(x0 + 4, mx + 10), x0 + W - tw - 4);
-      int ty = ry + 22 + th > this.height - 4 ? ry - th - 2 : ry + 22;
+      int ty = ry + 22 + th > this.vh - 4 ? ry - th - 2 : ry + 22;
       Theme.round(g, tx - 1, ty - 1, tw + 2, th + 2, Theme.alpha(ACCENT, 160));
       vgrad(g, tx, ty, tw, th, 0xFA1C1236, 0xFA0E0920);
       g.text(this.font, e.name(), tx + 6, ty + 5, GOLD, false);
@@ -613,7 +605,7 @@ public class ContestScreen extends Screen {
          g.fill(tx + 92, y + 4, tx + 92 + Math.max(1, bw), y + 6, TIER_COL[k]);
          y += 12;
       }
-      g.text(this.font, Theme.tr("Höhere Tiers zählen doppelt so viel", "Higher tiers count twice as much"), tx + 6, y + 2, DIM, false);
+      g.text(this.font, tip, tx + 6, y + 2, DIM, false);
    }
 
    /** Kleine Info-Kapsel; gibt die x-Position dahinter zurück. */
@@ -630,7 +622,7 @@ public class ContestScreen extends Screen {
 
    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
       for (Object[] h : this.hits) {
-         if (this.over((int)e.x(), (int)e.y(), (Integer)h[0], (Integer)h[1], (Integer)h[2], (Integer)h[3])) {
+         if (this.over((int)(e.x() * this.f), (int)(e.y() * this.f), (Integer)h[0], (Integer)h[1], (Integer)h[2], (Integer)h[3])) {
             sound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0F, 0.4F);
             ((Runnable)h[4]).run();
             return true;

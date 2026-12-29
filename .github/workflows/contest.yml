@@ -1,7 +1,7 @@
 name: Weekly Slayer Contest
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,12 +15,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: main
+      - name: Tests
+        run: python3 main/contest/test_update.py
       - name: Daten-Branch holen
         run: |
           REPO="https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git"
           git clone -q --depth 1 --branch contest-data "$REPO" data || (mkdir -p data && cd data && git init -q -b contest-data && git remote add origin "$REPO")
-      - name: Kills holen
-        run: python3 main/contest/update.py main/contest/players.json data
+      - name: Meldungen einsammeln (ntfy.sh, keine Spielerprofile)
+        run: python3 main/contest/update.py data
       - name: Speichern (ein einzelner Commit, Branch waechst nicht)
         run: |
           cd data

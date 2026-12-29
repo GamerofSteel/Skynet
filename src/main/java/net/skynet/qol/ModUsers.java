@@ -256,7 +256,7 @@ public final class ModUsers {
       }
    }
 
-   private static boolean onHypixel(Minecraft mc) {
+   public static boolean onHypixel(Minecraft mc) {
       return Gui.inSkyBlock() || mc.getCurrentServer() != null && mc.getCurrentServer().ip != null
          && mc.getCurrentServer().ip.toLowerCase(Locale.ROOT).contains("hypixel.net");
    }

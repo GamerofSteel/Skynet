@@ -260,7 +260,10 @@ public class SlayerClient implements ClientModInitializer {
             }
             return net.minecraft.world.InteractionResult.PASS;
          });
-         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> Config.flush(true));
+         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
+            Safe.run("slayer contest", Contest::quit);
+            Config.flush(true);
+         });
          ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> Safe.run("slayer tick", () -> {
             Party.tick(mc);
 
@@ -297,6 +300,10 @@ public class SlayerClient implements ClientModInitializer {
 
             if (ticks % 4 == 0) {
                Safe.run("slayer entities", () -> Entities.tick(mc));
+            }
+
+            if (ticks % 20 == 0) {
+               Safe.run("slayer contest", () -> Contest.tick(mc));
             }
 
             if (ticks % 10 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> acs) {

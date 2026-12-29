@@ -600,7 +600,9 @@ public final class Slayer {
                addSpent(t, kill.cost);
             }
             Session.add(-kill.cost);
-            Contest.register(); // Weekly Contest: höchstens einmal am Tag, nur Name + UUID
+            if (net.skynet.qol.ModUsers.onHypixel(Minecraft.getInstance())) {
+               Contest.count(t, tier); // vor kills.add: der allererste Zähler übernimmt die gespeicherten Bosse
+            }
             questCost = 0L;
             questFree = false;
             questStarted = false;

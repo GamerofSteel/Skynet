@@ -1,209 +1,324 @@
 package net.skynet.slayer;
 
-import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.temporal.IsoFields;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 
 /**
- * Weekly Slayer Contest: liest week.json / last.json aus dem Branch contest-data (geschrieben von der GitHub Action,
- * Quelle: Boss-Kills je Tier aus der Profil-API). Nur lesen, nichts senden. Punkte: Tier 1 = 1 … Tier 5 = 5 pro Boss.
+ * Weekly Slayer Contest. SkyNet zählt die eigenen Bosse selbst (Slayer.onChat) und meldet den Stand der Woche über ntfy.sh.
+ * Die GitHub Action (contest/update.py) sammelt die Meldungen im Branch contest-data. Es werden keine Spielerprofile abgefragt.
+ * Woche: ab Montag 00:00 UTC. Punkte je Boss: T1 1, T2 2, T3 4, T4 8, T5 16.
+ * Meldung: "&lt;Woche&gt; &lt;UUID&gt; &lt;Name&gt; &lt;Gerät&gt; &lt;30 Zähler&gt;", immer der Gesamtstand der Woche auf diesem Gerät.
+ * Je Gerät zählt der höchste Stand, mehrere Geräte eines Spielers werden addiert.
  */
 public final class Contest {
-   public static final String BASE = "https://raw.githubusercontent.com/GamerofSteel/Skynet/contest-data/";
-   /** API-Schlüssel je Slayer, gleiche Reihenfolge wie SlayerType */
-   public static final String[] KEYS = {"zombie", "spider", "wolf", "enderman", "blaze", "vampire"};
+   /** Reihenfolge der Zähler, gleich in contest/update.py: Slayer × 5 + Tier − 1 */
    public static final SlayerType[] TYPES = {
       SlayerType.REVENANT, SlayerType.TARANTULA, SlayerType.SVEN, SlayerType.VOIDGLOOM, SlayerType.INFERNO, SlayerType.RIFTSTALKER
    };
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-   private static final long FRESH_MS = 120000L;
+   static final int COUNTERS = TYPES.length * 5;
+   private static String inbox = "https://ntfy.sh/skynet-contest-c2c0587ae3";
+   private static String api = "https://api.github.com/repos/GamerofSteel/Skynet/contents/";
+   private static String raw = "https://raw.githubusercontent.com/GamerofSteel/Skynet/contest-data/";
+   private static final long WEEK = 7L * 86400000L;
+   /** So lange nach Wochenende zählen Meldungen noch (auch in update.py) */
+   private static final long LATE = 2L * 86400000L;
+   /** Höchstens 1 Boss je 15 s seit Wochenstart, alles darüber ist erfunden (auch in update.py) */
+   private static final long FASTEST = 15000L;
+   private static final int MAX_DEVICES = 10;
+   private static final int MAX_PLAYERS = 1000;
+   private static final int MAX_BODY = 8 << 20;
+   /** Melden: in einer Welt höchstens alle 15 min, im Hauptmenü früher (dort ist die Runde vorbei) */
+   private static final long EVERY = 15L * 60000L;
+   private static final long EVERY_MENU = 60000L;
+   /** Auch ohne neue Bosse nochmal melden: ntfy.sh hebt Meldungen nur 12 h auf */
+   private static final long AGAIN = 6L * 3600000L;
+   private static final long RETRY = 10L * 60000L;
+   /** Lesen, nur solange das Fenster offen ist: Briefkasten jede Minute, Dateien der Auswertung alle 15 min */
+   private static final long POLL = 60000L;
+   private static final long FILES = 15L * 60000L;
+   private static final Pattern REPORT = Pattern.compile("(\\d{4}-W\\d{2}) ([0-9a-f]{32}) (\\w{1,16}) ([0-9a-f]{8}) (\\d{1,5}(?:,\\d{1,5}){29})");
+   private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{6,32}");
+   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).build();
 
-   public static volatile JsonObject week;
-   public static volatile JsonObject last;
-   public static volatile long loadedAt;
+   // Melden (nur Client-Thread)
+   private static String device;
+   private static boolean sending;
+   private static long lastSent;
+   private static long nextTry;
+   private static String sendError = "";
+
+   // Lesen
+   /** Woche + UUID → Spieler, nur im Lade-Thread */
+   private static final Map<String, Player> PLAYERS = new HashMap<>();
+   private static String lastId = "";
+   private static long filesAt;
+   private static volatile List<Player> shown = List.of();
+   private static final Board[] BOARDS = new Board[2];
    public static volatile boolean loading;
+   public static volatile long loadedAt;
+   /** Leer = letzter Abruf ging */
    public static volatile String error = "";
+   private static volatile long blockedUntil;
 
    private Contest() {
    }
 
-   public record Entry(String uuid, String name, int points, int[] perTier, boolean reset) {
+   /** Ein Spieler einer Woche: Gerät → Zähler. Die Arrays werden nie verändert, nur ersetzt. */
+   private record Player(String week, String uuid, String name, Map<String, int[]> devices) {
    }
 
-   /** Öffentlicher Briefkasten (ntfy.sh, ohne Konto): die GitHub Action liest Anmeldungen von hier. */
-   public static final String INBOX = "https://ntfy.sh/skynet-slayer-contest-7f3a9c2e";
+   /** Zeile der Rangliste eines Slayers */
+   public record Entry(String uuid, String name, int points, int[] perTier, boolean mine) {
+   }
 
-   /** Nach einem Slayer-Kill: Name + UUID melden, höchstens alle 20 h. Kein Chat, kein Befehl. */
-   public static void register() {
-      if (!Config.D.weeklyContest || System.currentTimeMillis() - Config.D.contestSentAt < 72000000L) {
-         return;
+   /** Rangliste einer Woche: je Slayer (wie TYPES) absteigend nach Punkten */
+   public record Board(long start, String week, List<List<Entry>> lists, long at) {
+   }
+
+   // ===== Woche =====
+
+   /** Montag 00:00 UTC der Woche, in der t liegt (der 1.1.1970 war ein Donnerstag). */
+   static long start(long t) {
+      return Math.floorDiv(t + 3L * 86400000L, WEEK) * WEEK - 3L * 86400000L;
+   }
+
+   /** ISO-Woche, zum Beispiel 2026-W53. */
+   static String week(long start) {
+      LocalDate d = Instant.ofEpochMilli(start).atZone(ZoneOffset.UTC).toLocalDate();
+      return String.format(Locale.ROOT, "%d-W%02d", d.get(IsoFields.WEEK_BASED_YEAR), d.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+   }
+
+   /** Restzeit der Woche als „3d 4h“. */
+   public static String left(long start, long now) {
+      long ms = Math.max(0L, start + WEEK - now);
+      long h = ms / 3600000L;
+      return h >= 24L ? h / 24L + "d " + h % 24L + "h" : h + "h " + ms / 60000L % 60L + "m";
+   }
+
+   // ===== Zählen =====
+
+   public static String myUuid() {
+      Minecraft mc = Minecraft.getInstance();
+      UUID id = mc.getUser() == null ? null : mc.getUser().getProfileId();
+      return id == null ? "" : id.toString().replace("-", "");
+   }
+
+   /** Ein eigener Boss ist tot. Aufrufen, bevor er in Config.D.kills steht. */
+   static void count(SlayerType type, int tier) {
+      int i = index(type == null ? "" : type.name(), tier);
+      if (i >= 0 && !myUuid().isEmpty()) {
+         current(System.currentTimeMillis()).kills[i]++;
+         Config.save();
       }
-      net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-      if (mc.getUser() == null || mc.getUser().getProfileId() == null) {
-         return;
-      }
-      String uuid = norm(mc.getUser().getProfileId().toString());
-      String name = mc.getUser().getName();
-      Config.D.contestSentAt = System.currentTimeMillis();
-      Config.save();
-      CompletableFuture.runAsync(() -> {
-         try {
-            // Startstand mitschicken: so zählt alles ab jetzt, auch wenn die Action erst später läuft
-            String snap = "";
-            try {
-               String url = "https://sky.coflnet.com/api/profile/" + uuid + "/auto?maxAge="
-                  + java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.now().minusSeconds(60L).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
-               HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(20)).header("User-Agent", "SkyNet").GET().build(),
-                  HttpResponse.BodyHandlers.ofString());
-               if (r.statusCode() == 200) {
-                  snap = encode(bosses(JsonParser.parseString(r.body()).getAsJsonObject()));
-               }
-            } catch (Exception ignored) {
-            }
-            String body = uuid + " " + name + (snap.isEmpty() ? "" : " " + snap);
-            HttpRequest rq = HttpRequest.newBuilder(URI.create(INBOX)).timeout(Duration.ofSeconds(15)).header("User-Agent", "SkyNet")
-               .POST(HttpRequest.BodyPublishers.ofString(body)).build();
-            HTTP.send(rq, HttpResponse.BodyHandlers.discarding());
-            loadedAt = 0L; // Fenster offen: gleich neu laden, damit man sich selbst sofort sieht
-         } catch (Exception e) {
-            Config.D.contestSentAt = 0L; // beim nächsten Kill nochmal
+   }
+
+   private static int index(String type, int tier) {
+      for (int i = 0; i < TYPES.length; i++) {
+         if (TYPES[i].name().equals(type)) {
+            return tier < 1 || tier > 5 ? -1 : i * 5 + tier - 1;
          }
-      });
+      }
+      return -1;
    }
 
-   /** slayer.slayer_bosses aus einer Profil-Antwort oder null. */
-   static JsonObject bosses(JsonObject m) {
-      JsonObject sl = m != null && m.has("slayer") && m.get("slayer").isJsonObject() ? m.getAsJsonObject("slayer") : null;
-      return sl != null && sl.has("slayer_bosses") && sl.get("slayer_bosses").isJsonObject() ? sl.getAsJsonObject("slayer_bosses") : null;
+   /** Eigener Zähler dieser Woche. Der allererste fängt mit den Bossen an, die SkyNet diese Woche schon gespeichert hat. */
+   private static Config.ContestCount current(long now) {
+      Config.ContestCount c = own(start(now));
+      if (c == null) {
+         c = new Config.ContestCount();
+         c.start = start(now);
+         c.uuid = myUuid();
+         c.device = device();
+         if (Config.D.contest.isEmpty()) {
+            for (Config.Kill k : Config.D.kills) {
+               int i = index(k.slayer, k.tier);
+               if (i >= 0 && k.at >= c.start) {
+                  c.kills[i]++;
+               }
+            }
+         }
+         long old = c.start - WEEK;
+         Config.D.contest.removeIf(o -> o.start < old);
+         Config.D.contest.add(c);
+         Config.save();
+      }
+      c.name = Minecraft.getInstance().getUser().getName();
+      return c;
    }
 
-   static int[] bossTiers(JsonObject sb, String key) {
-      int[] out = new int[5];
-      JsonObject b = sb != null && sb.has(key) && sb.get(key).isJsonObject() ? sb.getAsJsonObject(key) : null;
-      for (int t = 0; t < 5 && b != null; t++) {
-         String k = "boss_kills_tier_" + t;
-         out[t] = b.has(k) ? b.get(k).getAsInt() : 0;
+   private static Config.ContestCount own(long start) {
+      String me = myUuid();
+      for (Config.ContestCount c : Config.D.contest) {
+         if (c.start == start && c.uuid.equals(me) && c.device.equals(device())) {
+            return c;
+         }
+      }
+      return null;
+   }
+
+   /** Nummer dieser Installation. Ordner und PC gehören dazu: eine kopierte Config zählt von null an statt doppelt. */
+   static String device() {
+      if (device == null) {
+         if (Config.D.contestId.isEmpty()) {
+            Config.D.contestId = UUID.randomUUID().toString();
+            Config.save();
+         }
+         device = String.format("%08x", (Config.D.contestId + FabricLoader.getInstance().getGameDir().toAbsolutePath() + System.getenv("COMPUTERNAME")).hashCode());
+      }
+      return device;
+   }
+
+   private static int sum(int[] kills) {
+      return Arrays.stream(kills).sum();
+   }
+
+   private static int[] max(int[] a, int[] b) {
+      int[] out = a.clone();
+      for (int i = 0; i < out.length; i++) {
+         out[i] = Math.max(a[i], b[i]);
       }
       return out;
    }
 
-   /** „z0,z1,z2,z3,z4;s0,…“ in KEYS-Reihenfolge. */
-   static String encode(JsonObject sb) {
-      if (sb == null) {
-         return "";
-      }
-      StringBuilder s = new StringBuilder();
-      for (int i = 0; i < KEYS.length; i++) {
-         int[] t = bossTiers(sb, KEYS[i]);
-         s.append(i > 0 ? ";" : "").append(t[0]).append(',').append(t[1]).append(',').append(t[2]).append(',').append(t[3]).append(',').append(t[4]);
+   // ===== Melden =====
+
+   static String message(Config.ContestCount c) {
+      StringBuilder s = new StringBuilder(week(c.start)).append(' ').append(c.uuid).append(' ').append(c.name).append(' ').append(c.device);
+      for (int i = 0; i < COUNTERS; i++) {
+         s.append(i == 0 ? ' ' : ',').append(c.kills[i]);
       }
       return s.toString();
    }
 
-   /** Gegenstück zu encode: [Slayer][Tier] oder null. */
-   static int[][] decode(String s) {
-      try {
-         String[] sl = s.split(";");
-         if (sl.length != KEYS.length) {
-            return null;
+   /** Darf diese Zählung raus? Nur eigene, von echten Accounts (UUID Version 4) und nicht zu spät. */
+   private static boolean valid(Config.ContestCount c, long now) {
+      return sum(c.kills) > 0 && now < c.start + WEEK + LATE && c.uuid.charAt(12) == '4' && c.device.equals(device());
+   }
+
+   /** Jede Sekunde aus dem Client-Tick, auch im Hauptmenü. */
+   static void tick(Minecraft mc) {
+      if (!Config.D.weeklyContest || myUuid().isEmpty()) {
+         return;
+      }
+      long now = System.currentTimeMillis();
+      current(now);
+      if (sending || now < nextTry || now - lastSent < (mc.level == null ? EVERY_MENU : EVERY)) {
+         return;
+      }
+      for (Config.ContestCount c : Config.D.contest) {
+         int sum = sum(c.kills);
+         if (valid(c, now) && (sum > c.sent || now - c.sentAt >= AGAIN)) {
+            sending = true;
+            post(c).whenComplete((code, e) -> mc.execute(() -> {
+               sent(c, sum, code == null ? e : null, code == null ? 0 : code);
+               sending = false;
+            }));
+            return;
          }
-         int[][] out = new int[KEYS.length][5];
-         for (int i = 0; i < sl.length; i++) {
-            String[] t = sl[i].split(",");
-            for (int k = 0; k < 5; k++) {
-               out[i][k] = Integer.parseInt(t[k].trim());
+      }
+   }
+
+   /** Beim Beenden: was noch nicht gemeldet ist, höchstens 2 s lang versuchen. Sonst geht es beim nächsten Start raus. */
+   static void quit() {
+      long now = System.currentTimeMillis();
+      if (!Config.D.weeklyContest || now < nextTry) {
+         return;
+      }
+      for (Config.ContestCount c : Config.D.contest) {
+         int sum = sum(c.kills);
+         if (valid(c, now) && sum > c.sent) {
+            try {
+               sent(c, sum, null, post(c).get(2L, TimeUnit.SECONDS));
+            } catch (Exception e) {
+               return;
             }
          }
-         return out;
-      } catch (Exception e) {
-         return null;
       }
    }
 
-   /** Anmeldung aus dem Briefkasten: noch nicht von der Action verarbeitet. */
-   public record Signup(String uuid, String name, int[][] snap, long at) {
+   private static CompletableFuture<Integer> post(Config.ContestCount c) {
+      return HTTP.sendAsync(HttpRequest.newBuilder(URI.create(inbox)).timeout(Duration.ofSeconds(20L)).header("User-Agent", "SkyNet").header("Firebase", "no")
+         .POST(HttpRequest.BodyPublishers.ofString(message(c))).build(), HttpResponse.BodyHandlers.discarding()).orTimeout(30L, TimeUnit.SECONDS).thenApply(HttpResponse::statusCode);
    }
 
-   public static volatile List<Signup> signups = List.of();
-
-   /** Anmeldungen der letzten 12 h direkt aus dem Briefkasten (neue Spieler erscheinen sofort). */
-   static List<Signup> readInbox() {
-      List<Signup> out = new ArrayList<>();
-      try {
-         HttpResponse<String> r = HTTP.send(HttpRequest.newBuilder(URI.create(INBOX + "/json?poll=1&since=12h")).timeout(Duration.ofSeconds(15))
-            .header("User-Agent", "SkyNet").GET().build(), HttpResponse.BodyHandlers.ofString());
-         if (r.statusCode() != 200) {
-            return signups;
-         }
-         for (String line : r.body().split("\n")) {
-            Signup s = parseSignup(line);
-            if (s != null) {
-               out.removeIf(o -> o.uuid().equals(s.uuid()));
-               out.add(s);
-            }
-         }
-      } catch (Exception e) {
-         return signups;
-      }
-      return out;
-   }
-
-   static Signup parseSignup(String line) {
-      try {
-         JsonObject ev = JsonParser.parseString(line).getAsJsonObject();
-         if (!"message".equals(ev.get("event").getAsString())) {
-            return null;
-         }
-         String[] p = ev.get("message").getAsString().trim().split("\\s+");
-         if (p.length < 2 || !p[0].matches("[0-9a-f]{32}") || !p[1].matches("[A-Za-z0-9_]{2,16}")) {
-            return null;
-         }
-         return new Signup(p[0], p[1], p.length >= 3 ? decode(p[2]) : null, ev.get("time").getAsLong() * 1000L);
-      } catch (Exception e) {
-         return null;
+   private static void sent(Config.ContestCount c, int sum, Throwable e, int code) {
+      long now = System.currentTimeMillis();
+      if (code == 200) {
+         c.sent = sum;
+         c.sentAt = now;
+         lastSent = now;
+         sendError = "";
+         Config.save();
+      } else { // nicht als gemeldet merken
+         nextTry = now + RETRY;
+         sendError = e == null ? "HTTP " + code : reason(e);
       }
    }
 
-   /** Plausibel: höchstens 1 Boss pro 15 s seit dem Zeitpunkt t (+2 Puffer). Zu kleiner Startwert wird angehoben. */
-   static int[] clampBase(int[] base, int[] cur, long sinceMs) {
-      long lim = Math.max(0L, sinceMs) / 15000L + 2L;
-      int[] b = base.clone();
-      for (int t = 0; t < 5; t++) {
-         if (cur[t] - b[t] > lim) {
-            b[t] = (int)(cur[t] - lim);
-         }
-      }
-      return b;
+   private static String reason(Throwable e) {
+      Throwable t = e.getCause() != null ? e.getCause() : e;
+      return t.getMessage() != null && t.getMessage().startsWith("HTTP ") ? t.getMessage() : t.getClass().getSimpleName();
    }
 
-   /** Laden, wenn älter als 2 min (nur wenn das Fenster offen ist). */
-   public static void refresh(boolean force) {
-      if (loading || !force && System.currentTimeMillis() - loadedAt < FRESH_MS) {
+   /** Für das Fenster: sind die eigenen Punkte schon bei den anderen? */
+   public static String status(long now) {
+      Config.ContestCount c = own(start(now));
+      if (!Config.D.weeklyContest || c == null) {
+         return Theme.tr("Du machst nicht mit", "You are not taking part");
+      }
+      int sum = sum(c.kills);
+      if (sum == 0) {
+         return Theme.tr("Dein erster Boss bringt dich in die Rangliste", "Your first boss puts you on the ranking");
+      }
+      if (sum <= c.sent) {
+         return Theme.tr("Deine Punkte sind gemeldet (vor " + (now - c.sentAt) / 60000L + " min)", "Your points were sent " + (now - c.sentAt) / 60000L + " min ago");
+      }
+      long min = Math.max(0L, Math.max(nextTry, lastSent + EVERY) - now + 59999L) / 60000L;
+      if (!sendError.isEmpty() && now < nextTry) {
+         return Theme.tr("Melden ging nicht (" + sendError + "), neuer Versuch in " + min + " min", "Sending failed (" + sendError + "), next try in " + min + " min");
+      }
+      return min == 0L ? Theme.tr("Deine Punkte werden gerade gemeldet", "Sending your points")
+         : Theme.tr("Neue Punkte gehen in " + min + " min an die anderen", "New points go out to the others in " + min + " min");
+   }
+
+   // ===== Lesen =====
+
+   /** Vom Fenster in jedem Bild: lädt höchstens einmal pro Minute. */
+   public static void refresh() {
+      long now = System.currentTimeMillis();
+      if (loading || now - loadedAt < POLL) {
          return;
       }
       loading = true;
       CompletableFuture.runAsync(() -> {
          try {
-            JsonObject w = fetch("week.json");
-            // letzte Woche ändert sich kaum: höchstens alle 30 min (schont das GitHub-Limit von 60 Abrufen/h)
-            if (last == null || System.currentTimeMillis() - lastAt > 1800000L) {
-               last = fetch("last.json");
-               lastAt = System.currentTimeMillis();
-            }
-            week = w;
-            signups = readInbox();
-            error = w == null ? "no data yet" : "";
-         } catch (Exception e) {
-            error = String.valueOf(e.getMessage());
+            error = load(now);
+         } catch (Throwable e) {
+            error = reason(e);
          } finally {
             loadedAt = System.currentTimeMillis();
             loading = false;
@@ -211,211 +326,201 @@ public final class Contest {
       });
    }
 
-   private static volatile long lastAt;
-
-   /** Erst über die GitHub-API (frisch), bei Limit/Fehler über raw.githubusercontent (bis ~5 min Cache). */
-   static JsonObject fetch(String file) throws Exception {
-      try {
-         HttpRequest api = HttpRequest.newBuilder(URI.create("https://api.github.com/repos/GamerofSteel/Skynet/contents/" + file + "?ref=contest-data"))
-            .timeout(Duration.ofSeconds(15)).header("User-Agent", "SkyNet").header("Accept", "application/vnd.github.raw").GET().build();
-         HttpResponse<String> a = HTTP.send(api, HttpResponse.BodyHandlers.ofString());
-         if (a.statusCode() == 200) {
-            return JsonParser.parseString(a.body()).getAsJsonObject();
-         }
-         if (a.statusCode() == 404) {
-            return null;
-         }
-      } catch (Exception ignored) {
-      }
-      HttpRequest rq = HttpRequest.newBuilder(URI.create(BASE + file + "?t=" + System.currentTimeMillis() / 60000L))
-         .timeout(Duration.ofSeconds(15)).header("User-Agent", "SkyNet").GET().build();
-      HttpResponse<String> r = HTTP.send(rq, HttpResponse.BodyHandlers.ofString());
-      if (r.statusCode() == 404) {
-         return null;
-      }
-      if (r.statusCode() != 200) {
-         throw new IllegalStateException("HTTP " + r.statusCode());
-      }
-      return JsonParser.parseString(r.body()).getAsJsonObject();
-   }
-
-   static int[] tiers(JsonObject o, String key) {
-      int[] out = new int[5];
-      if (o != null && o.has(key) && o.get(key).isJsonArray()) {
-         JsonArray a = o.getAsJsonArray(key);
-         for (int i = 0; i < 5 && i < a.size(); i++) {
-            out[i] = a.get(i).getAsInt();
-         }
-      }
-      return out;
-   }
-
-   /** Live-Kills (uuid → {slayer_bosses, Zeit}), nur solange das Fenster offen ist. */
-   private static final java.util.Map<String, Object[]> LIVE = new java.util.concurrent.ConcurrentHashMap<>();
-   private static volatile boolean liveRunning;
-
-   public static String norm(String uuid) {
-      return uuid == null ? "" : uuid.replace("-", "").toLowerCase(java.util.Locale.ROOT);
-   }
-
-   public static String myUuid() {
-      net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-      return mc.getUser() == null || mc.getUser().getProfileId() == null ? "" : norm(mc.getUser().getProfileId().toString());
-   }
-
-   /** Aktuelle Kills der angezeigten Spieler direkt aus der Profil-API (≥ 60 s alt, nacheinander, eigener Account erzwungen frisch). */
-   public static void live(List<String> uuids) {
-      if (liveRunning) {
-         return;
-      }
-      long now = System.currentTimeMillis();
-      List<String> due = new ArrayList<>();
-      for (String u : uuids) {
-         Object[] v = LIVE.get(norm(u));
-         if (v == null || now - (Long)v[1] >= 60000L) {
-            due.add(norm(u));
-         }
-      }
-      if (due.isEmpty()) {
-         return;
-      }
-      liveRunning = true;
-      String me = myUuid();
-      CompletableFuture.runAsync(() -> {
+   /** Dateien der Auswertung, dazu alles, was seitdem im Briefkasten liegt. Fällt eins aus, zählt das andere. Zurück: Fehler oder leer. */
+   private static String load(long now) {
+      long start = start(now);
+      String cur = week(start);
+      String prev = week(start - WEEK);
+      PLAYERS.values().removeIf(p -> !p.week.equals(cur) && !p.week.equals(prev));
+      String err = "";
+      long updated = 0L;
+      if (now - filesAt >= FILES) {
          try {
-            for (String u : due) {
-               String url = "https://sky.coflnet.com/api/profile/" + u + "/auto";
-               // immer frisch erzwingen: ohne maxAge liefert die Profil-API oft einen alten Stand (Punkte der anderen blieben 0)
-               url += "?maxAge=" + java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.now().minusSeconds((u.equals(me) ? 60L : 90L)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS));
-               try {
-                  HttpRequest rq = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15)).header("User-Agent", "SkyNet").GET().build();
-                  HttpResponse<String> r = HTTP.send(rq, HttpResponse.BodyHandlers.ofString());
-                  if (r.statusCode() == 200) {
-                     JsonObject m = JsonParser.parseString(r.body()).getAsJsonObject();
-                     JsonObject sl = m.has("slayer") && m.get("slayer").isJsonObject() ? m.getAsJsonObject("slayer") : null;
-                     JsonObject sb = sl != null && sl.has("slayer_bosses") && sl.get("slayer_bosses").isJsonObject() ? sl.getAsJsonObject("slayer_bosses") : null;
-                     if (sb != null) {
-                        LIVE.put(u, new Object[]{sb, System.currentTimeMillis()});
-                     }
-                  } else if (r.statusCode() == 429) {
-                     break; // Limit: beim nächsten Mal weiter
-                  }
-                  Thread.sleep(400L);
-               } catch (Exception ignored) {
-               }
-            }
-         } finally {
-            liveRunning = false;
+            updated = Math.max(file("contest.json"), file("contest-last.json"));
+            filesAt = now;
+         } catch (Exception e) {
+            err = reason(e);
          }
-      });
+      }
+      if (now >= blockedUntil) {
+         try {
+            String since = !lastId.isEmpty() ? lastId : now - updated < 12L * 3600000L ? String.valueOf(updated / 1000L - 300L) : "12h";
+            String body = get(inbox + "/json?poll=1&since=" + since);
+            for (String line : body == null ? new String[0] : body.split("\n")) {
+               line(line, start);
+            }
+         } catch (Exception e) {
+            err = reason(e);
+            if (err.equals("HTTP 429")) {
+               blockedUntil = now + RETRY;
+            }
+         }
+      }
+      List<Player> out = new ArrayList<>();
+      for (Player p : PLAYERS.values()) {
+         out.add(new Player(p.week, p.uuid, p.name, Map.copyOf(p.devices)));
+      }
+      shown = out;
+      return err;
    }
 
-   /** Live-Kills je Tier für einen Slayer oder null. */
-   static int[] liveTiers(String uuid, String key) {
-      Object[] v = LIVE.get(norm(uuid));
-      if (v == null) {
-         return null;
+   /** Eine Datei der Auswertung übernehmen. Zurück: Zeit der Auswertung, 0 = gibt es nicht. */
+   private static long file(String name) throws Exception {
+      String s;
+      try {
+         s = get(api + name + "?ref=contest-data", "Accept", "application/vnd.github.raw");
+      } catch (Exception e) { // GitHub erlaubt nur 60 Abrufe pro Stunde
+         s = get(raw + name + "?t=" + System.currentTimeMillis() / 60000L);
       }
-      JsonObject sb = (JsonObject)v[0];
-      JsonObject b = sb.has(key) && sb.get(key).isJsonObject() ? sb.getAsJsonObject(key) : new JsonObject();
-      int[] out = new int[5];
-      for (int t = 0; t < 5; t++) {
-         String k = "boss_kills_tier_" + t;
-         out[t] = b.has(k) ? b.get(k).getAsInt() : 0;
+      if (s == null) {
+         return 0L;
+      }
+      JsonObject o = JsonParser.parseString(s).getAsJsonObject();
+      for (JsonElement e : o.getAsJsonArray("players")) {
+         JsonObject p = e.getAsJsonObject();
+         for (Map.Entry<String, JsonElement> d : p.getAsJsonObject("dev").entrySet()) {
+            add(o.get("week").getAsString(), p.get("uuid").getAsString(), p.get("name").getAsString(), d.getKey(), decode(d.getValue().getAsString()), Long.MAX_VALUE);
+         }
+      }
+      return o.get("updated").getAsLong();
+   }
+
+   /** Eine JSON-Zeile von ntfy.sh. Dort kann jeder schreiben, deshalb zählt nur das genaue Format in der richtigen Woche. */
+   private static void line(String line, long start) {
+      try {
+         JsonObject o = JsonParser.parseString(line).getAsJsonObject();
+         if (!"message".equals(o.get("event").getAsString())) {
+            return;
+         }
+         if (ID.matcher(o.get("id").getAsString()).matches()) {
+            lastId = o.get("id").getAsString();
+         }
+         Matcher m = REPORT.matcher(o.get("message").getAsString());
+         if (!m.matches()) {
+            return;
+         }
+         for (long from : new long[]{start, start - WEEK}) {
+            long since = o.get("time").getAsLong() * 1000L - from;
+            if (m.group(1).equals(week(from)) && since >= 0L && since < WEEK + LATE) {
+               add(m.group(1), m.group(2), m.group(3), m.group(4), decode(m.group(5)), Math.min(since, WEEK) / FASTEST + 2L);
+            }
+         }
+      } catch (RuntimeException ignored) {
+         // kaputte Zeile
+      }
+   }
+
+   /** Je Gerät der höchste Stand. Käme der Spieler damit über limit Bosse, wird die Meldung verworfen. */
+   private static void add(String week, String uuid, String name, String dev, int[] kills, long limit) {
+      Player p = PLAYERS.get(week + uuid);
+      int[] now = p != null && p.devices.containsKey(dev) ? max(p.devices.get(dev), kills) : kills;
+      long total = sum(now);
+      if (p != null) {
+         for (Map.Entry<String, int[]> d : p.devices.entrySet()) {
+            total += d.getKey().equals(dev) ? 0 : sum(d.getValue());
+         }
+      }
+      if (total > limit || p != null && !p.devices.containsKey(dev) && p.devices.size() >= MAX_DEVICES) {
+         return;
+      }
+      if (p == null) {
+         if (PLAYERS.size() >= MAX_PLAYERS) {
+            return;
+         }
+         p = new Player(week, uuid, name, new HashMap<>());
+         PLAYERS.put(week + uuid, p);
+      }
+      p.devices.put(dev, now);
+   }
+
+   private static int[] decode(String s) {
+      int[] out = Arrays.stream(s.split(",")).mapToInt(Integer::parseInt).toArray();
+      if (out.length != COUNTERS) {
+         throw new IllegalArgumentException(s);
       }
       return out;
    }
 
-   public static boolean isLive(String uuid) {
-      return LIVE.containsKey(norm(uuid));
+   /** Text oder null bei 404. Nach 30 s ist Schluss: das Zeitlimit von HttpRequest gilt nur, bis die Antwort anfängt. */
+   private static String get(String url, String... header) throws Exception {
+      HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(15L)).header("User-Agent", "SkyNet");
+      if (header.length > 0) {
+         b.headers(header);
+      }
+      CompletableFuture<HttpResponse<String>> f = HTTP.sendAsync(b.build(), HttpResponse.BodyHandlers.limiting(HttpResponse.BodyHandlers.ofString(), MAX_BODY));
+      try {
+         HttpResponse<String> r = f.get(30L, TimeUnit.SECONDS);
+         if (r.statusCode() != 200 && r.statusCode() != 404) {
+            throw new IOException("HTTP " + r.statusCode());
+         }
+         return r.statusCode() == 404 ? null : r.body();
+      } finally {
+         f.cancel(true);
+      }
    }
 
-   /** Punkte = Σ (Tier) × neue Kills; nie negativ. */
-   public static int points(int[] base, int[] cur) {
+   // ===== Rangliste =====
+
+   /** Rangliste dieser oder letzter Woche, der eigene Stand kommt direkt aus dem Zähler. Zweimal pro Sekunde neu. */
+   public static Board board(boolean last) {
+      long now = System.currentTimeMillis();
+      Board b = BOARDS[last ? 1 : 0];
+      if (b == null || Math.abs(now - b.at) >= 500L) {
+         b = build(start(now) - (last ? WEEK : 0L), now);
+         BOARDS[last ? 1 : 0] = b;
+      }
+      return b;
+   }
+
+   private static Board build(long start, long now) {
+      String week = week(start);
+      String me = myUuid();
+      Config.ContestCount own = Config.D.weeklyContest ? own(start) : null;
+      List<List<Entry>> lists = new ArrayList<>();
+      for (int i = 0; i < TYPES.length; i++) {
+         lists.add(new ArrayList<>());
+      }
+      boolean found = false;
+      for (Player p : shown) {
+         if (!p.week.equals(week)) {
+            continue;
+         }
+         boolean mine = p.uuid.equals(me);
+         Map<String, int[]> dev = p.devices;
+         if (mine && own != null) {
+            dev = new HashMap<>(dev);
+            dev.merge(own.device, own.kills, Contest::max);
+         }
+         int[] kills = new int[COUNTERS];
+         for (int[] k : dev.values()) {
+            for (int i = 0; i < COUNTERS; i++) {
+               kills[i] += k[i];
+            }
+         }
+         rows(lists, p.uuid, p.name, kills, mine);
+         found |= mine;
+      }
+      if (!found && own != null && (start == start(now) || sum(own.kills) > 0)) {
+         rows(lists, me, own.name, own.kills, true);
+      }
+      for (List<Entry> l : lists) {
+         l.sort((a, b) -> a.points != b.points ? Integer.compare(b.points, a.points) : a.name.compareToIgnoreCase(b.name));
+      }
+      return new Board(start, week, lists, now);
+   }
+
+   private static void rows(List<List<Entry>> lists, String uuid, String name, int[] kills, boolean mine) {
+      for (int i = 0; i < TYPES.length; i++) {
+         int[] t = Arrays.copyOfRange(kills, i * 5, i * 5 + 5);
+         lists.get(i).add(new Entry(uuid, name, points(t), t, mine));
+      }
+   }
+
+   static int points(int[] perTier) {
       int p = 0;
       for (int t = 0; t < 5; t++) {
-         p += (1 << t) * Math.max(0, cur[t] - base[t]);
+         p += perTier[t] << t;
       }
       return p;
-   }
-
-   /** Rangliste eines Slayers (absteigend nach Punkten, dann Name). */
-   public static List<Entry> standings(JsonObject data, String key) {
-      List<Entry> out = new ArrayList<>();
-      if (data == null || !data.has("players")) {
-         return out;
-      }
-      for (JsonElement e : data.getAsJsonArray("players")) {
-         JsonObject p = e.getAsJsonObject();
-         int[] b = tiers(p.getAsJsonObject("base"), key);
-         int[] c = tiers(p.getAsJsonObject("cur"), key);
-         int[] lv = liveTiers(p.get("uuid").getAsString(), key);
-         if (lv != null) {
-            boolean same = true; // gleiches Profil: live nie kleiner als der Datei-Stand
-            for (int t = 0; t < 5; t++) {
-               same &= lv[t] >= c[t];
-            }
-            if (same) {
-               c = lv;
-            }
-         }
-         int[] d = new int[5];
-         for (int t = 0; t < 5; t++) {
-            d[t] = Math.max(0, c[t] - b[t]);
-         }
-         out.add(new Entry(p.get("uuid").getAsString(), p.get("name").getAsString(), points(b, c), d, p.has("reset") && p.get("reset").getAsBoolean()));
-      }
-      return sorted(out);
-   }
-
-   /** Wie standings, plus frische Anmeldungen aus dem Briefkasten, die die Action noch nicht verarbeitet hat. */
-   public static List<Entry> standings(JsonObject data, String key, boolean withSignups) {
-      List<Entry> out = new ArrayList<>(standings(data, key));
-      if (!withSignups || data == null) {
-         return out;
-      }
-      java.util.Set<String> have = new java.util.HashSet<>();
-      for (Entry e : out) {
-         have.add(norm(e.uuid()));
-      }
-      int idx = java.util.Arrays.asList(KEYS).indexOf(key);
-      long start = num(data, "start");
-      long now = System.currentTimeMillis();
-      for (Signup s : signups) {
-         if (have.contains(s.uuid()) || s.at() < start) {
-            continue;
-         }
-         int[] lv = liveTiers(s.uuid(), key);
-         int[] b = s.snap() != null ? s.snap()[idx] : lv;
-         if (b == null) {
-            out.add(new Entry(s.uuid(), s.name(), 0, new int[5], false));
-            continue;
-         }
-         int[] c = lv != null ? lv : b;
-         b = clampBase(b, c, now - s.at());
-         int[] d = new int[5];
-         for (int t = 0; t < 5; t++) {
-            d[t] = Math.max(0, c[t] - b[t]);
-         }
-         out.add(new Entry(s.uuid(), s.name(), points(b, c), d, false));
-      }
-      return sorted(out);
-   }
-
-   static List<Entry> sorted(List<Entry> out) {
-      out.sort((a, b) -> a.points() != b.points() ? Integer.compare(b.points(), a.points()) : a.name().compareToIgnoreCase(b.name()));
-      return out;
-   }
-
-   public static long num(JsonObject o, String k) {
-      return o != null && o.has(k) ? o.get(k).getAsLong() : 0L;
-   }
-
-   /** Restzeit bis Wochenende (Mo 00:00 UTC) als „3T 4h“. */
-   public static String left(JsonObject data, long now) {
-      long end = num(data, "start") + 7L * 86400000L;
-      long ms = Math.max(0L, end - now);
-      long h = ms / 3600000L;
-      return h >= 24 ? h / 24 + "d " + h % 24 + "h" : h + "h " + ms / 60000L % 60 + "m";
    }
 }
