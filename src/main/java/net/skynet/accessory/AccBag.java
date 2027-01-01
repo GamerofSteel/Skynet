@@ -204,7 +204,8 @@ public final class AccBag {
       return p;
    }
 
-   private static String owner() {
+   /** Spieler und Profil, unter dem gemerkt wird. */
+   public static String owner() {
       return uuid() + "/" + profile();
    }
 
@@ -320,6 +321,11 @@ public final class AccBag {
       @Override
       public String tier(String id) {
          return Data.tier(id);
+      }
+
+      @Override
+      public boolean open(String npc) {
+         return AccShops.open(npc, System.currentTimeMillis());
       }
 
       @Override

@@ -67,7 +67,7 @@ public final class AccPanel {
       });
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> acs && !Gui.foreign(screen)) {
-            AccHook.draw(acs);
+            net.skynet.qol.PanelHook.draw(acs, "accessories", (g, mx, my) -> draw(acs, g, mx, my));
             ScreenMouseEvents.allowMouseClick(screen).register((sc, e) -> Safe.get("accessories click", () -> !click(acs, e.x(), e.y(), Mc.button(e)), true));
             ScreenMouseEvents.allowMouseScroll(screen).register((sc, x, y, sx, sy) -> Safe.get("accessories scroll", () -> !scroll(acs, x, y, sy), true));
          }

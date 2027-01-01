@@ -15,18 +15,18 @@ import java.util.Set;
 
 /** Feste Accessoire-Daten: Reihen (accessories.txt) sowie Rezepte, Händler und Anforderungen (accessory-data.txt). */
 public final class AccData {
-   /** Ein Weg, das Teil zu bekommen. kind: c Werkbank, f Forge, a Amboss, t Tausch, n Händler (who). */
+   /** Ein Weg, das Teil zu bekommen. kind: c Werkbank, f Forge, a Amboss, n Händler (who). */
    public record Way(char kind, String who, Map<String, Double> needs) {
    }
 
-   public record Info(String tier, boolean soulbound, boolean noRecomb, boolean quest, String req, List<Way> ways) {
+   public record Info(String tier, boolean soulbound, boolean noRecomb, boolean quest, String req, List<Way> ways, String from) {
    }
 
    /** Reihe und Stufe; gleiche Stufe = gleichwertig, nur eins davon zählt. */
    public record Spot(String family, int rank) {
    }
 
-   private static final Info NONE = new Info(null, false, false, false, "", List.of());
+   private static final Info NONE = new Info(null, false, false, false, "", List.of(), "");
    private static final String[] SUFFIX = {" Talisman", " Ring", " Artifact", " Relic", " Heirloom"};
    private static final Map<String, String> LETTER = Map.of("C", "COMMON", "U", "UNCOMMON", "R", "RARE", "E", "EPIC", "L", "LEGENDARY", "M", "MYTHIC",
       "D", "DIVINE", "S", "SPECIAL", "V", "VERY_SPECIAL");
@@ -80,7 +80,7 @@ public final class AccData {
             }
             ways.add(new Way(w.charAt(0), w.substring(1, c), needs));
          }
-         n.put(p[0], new Info(LETTER.get(p[1]), p[2].contains("s"), p[2].contains("n"), p[2].contains("q"), p[3], List.copyOf(ways)));
+         n.put(p[0], new Info(LETTER.get(p[1]), p[2].contains("s"), p[2].contains("n"), p[2].contains("q"), p[3], List.copyOf(ways), p.length > 5 ? p[5] : ""));
       }
       infos = n;
       chains = m;

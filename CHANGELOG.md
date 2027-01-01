@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.224
+**Fix: wrong accessory prices**
+- Ender Artifact, Wither Artifact and 13 other accessories were listed with a trade that only exists on Stranded profiles, so they looked far too cheap. They now use the real Auction House price
+- Everything built on top of them is correct too: Ender Relic, Wither Relic, Seal of the Family, Blood God Sigil, Potato Ring
+- Accessories you cannot buy now tell you where they come from, for example the Dungeon Hub races. A click opens their wiki page
+- NPC offers: the click used to open the Auction House, where the item is often much more expensive. It now opens the wiki page of the NPC, and the entry shows what the NPC requires
+- NPCs that are only there during an event (Spooky Festival, New Year, Jerry's Workshop ...): while the event is not running, the Auction House price counts. The NPC offer is still shown as an alternative
+- Wiki lookup (`F4` and the search): opens the SkyBlock wiki at its new address. It moved away from Fandom in April 2026
+
 ## 5.0.223
 **Fix: the accessory helper did not read your bag**
 - Accessory Bags with more than one page were not recognized at all, because Hypixel writes the page number in front of the title: "(1/3) Accessory Bag". The panel now shows up on every page. Flip through all pages once

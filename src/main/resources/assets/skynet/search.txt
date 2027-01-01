@@ -68,7 +68,7 @@ Feature|Slot lock|Lock a slot so the item cannot be dropped or moved|slot lock l
 Feature|Pet display|Active pet next to the hotbar|pet pets active autopet level|set:inventory
 Feature|Status bars|Health, mana, defense bars|health mana defense bars leben status overflow|set:inventory
 Feature|Ability cooldowns|Cooldown on items|cooldown ability abilities wither impact|set:inventory
-Feature|Wiki lookup|Open the Fandom wiki page of the hovered item|wiki f4 fandom lookup|keys
+Feature|Wiki lookup|Open the SkyBlock wiki page of the hovered item|wiki f4 lookup|keys
 Feature|Compact damage numbers|Short damage numbers or hide them|damage numbers compact hide schaden|set:inventory
 Feature|Event calendar|SkyBlock events with alarms|events calendar kalender alarm jerry spooky mayor election dark auction traveling zoo|tab:events
 Feature|Price check|Bazaar, lowest BIN and NPC price of any item|price preis lbin bin bazaar npc value worth|tab:preis

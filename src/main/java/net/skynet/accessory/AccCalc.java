@@ -36,6 +36,11 @@ public final class AccCalc {
       String tier(String id);
 
       Collection<String> all();
+
+      /** Ist der Händler gerade da? */
+      default boolean open(String npc) {
+         return true;
+      }
    }
 
    /** Ein vorhandenes Teil. bag = liegt in der Tasche (nur dann zählt es), charge = fehlende Gewitterflaschen bis zur nächsten Seltenheit. */
@@ -50,7 +55,7 @@ public final class AccCalc {
    public record Part(String id, double count, double coins, boolean have) {
    }
 
-   /** how: b kaufen, c Werkbank, f Forge, a Amboss, t Tausch, n Händler, r Recombobulator, i aus dem Inventar. extra = was keinen Coin-Preis hat. */
+   /** how: b kaufen, c Werkbank, f Forge, a Amboss, n Händler, r Recombobulator, i aus dem Inventar. extra = was keinen Coin-Preis hat. */
    public record Cost(double coins, Map<String, Double> extra, char how, String who, List<Part> parts, boolean recomb) {
       public boolean known() {
          return this.extra.isEmpty();
@@ -304,6 +309,9 @@ public final class AccCalc {
       }
       if (path.size() < 8) {
          for (AccData.Way w : AccData.info(id).ways()) {
+            if (w.kind() == 'n' && !out.isEmpty() && !this.market.open(w.who())) {
+               continue; // Händler gerade nicht da: dann zählt das Angebot
+            }
             Opt o = this.way(id, w, stock, path);
             if (o != null) {
                out.add(o);

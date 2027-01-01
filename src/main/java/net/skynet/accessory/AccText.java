@@ -86,7 +86,8 @@ public final class AccText {
    public static String how(AccCalc.Step s) {
       AccCalc.Cost c = s.cost();
       if (c == null) {
-         return AccData.info(s.id()).soulbound() ? Fmt.tr("nicht kaufbar", "not for sale") : Fmt.tr("gerade kein Angebot", "no offer right now");
+         String from = from(s.id());
+         return !from.isEmpty() ? from : AccData.info(s.id()).soulbound() ? Fmt.tr("nicht kaufbar", "not for sale") : Fmt.tr("gerade kein Angebot", "no offer right now");
       }
       return switch (c.how()) {
          case 'i' -> Fmt.tr("im Inventar", "in your inventory");
@@ -95,19 +96,31 @@ public final class AccText {
          case 'c' -> Fmt.tr("Werkbank", "Craft");
          case 'f' -> "Forge";
          case 'a' -> s.kind() == AccCalc.Kind.CHARGE ? Fmt.tr("aufladen", "charge it") : Fmt.tr("Amboss", "Anvil");
-         case 't' -> Fmt.tr("Tausch", "Trade");
          default -> c.who().isEmpty() ? "NPC" : c.who();
       };
+   }
+
+   /** Woher das Teil kommt, wenn man es weder herstellen noch beim Händler kaufen kann; leer = nichts bekannt. */
+   private static String from(String id) {
+      return local(AccData.info(id).from());
+   }
+
+   /** „deutsch~englisch“ aus den Daten in der eingestellten Sprache. */
+   private static String local(String s) {
+      int i = s.indexOf('~');
+      return i < 0 ? s : Fmt.tr(s.substring(0, i), s.substring(i + 1));
    }
 
    /** Was man für den Weg braucht (Sammlung, Slayer-Stufe …), leer = nichts bekannt. */
    public static String need(AccCalc.Step s) {
       AccData.Info i = AccData.info(s.id());
-      boolean craft = s.cost() != null && "cfa".indexOf(s.cost().how()) >= 0 && s.kind() != AccCalc.Kind.CHARGE;
+      boolean made = s.cost() != null && "cfan".indexOf(s.cost().how()) >= 0 && s.kind() != AccCalc.Kind.CHARGE;
       if ((s.kind() == AccCalc.Kind.NEW || s.kind() == AccCalc.Kind.UPGRADE) && i.quest()) {
          return Fmt.tr("Quest-Fortschritt", "quest progress");
       }
-      return craft ? i.req() : "";
+      String req = made ? local(i.req()) : "";
+      String event = made ? AccShops.event(s.cost().who()) : "";
+      return event.isEmpty() ? req : req.isEmpty() ? event : event + ", " + req;
    }
 
    static String title(AccCalc.Step s) {
@@ -182,16 +195,33 @@ public final class AccText {
          if (w.kind() == 'n') {
             StringBuilder sb = new StringBuilder();
             w.needs().forEach((k, n) -> sb.append(sb.isEmpty() ? "" : " + ").append(amount(n)).append(' ').append(item(k)));
-            return Fmt.tr("oder bei ", "or from ") + w.who() + ": " + sb;
+            String event = AccShops.event(w.who());
+            return Fmt.tr("oder bei ", "or from ") + w.who() + (event.isEmpty() ? "" : " (" + event + ")") + ": " + sb;
          }
       }
-      return "";
+      String from = from(s.id());
+      return from.isEmpty() ? "" : Fmt.tr("oder: ", "or: ") + from;
    }
 
    /** Beschriftung des Klicks, leer = es gibt nichts zu öffnen. */
    static String button(AccCalc.Step s) {
+      String w = wiki(s);
+      if (!w.isEmpty()) {
+         return "Wiki: " + w;
+      }
       String c = command(s);
       return c.isEmpty() ? "" : c.startsWith("bz ") ? "Bazaar" : c.startsWith("ahs ") ? Fmt.tr("Auktionshaus", "Auction House") : Fmt.tr("Rezept", "Recipe");
+   }
+
+   /** Seite, die beim Händler (wo er steht) oder bei nicht kaufbaren Teilen (wie man sie bekommt) weiterhilft; leer = der Klick öffnet etwas im Spiel. */
+   static String wiki(AccCalc.Step s) {
+      if (s.kind() != AccCalc.Kind.NEW && s.kind() != AccCalc.Kind.UPGRADE) {
+         return "";
+      }
+      if (s.cost() == null) {
+         return AccData.info(s.id()).soulbound() ? s.name() : "";
+      }
+      return s.cost().how() == 'n' ? s.cost().who() : "";
    }
 
    private static String command(AccCalc.Step s) {
@@ -210,11 +240,16 @@ public final class AccText {
       if (bazaar(s.id())) {
          return "bz " + s.name();
       }
-      return AccData.info(s.id()).soulbound() ? "" : "ahs " + s.name();
+      return "ahs " + s.name();
    }
 
-   /** Klick des Spielers: öffnet Auktionshaus, Bazaar oder Rezept. */
+   /** Klick des Spielers: öffnet Auktionshaus, Bazaar, Rezept oder die Wiki-Seite. */
    public static void act(AccCalc.Step s) {
+      String w = wiki(s);
+      if (!w.isEmpty()) {
+         net.skynet.qol.WikiLookup.open(w);
+         return;
+      }
       String c = command(s);
       if (!c.isEmpty()) {
          SkyNetClient.run(c);

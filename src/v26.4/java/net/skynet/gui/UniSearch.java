@@ -387,11 +387,7 @@ public final class UniSearch extends Screen {
          int lt = c.indexOf(" <");
          mc.gui.setScreen(new ChatScreen("/" + (lt > 0 ? c.substring(0, lt) + " " : c + " "), false));
       } else if (a.equals("item") && e.itemId != null) {
-         String url = "https://hypixel-skyblock.fandom.com/wiki/Special:Search?query=" + java.net.URLEncoder.encode(e.title, StandardCharsets.UTF_8) + "&go=Go";
-         try {
-            net.skynet.compat.Mc.openUri(url);
-         } catch (Throwable ignored) {
-         }
+         net.skynet.qol.WikiLookup.open(e.title);
       }
    }
 

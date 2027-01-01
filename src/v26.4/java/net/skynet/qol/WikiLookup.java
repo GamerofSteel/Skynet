@@ -11,9 +11,10 @@ import net.minecraft.util.Util;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.skynet.Data;
+import net.skynet.Fmt;
 import net.skynet.common.Fx;
 
-/** Taste (Standard F4) über einem Item: offizielle Wiki-Seite im Browser öffnen. */
+/** Taste (Standard F4) über einem Item: SkyBlock-Wiki im Browser öffnen. */
 public final class WikiLookup {
    static KeyMapping key;
    private static java.lang.reflect.Method hovered;
@@ -64,21 +65,21 @@ public final class WikiLookup {
    }
 
    static void open(ItemStack st) {
+      open(page(st));
+   }
+
+   /** Seite mit genau diesem Namen, sonst die Suche. Das Wiki ist im April 2026 von Fandom hierher umgezogen. */
+   public static void open(String name) {
       long now = System.currentTimeMillis();
-      if (now - lastAt < 1000L) {
+      if (name.isEmpty() || now - lastAt < 1000L) {
          return;
       }
       lastAt = now;
-      String name = page(st);
-      if (name.isEmpty()) {
-         return;
-      }
-      String url = "https://hypixel-skyblock.fandom.com/wiki/Special:Search?query=" + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&go=Go";
       try {
-         net.skynet.compat.Mc.openUri(url);
-         Fx.msg("§d[SkyNet]", "§7Opening wiki: §f" + name);
+         net.skynet.compat.Mc.openUri("https://hypixelskyblock.minecraft.wiki/w/Special:Search?search=" + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&go=Go");
+         Fx.msg("§d[SkyNet]", Fmt.tr("§7Öffne Wiki: §f", "§7Opening wiki: §f") + name);
       } catch (Throwable t) {
-         Fx.msg("§d[SkyNet]", "§cCould not open the browser.");
+         Fx.msg("§d[SkyNet]", Fmt.tr("§cDer Browser ließ sich nicht öffnen.", "§cCould not open the browser."));
       }
    }
 }
