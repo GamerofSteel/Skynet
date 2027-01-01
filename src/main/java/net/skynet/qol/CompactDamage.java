@@ -57,7 +57,7 @@ public final class CompactDamage {
             continue;
          }
          String rawName = name.getString();
-         Matcher m = DMG.matcher(rawName.replaceAll("§.", ""));
+         Matcher m = DMG.matcher(net.skynet.common.Theme.strip(rawName));
          if (!m.matches()) {
             continue;
          }

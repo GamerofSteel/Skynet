@@ -29,7 +29,7 @@ import net.skynet.qol.SidePanel;
 public final class Crimson {
    static final String[] TIER = {"BRONZE", "SILVER", "GOLD", "DIAMOND"};
    private static final int[] TIER_COL = {0xFFC77B3E, 0xFFC9D2DE, 0xFFFFD23F, 0xFF55E6FF};
-   static final Pattern TROPHY = Pattern.compile("TROPHY FISH! You caught (?:an? )?(.+?) (BRONZE|SILVER|GOLD|DIAMOND)[!.]");
+   static final Pattern TROPHY = Pattern.compile("TROPHY FISH! You caught (?:an? )?(.+?) (BRONZE|SILVER|GOLD|DIAMOND)(?: x(\\d{1,3}))?[!.]");
    static final Pattern MENU = Pattern.compile("^(Bronze|Silver|Gold|Diamond) (?:✖|✔ \\(([\\d,]+)\\))");
    static final Pattern RANK = Pattern.compile("^Your Rank: (\\S+)(?: \\(([\\d,]+)\\))?");
    private static final String[] BELT = {"White", "Yellow", "Green", "Blue", "Brown", "Black"};
@@ -103,10 +103,11 @@ public final class Crimson {
       Matcher m = TROPHY.matcher(l);
       if (m.find()) {
          int t = Arrays.asList(TIER).indexOf(m.group(2));
+         int n = m.group(3) == null ? 1 : Integer.parseInt(m.group(3));
          lastName = m.group(1).trim();
          lastFish = System.currentTimeMillis();
-         SESSION.computeIfAbsent(lastName, k -> new int[4])[t]++;
-         CrimsonConfig.D.trophy.computeIfAbsent(lastName, k -> new int[4])[t]++;
+         SESSION.computeIfAbsent(lastName, k -> new int[4])[t] += n;
+         CrimsonConfig.D.trophy.computeIfAbsent(lastName, k -> new int[4])[t] += n;
          CrimsonConfig.save();
       }
    }

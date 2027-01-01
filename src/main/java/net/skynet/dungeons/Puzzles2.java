@@ -615,7 +615,7 @@ public final class Puzzles2 {
 
    static void quizChat(String raw) {
       for (String line : raw.split("\n")) {
-         String s = line.replaceAll("§.", "").trim();
+         String s = net.skynet.common.Theme.strip(line).trim();
          if (s.startsWith("[STATUE] Oruo the Omniscient:")) {
             if (s.contains("correctly") || s.contains("wrong answer") || s.contains("Yikes") || s.contains("hundred years")) {
                quizLetter = null;

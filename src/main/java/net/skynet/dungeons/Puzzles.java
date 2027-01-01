@@ -379,7 +379,7 @@ public final class Puzzles {
       for (Entity e : mc.level.entitiesForRendering()) {
          Component c = e.getCustomName();
          if (c != null && !(e.distanceToSqr(mc.player) > 1600.0)) {
-            String raw = c.getString().replaceAll("§.", "");
+            String raw = net.skynet.common.Theme.strip(c.getString());
             if (raw.contains("Blaze") && HP.matcher(raw).find()) {
                n++;
             }
@@ -421,7 +421,7 @@ public final class Puzzles {
 
             Component c = e.getCustomName();
             if (c != null) {
-               String raw = c.getString().replaceAll("§.", "");
+               String raw = net.skynet.common.Theme.strip(c.getString());
                if (raw.contains("Blaze")) {
                   Matcher m = HP.matcher(raw);
                   if (m.find()) {

@@ -18,7 +18,7 @@ import net.skynet.gui.Theme;
 public final class AccText {
    private static final Map<String, String> MONEY = Map.ofEntries(Map.entry("SKYBLOCK_COIN", "Coins"), Map.entry("SKYBLOCK_BIT", "Bits"),
       Map.entry("SKYBLOCK_NORTH_STAR", "North Stars"), Map.entry("SKYBLOCK_KERNEL", "Kernels"), Map.entry("SKYBLOCK_BINGO_POINT", "Bingo Points"),
-      Map.entry("SKYBLOCK_PEST", "Pests"), Map.entry("SKYBLOCK_COPPER", "Copper"), Map.entry("SKYBLOCK_BRONZE_MEDAL", "Bronze Medals"),
+      Map.entry("SKYBLOCK_PEST", "Pests"), Map.entry("SKYBLOCK_COPPER", "Brass"), Map.entry("SKYBLOCK_BRONZE_MEDAL", "Bronze Medals"),
       Map.entry("SKYBLOCK_SILVER_MEDAL", "Silver Medals"), Map.entry("SKYBLOCK_GOLD_MEDAL", "Gold Medals"), Map.entry("SKYBLOCK_MOTE", "Motes"),
       Map.entry("SKYBLOCK_CARNIVAL_POINT", "Carnival Tokens"), Map.entry("SKYBLOCK_PELT", "Pelts"));
    /** Original-Textur, sonst Kopf, Modell oder Grunditem aus den Item-Daten */

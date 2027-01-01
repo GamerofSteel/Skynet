@@ -30,7 +30,17 @@ public final class ShardBook {
    private static final Pattern SYPHON = Pattern.compile("Syphon ([\\d,]+)(?: more)?(?: shards?)?(?: more)? to (?:level up|unlock)!");
    private static final Pattern UP = Pattern.compile("^\\+([\\d,]+) (.+) Attribute \\(Level (\\d+)\\)(?: - ([\\d,]+) more to upgrade!| MAXED)$");
    private static final Pattern MORE = Pattern.compile("^and [\\d,]+ more\\.\\.\\.$");
-   private static final Pattern SENT = Pattern.compile("^You sent (?:an?|([\\d,]+)) (.+?) Shards? to your Hunting Box\\.?$");
+   /** Alle Meldungen, nach denen Shards in der Hunting Box liegen (n = Anzahl, sonst 1; s = Shard). */
+   private static final Pattern[] GAINS = {
+      Pattern.compile("^You sent (?:an?|(?<n>[\\d,]+)) (?<s>.+?) Shards? to your Hunting Box\\.?$"),
+      Pattern.compile("^CHARM! You charmed .+ and received (?:an?|(?<n>[\\d,]+)x?) (?<s>.+?) Shards?!$"),
+      Pattern.compile("^You caught (?:an? |x(?<n>[\\d,]+) )?(?<s>.+?) Shards?!$"),
+      Pattern.compile("^(?:\\S{1,2} )?(?:GOOD|GREAT|OUTSTANDING) CATCH! You caught (?:an? )*(?<s>.+?) Shard(?: x(?<n>[\\d,]+))?!$"),
+      Pattern.compile("^LOOT SHARE!? You received (?:an?|(?<n>[\\d,]+)x?) (?<s>.+?) Shards? (?:for assisting|from) .+!$"),
+      Pattern.compile("^CAPTURE! You (?:caught|found) .+ and .*?(?:gained|gave you) (?:an?|(?<n>[\\d,]+)x?) (?<s>.+?) Shards?!$"),
+      Pattern.compile("^FLOOR DROP! You found (?:an? )?(?<s>.+?) Shard on the ground!$"),
+      Pattern.compile("^SHARD! Your contribution earned you the (?<s>.+?) Shard!$")
+   };
    private static final Pattern FUSED = Pattern.compile("^FUSION! You obtained(?: an?)? (.+?) Shard(?: x([\\d,]+))?!");
 
    /** Ein Attribut mit allem, was Fenster und Menü brauchen. left = Shards bis zur nächsten Stufe, own = Box und Inventar, price = pro Shard (0 = kein Angebot). */
@@ -340,10 +350,6 @@ public final class ShardBook {
                ShardConfig.save();
             }
          }
-      } else if (line.startsWith("You sent ")) {
-         if ((m = SENT.matcher(line)).matches()) {
-            gain(m.group(2), m.group(1));
-         }
       } else if (line.startsWith("FUSION! ")) {
          if ((m = FUSED.matcher(line)).find()) {
             state().box = false; // welche Shards dafür draufgingen, steht nicht da
@@ -353,7 +359,26 @@ public final class ShardBook {
       } else if (line.startsWith("and ") && System.currentTimeMillis() - upAt < 1500L && MORE.matcher(line).matches()) {
          state().read.clear(); // mehr Aufstiege, als im Chat stehen: Menü bitte neu durchblättern
          ShardConfig.save();
+      } else {
+         String[] g = gained(line);
+         if (g != null) {
+            gain(g[0], g[1]);
+         }
       }
+   }
+
+   /** {Shard, Anzahl oder null}, wenn die Zeile einen Zugang in die Hunting Box meldet, sonst null. */
+   static String[] gained(String line) {
+      if (!line.contains(" Shard")) {
+         return null;
+      }
+      for (Pattern p : GAINS) {
+         Matcher m = p.matcher(line);
+         if (m.matches()) {
+            return new String[]{m.group("s"), p.pattern().contains("(?<n>") ? m.group("n") : null};
+         }
+      }
+      return null;
    }
 
    private static void gain(String name, String amount) {

@@ -837,7 +837,7 @@ public final class Hollows {
          }
       }
 
-      String raw0 = raw.replaceAll("§.", "");
+      String raw0 = net.skynet.common.Theme.strip(raw);
       if (raw0.startsWith("  ")) {
          Crystal fc = plain.trim().endsWith(" Crystal") ? Crystal.byName(plain.trim()) : null;
          if (fc != null) {

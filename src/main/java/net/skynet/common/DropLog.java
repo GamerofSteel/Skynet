@@ -21,7 +21,7 @@ public final class DropLog {
    }
 
    static final Pattern DROP = Pattern.compile(
-      "^((?:VERY |CRAZY |INSANE |SUPER |)RARE DROP!|PET DROP!|PRAY TO RNGESUS DROP!|RNGESUS INCARNATE DROP!|(?:GOOD|GREAT|OUTSTANDING) CATCH!|LOOT SHARE)\\s+(.+)$"
+      "^(?:[^\\p{L}\\p{N}\\s]{1,2}\\s+)?((?:VERY |CRAZY |INSANE |SUPER |)RARE DROP!|PET DROP!|PRAY TO RNGESUS DROP!|RNGESUS INCARNATE DROP!|(?:GOOD|GREAT|OUTSTANDING) CATCH!|LOOT SHARE)\\s+(.+)$"
    );
    private static final Pattern COUNT_PRE = Pattern.compile("^(\\d[\\d,]*)x\\s+(.+)$");
    private static final Pattern COUNT_POST = Pattern.compile("^(.+?)\\s+x(\\d[\\d,]*)$");
@@ -41,7 +41,7 @@ public final class DropLog {
 
    /** {tier, item, count} oder null. */
    public static String[] parse(String raw) {
-      String s = raw.replaceAll("§.", "").replace(' ', ' ').trim();
+      String s = Theme.strip(raw).replace(' ', ' ').trim();
       if (Chat.isPlayer(s)) {
          return null;
       }
@@ -52,7 +52,7 @@ public final class DropLog {
       String tier = m.group(1).replace("!", "").trim();
       String item = m.group(2).trim();
       item = item.replaceFirst("^You (?:found|caught) (?:an? |the )?", "");
-      item = item.replaceAll("\\s*\\((?:\\+\\d+% )?[^)]*(?:Magic Find|Pet Luck|Sea Creature)[^)]*\\)", "");
+      item = item.replaceAll("\\s*\\((?:\\+\\d+% )?[^)]*(?:Magic Find|Pet Luck|Pet Growth|Sea Creature)[^)]*\\)", "");
       if (item.startsWith("(") && item.indexOf(41) > 1) {
          // „RARE DROP! (Scythe Blade)“: hier steht der Name selbst in der Klammer
          item = item.substring(1, item.indexOf(41)) + item.substring(item.indexOf(41) + 1);

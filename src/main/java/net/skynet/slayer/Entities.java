@@ -19,7 +19,9 @@ public final class Entities {
    public static volatile List<Entities.Target> targets = List.of();
    public static volatile Entities.Target ownBoss = null;
    public static volatile String info = "";
-   private static final Pattern HP = Pattern.compile("([\\d.,]+[kKmMbB]?)(?:/[\\d.,]+[kKmMbB]?)?❤");
+   private static final Pattern HP = Pattern.compile("([\\d.,]+[kKmMbB]?)(?:/([\\d.,]+[kKmMbB]?))?❤");
+   /** Zeile über dem Boss: „Name's SLAYER BOSS“ (Namen auf s: „Names' SLAYER BOSS“). */
+   private static final Pattern OWNER = Pattern.compile("(\\w{1,16})['’]s? SLAYER BOSS\\b");
    private static final Pattern HITS = Pattern.compile("(\\d+) Hits?\\b");
    private static final Pattern TIMER = Pattern.compile("^\\d{1,2}:\\d{2}$");
    private static final Set<Integer> SEEN = new HashSet<>();
@@ -27,6 +29,8 @@ public final class Entities {
    private static final Set<Integer> OTHER_NEAR = new HashSet<>();
    public static volatile boolean otherBossNear = false;
    public static volatile long otherBossGoneAt = 0L;
+   /** Namensschild des Bosses, den wir ohne Besitzerzeile (z. B. im Rift) als eigenen gewählt haben. */
+   private static int lockId = -1;
 
    private Entities() {
    }
@@ -65,7 +69,7 @@ public final class Entities {
          Entities.Target own = null;
 
          for (Entities.Tag t : tags) {
-            if (!t.clean.startsWith("Spawned by")) {
+            if (ownerOf(t.clean) == null) {
                SlayerType type = null;
                String name = null;
                Entities.Kind kind = null;
@@ -102,16 +106,20 @@ public final class Entities {
                   String owner = "";
                   String timer = "";
                   if (kind == Entities.Kind.OTHER_BOSS) {
+                     // Stehen zwei Bosse dicht beieinander, zählt die Zeile, die genauer über diesem hier steht.
+                     double ownerAt = Double.MAX_VALUE;
+                     double timerAt = Double.MAX_VALUE;
                      for (Entities.Tag o : tags) {
                         if (o != t && near(o.e, t.e, 2.0, 3.5)) {
-                           if (o.clean.startsWith("Spawned by")) {
-                              // Rang-Präfix ([MVP+] …) und Reste entfernen, sonst passt der Name nie.
-                              owner = o.clean.substring(o.clean.indexOf(58) + 1).replaceAll("\\[[^\\]]*\\]", "").trim();
-                              int sp = owner.lastIndexOf(' ');
-                              if (sp >= 0) {
-                                 owner = owner.substring(sp + 1);
+                           double d = flat2(o.e, t.e);
+                           String by = ownerOf(o.clean);
+                           if (by != null) {
+                              if (d < ownerAt) {
+                                 ownerAt = d;
+                                 owner = by;
                               }
-                           } else if (TIMER.matcher(o.clean).matches()) {
+                           } else if (d < timerAt && TIMER.matcher(o.clean).matches()) {
+                              timerAt = d;
                               timer = o.clean;
                            }
                         }
@@ -123,7 +131,12 @@ public final class Entities {
                   }
 
                   Matcher m = HP.matcher(t.raw.replace(" ", ""));
-                  String hp = m.find() ? m.group(1) + "❤" : "";
+                  String hp = "";
+                  String max = "";
+                  if (m.find()) {
+                     hp = m.group(1) + "❤";
+                     max = m.group(2) == null ? "" : m.group(2) + "❤";
+                  }
                   if (hp.isEmpty()) {
                      Matcher hm = HITS.matcher(t.clean);
                      if (hm.find()) {
@@ -132,7 +145,7 @@ public final class Entities {
                   }
 
                   LivingEntity mob = findMob(t.e, mobs);
-                  Entities.Target tg = new Entities.Target(kind, (Entity)(mob != null ? mob : t.e), t.e, name, hp, timer, owner, type);
+                  Entities.Target tg = new Entities.Target(kind, (Entity)(mob != null ? mob : t.e), t.e, name, hp, max, timer, owner, type);
                   out.add(tg);
                   if (kind == Entities.Kind.OWN_BOSS && (own == null || dist2(mc.player, tg.mob) < dist2(mc.player, own.mob))) {
                      own = tg;
@@ -145,18 +158,16 @@ public final class Entities {
             }
          }
 
-         // Fallback im Kampf: kein „Spawned by“ gefunden → nächster Boss des aktiven Slayers ohne fremden Besitzer (≤ 30 Blöcke).
-         if (own == null && Slayer.status == Slayer.Status.BOSS) {
-            double best = 900.0;
-            for (Entities.Target tg : out) {
-               boolean foreign = !tg.owner.isEmpty() && !tg.owner.equalsIgnoreCase(me);
-               if (tg.kind == Entities.Kind.OTHER_BOSS && !foreign && (Slayer.type == null || tg.type == Slayer.type)) {
-                  double d2 = dist2(mc.player, tg.mob);
-                  if (d2 < best) {
-                     best = d2;
-                     own = tg;
-                  }
-               }
+         // Ohne Besitzerzeile (Vampire, oder das Schild ist noch nicht geladen): der nächste Boss des aktiven Slayers
+         // ohne bekannten Besitzer. Einmal gewählt bleibt er es, auch wenn ein fremder näher kommt.
+         if (own != null || Slayer.status != Slayer.Status.BOSS) {
+            lockId = own != null ? own.stand.getId() : -1;
+         } else {
+            int pick = pick(out, mc.player);
+            if (pick >= 0) {
+               own = out.get(pick).asOwn();
+               lockId = own.stand.getId();
+               out.set(pick, own);
             }
          }
 
@@ -193,6 +204,44 @@ public final class Entities {
          targets = List.of();
          ownBoss = null;
       }
+   }
+
+   /** Besitzer aus der Zeile über einem Boss („Name's SLAYER BOSS“, früher „Spawned by: [MVP+] Name“), sonst null. */
+   static String ownerOf(String line) {
+      if (line == null) {
+         return null;
+      }
+      Matcher m = OWNER.matcher(line);
+      if (m.find()) {
+         return m.group(1);
+      }
+      if (!line.startsWith("Spawned by")) {
+         return null;
+      }
+      // Rang-Präfix ([MVP+] …) und Reste entfernen, sonst passt der Name nie.
+      String s = line.substring(Math.max("Spawned by".length(), line.indexOf(':') + 1)).replaceAll("\\[[^\\]]*\\]", "").trim();
+      return s.substring(s.lastIndexOf(' ') + 1);
+   }
+
+   /** Stelle des eigenen Bosses unter denen ohne bekannten Besitzer, -1 = keiner in 30 Blöcken. */
+   private static int pick(List<Entities.Target> out, Entity me) {
+      int pick = -1;
+      double best = 900.0;
+      for (int i = 0; i < out.size(); i++) {
+         Entities.Target tg = out.get(i);
+         if (tg.kind != Entities.Kind.OTHER_BOSS || !tg.owner.isEmpty() || Slayer.type != null && tg.type != Slayer.type) {
+            continue;
+         }
+         double d2 = dist2(me, tg.mob);
+         if (tg.stand.getId() == lockId && d2 < 3600.0) {
+            return i;
+         }
+         if (d2 < best) {
+            best = d2;
+            pick = i;
+         }
+      }
+      return pick;
    }
 
    private static LivingEntity findMob(Entity stand, List<LivingEntity> mobs) {
@@ -234,9 +283,13 @@ public final class Entities {
    }
 
    private static boolean near(Entity a, Entity b, double h, double v) {
+      return flat2(a, b) <= h * h && Math.abs(a.getY() - b.getY()) <= v;
+   }
+
+   private static double flat2(Entity a, Entity b) {
       double dx = a.getX() - b.getX();
       double dz = a.getZ() - b.getZ();
-      return dx * dx + dz * dz <= h * h && Math.abs(a.getY() - b.getY()) <= v;
+      return dx * dx + dz * dz;
    }
 
    private static double dist2(Entity a, Entity b) {
@@ -283,19 +336,26 @@ public final class Entities {
       public final Entity stand;
       public final String name;
       public final String hp;
+      /** Volle HP vom Schild („143.2M/210M❤“ → „210M❤“) oder leer. */
+      public final String max;
       public final String timer;
       public final String owner;
       public final SlayerType type;
 
-      Target(Entities.Kind kind, Entity mob, Entity stand, String name, String hp, String timer, String owner, SlayerType type) {
+      Target(Entities.Kind kind, Entity mob, Entity stand, String name, String hp, String max, String timer, String owner, SlayerType type) {
          this.kind = kind;
          this.mob = mob;
          this.stand = stand;
          this.name = name;
          this.hp = hp;
+         this.max = max;
          this.timer = timer;
          this.owner = owner;
          this.type = type;
+      }
+
+      Target asOwn() {
+         return new Target(Entities.Kind.OWN_BOSS, this.mob, this.stand, this.name, this.hp, this.max, this.timer, this.owner, this.type);
       }
 
       public int color() {

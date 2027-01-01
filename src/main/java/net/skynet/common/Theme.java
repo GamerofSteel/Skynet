@@ -45,8 +45,9 @@ public class Theme {
       return de() ? de : en;
    }
 
+   /** Ohne Farbcodes und mit den alten Symbolen statt Hypixels neuen Font-Zeichen (siehe Icons). */
    public static String strip(String s) {
-      return s == null ? "" : (s.indexOf(167) < 0 ? s : CODES.matcher(s).replaceAll(""));
+      return s == null ? "" : Icons.plain(s.indexOf(167) < 0 ? s : CODES.matcher(s).replaceAll(""));
    }
 
    public static String clean(String s) {

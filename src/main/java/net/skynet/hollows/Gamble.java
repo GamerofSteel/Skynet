@@ -41,7 +41,7 @@ public final class Gamble {
       if (replaying || !Config.D.spin) {
          return true;
       }
-      String raw = msg.getString().replaceAll("§.", "");
+      String raw = net.skynet.common.Theme.strip(msg.getString());
       boolean hide = false;
       for (String line : raw.split("\n")) {
          boolean wasParsing = parsing;
@@ -97,7 +97,7 @@ public final class Gamble {
 
    public static void onChat(String raw) {
       if (Config.D.spin) {
-         for (String line : raw.replaceAll("§.", "").split("\n")) {
+         for (String line : net.skynet.common.Theme.strip(raw).split("\n")) {
             handle(line);
          }
       }

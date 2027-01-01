@@ -1614,7 +1614,7 @@ public class ProfilePage extends TablePage {
       );
       double copper = st.n("garden_player_data", "copper");
       if (copper > 0.0) {
-         fa.add(new ProfilePage.T("Copper", Fmt.num(copper), "Garden", "COPPER", -2061748));
+         fa.add(new ProfilePage.T("Brass", Fmt.num(copper), "Garden", "COPPER", -2061748));
       }
 
       int gh = st.count("garden_player_data", "analyzed_greenhouse_crops");

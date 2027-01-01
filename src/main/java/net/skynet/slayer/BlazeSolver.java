@@ -228,11 +228,12 @@ public final class BlazeSolver {
                int j = i < 0 ? -1 : o.raw.lastIndexOf(' ', i);
                f.hp = i < 0 ? "" : o.raw.substring(j + 1, i + 1);
             }
-            if (o.raw.startsWith("Spawned by")) {
-               owner = o.raw;
+            String by = Entities.ownerOf(o.raw);
+            if (by != null) {
+               owner = by;
             }
          }
-         if (f.who == null || owner != null && !owner.contains(me)) {
+         if (f.who == null || owner != null && !owner.equalsIgnoreCase(me)) {
             continue; // fremder Boss oder unbekanntes Schild
          }
          f.pos = t.e.position();
@@ -298,7 +299,7 @@ public final class BlazeSolver {
          return false;
       }
       double hp = BossBar.parse(b.hp);
-      double max = BossBar.tableMax(SlayerType.INFERNO, Slayer.tier);
+      double max = Math.max(BossBar.parse(b.max), BossBar.tableMax(SlayerType.INFERNO, Slayer.tier));
       boolean low = hp > 0.0 && max > 0.0 && hp < max * 0.33 && "Inferno Demonlord".equals(b.name);
       if (low && !pitsShown) {
          pitsShown = true;
@@ -366,7 +367,7 @@ public final class BlazeSolver {
 
    /** Titel vom Server: true = nicht zeigen (die Seite steht schon in der Anzeige). */
    public static boolean onTitle(String title) {
-      BlazeLogic.Att a = BlazeLogic.title(title);
+      BlazeLogic.Att a = BlazeLogic.title(Theme.strip(title));
       if (a == null) {
          return false;
       }

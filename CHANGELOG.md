@@ -1,5 +1,22 @@
 # Changelog
 
+## 5.0.226
+**Fix: Hypixel's new texts and symbols**
+
+Hypixel replaced most of its symbols and reworded several lines, and SkyNet was still looking for the old ones. Working again:
+- Slayer: your own boss. The line above it now reads "Name's SLAYER BOSS". Boss mark, boss bar, timer and the Blaze helper are back, and the boss bar uses the real maximum health from the name tag
+- Slayer: two bosses right next to each other no longer swap their owner. In the Rift, where bosses have no owner line, the closest one is yours and stays yours when another player's boss comes closer
+- Fishing: good, great and outstanding catches are counted again, and outstanding catches start their roll. A double trophy fish ("x2") counts twice
+- Your area on the scoreboard, which Kuudra, Crimson Isle, the warp menu, mining marks and the Rift effigies need
+- Garden: pests, and Copper, which is now called Brass
+- Dungeons: health in the Blaze puzzle
+
+**Improved**
+- Hunting helper: shards from charms, catches, loot share, captures and floor drops are added right away. Before, only shards you sent to the box yourself counted
+- Boss bar: shows "Slain" and your kill time after a kill instead of "Progress unknown"
+- Commands SkyNet sends for you never contain color codes anymore, Hypixel kicks you for those
+- Pet display: pets of the red rarity get their own color
+
 ## 5.0.225
 **New: hunting helper for attributes and shards**
 - A panel next to your Attribute Menu and Hunting Box shows what every attribute needs for its next level or for level 10, cheapest first. Shards you already have are counted
@@ -12,6 +29,7 @@
 **Fixes**
 - Mining, farming, fishing and foraging drops written as "RARE DROP! (Item)" without Magic Find were not counted
 - The tab bar of the menus uses the full width when it does not fit next to the logo
+
 ## 5.0.224
 **Fix: wrong accessory prices**
 - Ender Artifact, Wither Artifact and 13 other accessories were listed with a trade that only exists on Stranded profiles, so they looked far too cheap. They now use the real Auction House price

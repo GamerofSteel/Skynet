@@ -72,7 +72,7 @@ public final class Nav {
    }
 
    static void search(String name) {
-      send("bz " + name.replaceAll("[\\r\\n]", ""));
+      send("bz " + net.skynet.common.Theme.strip(name).replaceAll("[\\r\\n]", ""));
    }
 
    // ---------------- Befehl lernen ----------------

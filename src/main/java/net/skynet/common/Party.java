@@ -65,7 +65,7 @@ public final class Party {
 
    /** true = in Party, false = keine Party, null = nichts Neues. Öffentlich für Tests. */
    public static Boolean classify(String raw) {
-      String s = raw.replaceAll("§.", "").replaceAll("\\s+", " ").trim();
+      String s = Theme.strip(raw).replaceAll("\\s+", " ").trim();
       if (s.isEmpty() || s.startsWith("---")) {
          return null;
       }

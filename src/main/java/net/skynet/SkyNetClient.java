@@ -215,7 +215,7 @@ public class SkyNetClient implements ClientModInitializer {
    public static void run(String command) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player != null && mc.player.connection != null && command != null) {
-         String cmd = command.trim().replaceAll("[\\r\\n]", "");
+         String cmd = Fmt.stripColor(command).trim().replaceAll("[\\r\\n]", ""); // § in einem Befehl wirft einen vom Server
          String root = cmd.split(" ", 2)[0].toLowerCase(Locale.ROOT);
          if (ALLOWED.contains(root) && cmd.length() <= 100) {
             long now = System.currentTimeMillis();

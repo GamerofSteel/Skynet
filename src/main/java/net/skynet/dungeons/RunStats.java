@@ -179,7 +179,7 @@ public final class RunStats {
 
    public static void onChat(String raw) {
       if (Dungeon.inDungeon) {
-         String s = raw.replaceAll("§.", "");
+         String s = net.skynet.common.Theme.strip(raw);
          Matcher m;
          if ((m = DEATH.matcher(s)).find()) {
             String n = m.group(1);

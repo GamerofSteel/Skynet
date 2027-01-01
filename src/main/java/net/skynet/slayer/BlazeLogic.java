@@ -56,7 +56,7 @@ public final class BlazeLogic {
    }
 
    public static final int MAX_HITS = 8;
-   private static final Pattern SHIELD = Pattern.compile("\\b(ASHEN|SPIRIT|CRYSTAL|AURIC|IMMUNE)\\b(?:\\s*♨\\s*(\\d+))?");
+   private static final Pattern SHIELD = Pattern.compile("\\b(ASHEN|SPIRIT|CRYSTAL|AURIC|IMMUNE)\\b(?:[^\\p{L}\\d]{1,4}(\\d+))?");
    private static final Pattern PILLAR = Pattern.compile("^(\\d+)s (\\d+) hits?$");
    private static final Pattern LORE = Pattern.compile("^Attuned: (Ashen|Auric|Spirit|Crystal)\\b");
    private static final String[][] NAMES = {

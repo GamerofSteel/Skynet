@@ -96,7 +96,7 @@ public final class Garden {
             case "Fuel" -> i.fuel = val;
             case "Time Left" -> i.left = val;
             case "Stored Compost" -> i.compost = val;
-            case "Copper" -> i.copper = val;
+            case "Brass", "Copper" -> i.copper = val;
             case "Jacob's Contest" -> {
                part = "j";
                i.contest = val;
@@ -122,8 +122,9 @@ public final class Garden {
          }
       }
       for (String l : side) {
-         if (l.startsWith("Copper: ")) {
-            i.copper = l.substring(8).trim();
+         // Hypixel hat Copper in Brass umbenannt
+         if (l.startsWith("Brass: ") || l.startsWith("Copper: ")) {
+            i.copper = l.substring(l.indexOf(':') + 1).trim();
          }
       }
       return i;
@@ -163,7 +164,7 @@ public final class Garden {
             Matcher m = REWARD.matcher(l);
             if (l.startsWith("+") && m.matches()) {
                String what = m.group(2);
-               if (what.equals("Copper")) {
+               if (what.equals("Brass") || what.equals("Copper")) {
                   o.copper = (long)num(m.group(1));
                } else if (what.endsWith("XP") || what.contains("Experience") || what.contains("owder") || what.equals("Bits") || what.equals("Pelts")) {
                   o.xp.add("+" + m.group(1) + " " + what);
@@ -312,8 +313,8 @@ public final class Garden {
       double net = o.worth - o.cost;
       p.row("Profit", (net >= 0.0 ? "§a+" : "§c") + ItemSession.coinsFmt(net) + (o.unknown ? "§8?" : ""));
       if (o.copper > 0L) {
-         p.row("§6Copper", "§6" + o.copper);
-         p.row("Coins per copper", "§f" + (net >= 0.0 ? "free" : ItemSession.coinsFmt(-net / o.copper)));
+         p.row("§6Brass", "§6" + o.copper);
+         p.row("Coins per brass", "§f" + (net >= 0.0 ? "free" : ItemSession.coinsFmt(-net / o.copper)));
       }
       return p;
    }
@@ -333,16 +334,16 @@ public final class Garden {
       Map<String, Offer> offers = OFFERS;
       if (preview && i.visitors < 0) {
          i = parse(List.of("Visitors: (3)", "Jerry", "Librarian", "Weaponsmith", "Next Visitor: 11m", "Jacob's Contest: 12m left", "☘ Cactus", "○ Melon", "○ Wheat",
-            "Organic Matter: 12.4k", "Fuel: 31k", "Time Left: 4h 12m", "Stored Compost: 218"), List.of("Copper: 1,204"));
+            "Organic Matter: 12.4k", "Fuel: 31k", "Time Left: 4h 12m", "Stored Compost: 218"), List.of("Brass: 1,204"));
       }
-      HudCard c = new HudCard("Garden", HudCard.item("COPPER", Items.SUNFLOWER), GREEN).sub(i.copper.isEmpty() ? "" : i.copper + " Copper").live(true);
+      HudCard c = new HudCard("Garden", HudCard.item("COPPER", Items.SUNFLOWER), GREEN).sub(i.copper.isEmpty() ? "" : i.copper + " Brass").live(true);
       if (i.visitors >= 0) {
          boolean full = i.full();
          c.wide(HudCard.Glyph.LEAF, i.visitors + (i.visitors == 1 ? " visitor" : " visitors"), full ? "Queue full" : "Garden visitors", full ? "FULL" : i.next.isEmpty() ? "-" : i.next,
             "Next", -1.0, full ? RED : GREEN);
          for (String n : i.names) {
             Offer o = offers.get(n);
-            c.row(null, n, WHITE, "", o == null ? "" : o.copper + " Copper · " + ItemSession.coinsFmt(o.cost), o == null ? WHITE : HudCard.GOLD);
+            c.row(null, n, WHITE, "", o == null ? "" : o.copper + " Brass · " + ItemSession.coinsFmt(o.cost), o == null ? WHITE : HudCard.GOLD);
          }
          if (FarmingConfig.D.shoppingList && !offers.isEmpty()) {
             Map<String, Integer> sum = new LinkedHashMap<>();

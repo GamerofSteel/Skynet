@@ -23,6 +23,8 @@ public final class BossBar {
 
    private static int bossId = -1;
    private static double maxSeen = 0.0;
+   /** Volle HP vom Schild des Bosses, -1 = steht nicht da. */
+   private static double label = -1.0;
    private static boolean fresh = false;
    private static double ghost = -1.0;
    private static double lastP = -1.0;
@@ -71,13 +73,15 @@ public final class BossBar {
          // Frisch gespawnt (≤ 3 s) → der erste Wert ist die volle HP, Tabelle nicht nötig.
          fresh = Slayer.bossSpawnAt > 0L && System.currentTimeMillis() - Slayer.bossSpawnAt < 3000L;
       }
+      // Das Schild zeigt die volle HP („143.2M/210M❤“). Tabelle und höchster gesehener Wert nur, wenn sie dort fehlt.
+      label = parse(b.max);
       maxSeen = Math.max(maxSeen, hp);
-      double max = fresh ? maxSeen : Math.max(maxSeen, tableMax(Slayer.type, Slayer.tier));
+      double max = maxFor(hp);
       return max <= 0.0 ? 1.0 : Math.max(0.0, Math.min(1.0, hp / max));
    }
 
    static double maxFor(double hp) {
-      return fresh ? maxSeen : Math.max(maxSeen, tableMax(Slayer.type, Slayer.tier));
+      return label > 0.0 ? Math.max(label, hp) : fresh ? maxSeen : Math.max(maxSeen, tableMax(Slayer.type, Slayer.tier));
    }
 
    public static void render(GuiGraphicsExtractor g, Font f, int vw) {
@@ -127,6 +131,13 @@ public final class BossBar {
             barText = "§7" + Theme.tr("Boss nicht in Sicht", "Boss not in sight");
             barCol = -10656384;
          }
+      } else if (Slayer.status == Slayer.Status.SLAIN) {
+         state = Theme.tr("BESIEGT", "SLAIN");
+         stateCol = barCol = 0xFF55E07A;
+         bossId = -1;
+         p = 1.0;
+         barText = Theme.tr("Boss besiegt", "Boss slain");
+         left = Slayer.lastKillMs > 0L ? Theme.tr("Kill-Zeit ", "Kill time ") + Theme.secs(Slayer.lastKillMs) : "";
       } else {
          state = spawning ? Theme.tr("SPAWNT", "SPAWNING") : Theme.tr("GRINDEN", "GRINDING");
          stateCol = spawning ? -43691 : -7892824;

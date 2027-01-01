@@ -76,7 +76,7 @@ public final class Quiz {
 
    /** Eine Chat-Zeile. Lange Fragen kommen auf mehrere Zeilen verteilt („…who sells stained“ / „glass?“) und werden zusammengesetzt. */
    static Result feed(String raw) {
-      String s = raw.replaceAll("§.", "").trim();
+      String s = net.skynet.common.Theme.strip(raw).trim();
       if (HEADER.matcher(s).matches()) {
          question = new StringBuilder();
          OPTIONS.clear();

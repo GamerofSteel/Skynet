@@ -132,7 +132,11 @@ public final class World {
 
    /** Gebiet aus der Sidebar („⏣ The Garden“ → „The Garden“), sonst "". */
    public static String area() {
-      for (String l : sidebar()) {
+      return areaOf(sidebar());
+   }
+
+   static String areaOf(List<String> lines) {
+      for (String l : lines) {
          int i = l.indexOf('⏣');
          if (i < 0) {
             i = l.indexOf('ф');

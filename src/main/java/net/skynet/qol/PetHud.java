@@ -32,8 +32,8 @@ public final class PetHud {
    static final Pattern LVL = Pattern.compile("^\\[Lvl (\\d+)] (.+)$");
    static final Pattern PROGRESS = Pattern.compile("^Progress to Level \\d+: ([\\d.]+)%");
    /** Legacy-Farbcode → Seltenheit (NEU-Index 0..5). */
-   private static final String RARITY_CODES = "fa956d";
-   private static final int[] RARITY_RGB = {0xFFFFFFFF, 0xFF55FF55, 0xFF5555FF, 0xFFAA00AA, 0xFFFFAA00, 0xFFFF55FF};
+   private static final String RARITY_CODES = "fa956dc";
+   private static final int[] RARITY_RGB = {0xFFFFFFFF, 0xFF55FF55, 0xFF5555FF, 0xFFAA00AA, 0xFFFFAA00, 0xFFFF55FF, 0xFFFF5555};
    private static final Map<String, ItemStack> ICONS = new HashMap<>();
    private static final Map<String, Long> ICON_MISS = new HashMap<>();
 

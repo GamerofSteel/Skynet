@@ -100,6 +100,6 @@ public final class Fmt {
    }
 
    public static String stripColor(String s) {
-      return s == null ? "" : s.replaceAll("§.", "");
+      return net.skynet.common.Theme.strip(s);
    }
 }

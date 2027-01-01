@@ -32,8 +32,8 @@ Feature|Commissions window|Commission progress, HotM XP/h, average time|commissi
 Feature|Mining window|Coins/h, gems/h, powder/h, corpse loot|mining coins hour gemstone powder glacite corpse mineshaft pity|set:mining
 Feature|Glacite Mineshaft pity|Progress to the guaranteed Mineshaft|mineshaft pity glacite tunnels guaranteed corpse|set:mining
 Feature|Farming window|Crops/h, coins/h, pests|farming crops garden pests pest plot vinyl|set:farming
-Feature|Garden window|Visitors, Copper, Jacob's Contest, Composter|garden visitors copper jacob contest composter compost matter fuel|set:farming
-Feature|Visitor helper|Cost, profit and coins per Copper per visitor, shopping list|visitor visitors offer accept copper shopping list einkaufsliste garden|set:farming
+Feature|Garden window|Visitors, Brass, Jacob's Contest, Composter|garden visitors brass copper jacob contest composter compost matter fuel|set:farming
+Feature|Visitor helper|Cost, profit and coins per Brass per visitor, shopping list|visitor visitors offer accept brass copper shopping list einkaufsliste garden|set:farming
 Feature|Pest finder|Beam, line and title to pests, pest map of all plots|pest pests plot map beam mouse rat|set:farming
 Feature|Fishing window|Sea creatures, catches since, Double Hook|fishing angeln sea creature double hook catches since bobber|set:fishing
 Feature|Sea creature drop animations|3D animation for rare sea creatures|thunder jawbus lord jawbus wiki tiki titanoboa grim reaper great white shark sea emperor yeti ragnarok alligator plhlegblast fiery scuttler phantom fisher octopus hydra reindrake animation slot|cmd:skynetfi

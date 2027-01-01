@@ -63,7 +63,7 @@ public final class FarmingConfig {
       public HudBox.Pos hudPos = new HudBox.Pos();
       /** Garden-Fenster: Visitors, Composter, Jacob */
       public boolean gardenHud = true;
-      /** Kosten, Gewinn und Coins pro Copper neben dem Visitor-Menü */
+      /** Kosten, Gewinn und Coins pro Brass neben dem Visitor-Menü */
       public boolean visitorProfit = true;
       /** Titel + Ton: neuer Visitor, Warteschlange voll */
       public boolean visitorAlert = true;

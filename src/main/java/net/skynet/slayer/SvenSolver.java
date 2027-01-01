@@ -380,12 +380,9 @@ public final class SvenSolver {
          if (dy < 0.3 || dy > 3.0 || hd2(a, w) > 0.5) {
             continue;
          }
-         String n = Theme.strip(a.getCustomName().getString());
-         int i = n.indexOf("'s SLAYER BOSS");
-         if (i > 0) {
-            String o = n.substring(0, i).trim();
-            int sp = o.lastIndexOf(' ');
-            return sp >= 0 ? o.substring(sp + 1) : o;
+         String by = Entities.ownerOf(Theme.strip(a.getCustomName().getString()).trim());
+         if (by != null) {
+            return by;
          }
       }
       return null;

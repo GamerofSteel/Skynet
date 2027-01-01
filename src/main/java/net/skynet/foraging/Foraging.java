@@ -596,7 +596,7 @@ public final class Foraging {
    // ---------------- Chat ----------------
 
    public static void onChat(Component msg) {
-      String raw = msg.getString().replaceAll("§.", "");
+      String raw = net.skynet.common.Theme.strip(msg.getString());
       if (Chat.isPlayer(raw)) {
          return;
       }
