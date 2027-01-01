@@ -50,6 +50,7 @@ public final class OverlayList {
       box("rift", "Skills", () -> net.skynet.hoppity.HoppityConfig.D.riftHud, v -> net.skynet.hoppity.HoppityConfig.D.riftHud = v);
       box("fishing", "Skills", () -> FishingConfig.D.hud, v -> FishingConfig.D.hud = v);
       box("foraging", "Skills", () -> ForagingConfig.D.hud, v -> ForagingConfig.D.hud = v);
+
       module("diana", net.skynet.diana.DianaOverlays::register);
       module("money", () -> Overlays.add("money", "Money method", "Money", "profit coins hour", () -> MoneyConfig.D.hud, v -> MoneyConfig.D.hud = v,
          Overlays.view(() -> 1.0F, (g, f, sw, sh) -> MoneyHud.draw(g, f, sw, sh, true), (x, y) -> {

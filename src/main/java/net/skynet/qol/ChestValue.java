@@ -19,7 +19,7 @@ import net.skynet.gui.Theme;
 /** Gesamtwert von Kiste, Backpack, Ender Chest, Vault und Minion-Lager (Bazaar-Sell / Lowest BIN / NPC). */
 public final class ChestValue {
    static final Pattern TITLE = Pattern.compile(
-      "^(?:Chest|Large Chest|Trapped Chest|Barrel|Personal Vault|Ender Chest.*|.*Backpack.*|.* Minion [IVXL]+|Shulker Box|Minion Chest)$");
+      "^(?:Chest|Large Chest|Trapped Chest|Barrel|Personal Vault|Ender Chest.*|Rift Storage.*|.*Backpack.*|.* Minion [IVXL]+|Shulker Box|Minion Chest)$");
    private static final net.skynet.common.Weak lastScreen = new net.skynet.common.Weak();
    private static long lastAt = 0L;
    private static double total = 0.0;

@@ -64,6 +64,7 @@ public class SkyNetSettings extends Screen {
    static {
       RANGE.put("MinRarity", new int[]{0, 5, 1});
       RANGE.put("creatureCap", new int[]{5, 60, 1});
+      RANGE.put("topShards", new int[]{0, 10, 1});
       RANGE.put("minRank", new int[]{1, 4, 1});
       RANGE.put("treasureMinRank", new int[]{1, 4, 1});
       RANGE.put("Corner", new int[]{0, 3, 1});
@@ -506,7 +507,7 @@ public class SkyNetSettings extends Screen {
          if (open != null && run) {
             bx += this.button(g, bx, y, "Open " + c.name + " menu", true, open) + 6;
          }
-         if (List.of("mining", "farming", "fishing", "foraging", "hollows", "bazaar", "crimson", "hoppity").contains(c.key) && run) {
+         if (List.of("mining", "farming", "fishing", "foraging", "hunting", "hollows", "bazaar", "crimson", "hoppity").contains(c.key) && run) {
             String id = c.key.equals("hollows") ? "commissions" : c.key;
             this.button(g, bx, y, "Move window", false, () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, id)));
          }

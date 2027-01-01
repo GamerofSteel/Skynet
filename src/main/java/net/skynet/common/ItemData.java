@@ -224,6 +224,14 @@ public final class ItemData {
          return c;
       }
 
+      if (n.endsWith(" shard")) { // Attribut-Shards: gehandelt wird SHARD_NAME, in der Item-Liste stehen sie nicht
+         String s = clean(name);
+         net.skynet.hunting.Shards.Shard shard = net.skynet.hunting.Shards.name(s.substring(0, s.length() - 6));
+         if (shard != null && !shard.id().isEmpty()) {
+            return shard.id();
+         }
+      }
+
       String id = NAME_TO_ID.get(n);
       if (id == null) {
          id = NAME_TO_ID.get(n + " i");

@@ -43,7 +43,7 @@ public final class Quiz {
       Map.entry("hub", "hub"), Map.entry("combat_1", "spiders den"), Map.entry("crimson_isle", "crimson isle"), Map.entry("combat_3", "end"),
       Map.entry("foraging_1", "park"), Map.entry("foraging_2", "galatea"), Map.entry("farming_1", "farming islands"), Map.entry("mining_1", "gold mine"),
       Map.entry("mining_2", "deep caverns"), Map.entry("mining_3", "dwarven mines"), Map.entry("winter", "jerrys workshop"),
-      Map.entry("dungeon_hub", "dungeon hub"), Map.entry("fishing_1", "backwater bayou"), Map.entry("lotus_atoll", "lotus atoll")
+      Map.entry("dungeon_hub", "dungeon hub"), Map.entry("fishing_1", "backwater bayou"), Map.entry("lotus_atoll", "lotus atoll"), Map.entry("foraging_3", "torrhus canyon")
    );
 
    private static volatile Map<String, List<String>> own = Map.of();
@@ -212,6 +212,9 @@ public final class Quiz {
          String island = ISLANDS.get(e.getKey());
          if (island != null && e.getValue().isJsonArray() && !e.getValue().getAsJsonArray().isEmpty()) {
             m.put(island, e.getValue().getAsJsonArray().size());
+            if (island.equals("gold mine")) { // heißt seit dem Umbau so
+               m.put("golemforge", e.getValue().getAsJsonArray().size());
+            }
          }
       }
 

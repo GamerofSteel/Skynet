@@ -165,7 +165,7 @@ public final class World {
 
    public static boolean inMines() {
       String i = island().toLowerCase(Locale.ROOT);
-      return i.contains("dwarven") || i.contains("crystal hollows") || i.contains("mineshaft") || i.contains("gold mine") || i.contains("deep caverns");
+      return i.contains("dwarven") || i.contains("crystal hollows") || i.contains("mineshaft") || i.contains("golemforge") || i.contains("gold mine") || i.contains("deep caverns");
    }
 
    /** Namensschilder eines Entities (Custom Name, Anzeigename, Text-Display-Zeilen), ohne Farbcodes. */

@@ -5,6 +5,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import net.skynet.common.HudBox;
 import net.skynet.common.JsonCfg;
 import net.skynet.common.Look;
 
@@ -29,6 +30,9 @@ public final class ShardConfig {
          I.effects = new LinkedHashMap<>();
       }
       I.effects.values().removeIf(e -> e == null);
+      if (D.hudPos == null) {
+         D.hudPos = new HudBox.Pos();
+      }
       if (D.hidden == null) {
          D.hidden = new LinkedHashSet<>();
       }
@@ -73,6 +77,15 @@ public final class ShardConfig {
       public boolean markReady = true;
       /** in der Hunting Box markieren, was das Attribut nicht mehr braucht */
       public boolean markSpareShards = true;
+      /** Session-Fenster beim Jagen: Shards und Coins pro Stunde, Weg zur nächsten Stufe */
+      public boolean hud = true;
+      /** Session-Fenster auch während einer Slayer-Quest; gezählt wird immer */
+      public boolean hudDuringSlayer = false;
+      /** so viele Shards im Session-Fenster */
+      public int topShards = 5;
+      public HudBox.Pos hudPos = new HudBox.Pos();
+      /** Meldung im Chat, sobald ein Fang für die nächste Stufe reicht */
+      public boolean readyMessage = true;
       /** ausgeblendete und angeheftete Fähigkeiten */
       public Set<String> hidden = new LinkedHashSet<>();
       public Set<String> pinned = new LinkedHashSet<>();

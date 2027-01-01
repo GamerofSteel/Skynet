@@ -353,7 +353,7 @@ public final class ShardBook {
       } else if (line.startsWith("FUSION! ")) {
          if ((m = FUSED.matcher(line)).find()) {
             state().box = false; // welche Shards dafür draufgingen, steht nicht da
-            gain(m.group(1), m.group(2));
+            gain(m.group(1), m.group(2), false);
             ShardConfig.save();
          }
       } else if (line.startsWith("and ") && System.currentTimeMillis() - upAt < 1500L && MORE.matcher(line).matches()) {
@@ -362,7 +362,7 @@ public final class ShardBook {
       } else {
          String[] g = gained(line);
          if (g != null) {
-            gain(g[0], g[1]);
+            gain(g[0], g[1], !line.startsWith("You sent "));
          }
       }
    }
@@ -381,12 +381,28 @@ public final class ShardBook {
       return null;
    }
 
-   private static void gain(String name, String amount) {
+   /** caught = selbst gefangen; Gekauftes und Fusioniertes zählt nicht in die Session. */
+   private static void gain(String name, String amount, boolean caught) {
       Shards.Shard s = Shards.name(name);
-      if (s != null) {
-         att(state(), s).own += amount == null ? 1 : number(amount);
-         ShardConfig.save();
+      if (s == null) {
+         return;
       }
+      int n = amount == null ? 1 : number(amount);
+      ShardConfig.Att a = att(state(), s);
+      boolean was = enough(a);
+      a.own += n;
+      ShardConfig.save();
+      if (caught) {
+         Hunt.caught(s, n);
+      }
+      if (!was && enough(a)) {
+         Hunt.ready(s, a.level + 1);
+      }
+   }
+
+   /** Reicht der Inhalt der Box für die nächste Stufe? Ohne gelesene Stufe (left = -1) unbekannt, also nein. */
+   private static boolean enough(ShardConfig.Att a) {
+      return a.level < Shards.MAX && a.left > 0 && a.req.isEmpty() && a.own >= a.left;
    }
 
    // ---------- Stand ----------
@@ -474,8 +490,8 @@ public final class ShardBook {
       double cost = 0.0;
       for (Shards.Shard s : Shards.all()) {
          ShardConfig.Att a = st.atts.get(s.ability());
-         if (a == null && !st.complete) {
-            continue; // noch nicht gelesen
+         if (!st.complete && (a == null || a.level == 0 && a.left < 0)) {
+            continue; // noch nicht gelesen; aus dem Chat kennt man nur die Anzahl, nicht die Stufe
          }
          int level = a == null ? 0 : a.level;
          int left = level >= Shards.MAX ? 0 : a == null || a.left < 0 ? s.step(level) : a.left;

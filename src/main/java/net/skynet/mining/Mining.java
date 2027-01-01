@@ -40,6 +40,12 @@ public final class Mining {
    private static final Pattern CORPSE = Pattern.compile("^([A-Z]+) CORPSE LOOT!?$");
    private static final Pattern ITEM_X = Pattern.compile("^(.+?)\\s+x([\\d,]+)$");
    private static final Pattern ITEM_PLUS = Pattern.compile("^\\+([\\d,]+)x?\\s+(.+)$");
+   /** Perk „Resourceful“: der Schlüssel bleibt erhalten, also keine Kosten. */
+   private static final String KEY_SAVED = "Your Resourceful perk saved your key from being consumed";
+   private static long keySavedAt = 0L;
+   private static long finishedAt = 0L;
+   private static double finishedCost = 0.0;
+   private static String finishedType = "";
    private static String corpse = null;
    private static long corpseAt = 0L;
    private static boolean rewards = false;
@@ -142,6 +148,10 @@ public final class Mining {
       if (l.isEmpty() || Chat.isPlayer(l)) {
          return;
       }
+      if (l.contains(KEY_SAVED)) {
+         keySaved(System.currentTimeMillis());
+         return;
+      }
       Matcher c = CORPSE.matcher(l);
       if (c.matches()) {
          if (corpse != null) {
@@ -205,6 +215,20 @@ public final class Mining {
       };
    }
 
+   /** Kommt die Meldung erst nach der Abrechnung, werden die Kosten zurückgebucht. */
+   private static void keySaved(long now) {
+      if (corpse != null || now - finishedAt > 3000L || finishedCost <= 0.0) {
+         keySavedAt = now;
+         return;
+      }
+      if (!Sessions.paused("mining")) {
+         sessionCorpseProfit += finishedCost;
+      }
+      MiningConfig.D.corpseProfit.merge(finishedType, finishedCost, Double::sum);
+      MiningConfig.save();
+      finishedCost = 0.0;
+   }
+
    private static void finishCorpse() {
       String type = corpse;
       corpse = null;
@@ -233,10 +257,16 @@ public final class Mining {
       LOOT.clear();
       String key = keyFor(type);
       double cost = 0.0;
-      if (key != null && MiningConfig.D.corpseKeyCost) {
+      long now = System.currentTimeMillis();
+      boolean saved = now - keySavedAt < 15_000L;
+      keySavedAt = 0L;
+      if (key != null && MiningConfig.D.corpseKeyCost && !saved) {
          double kp = ItemSession.price(key);
          cost = Double.isNaN(kp) ? 0.0 : kp;
       }
+      finishedAt = now;
+      finishedCost = cost;
+      finishedType = type;
       double profit = value - cost;
       if (!Sessions.paused("mining")) {
          sessionCorpses++;
@@ -253,7 +283,7 @@ public final class Mining {
       }
       if (MiningConfig.D.corpseChat) {
          Fx.msg("§b[SkyNet Mining]", color(type) + type + " Corpse§7: loot §6" + ItemSession.coinsFmt(value)
-            + (cost > 0 ? " §7· key §c-" + ItemSession.coinsFmt(cost) : "") + " §7→ §6" + sign(profit)
+            + (cost > 0 ? " §7· key §c-" + ItemSession.coinsFmt(cost) : saved && key != null ? " §7· §akey saved" : "") + " §7→ §6" + sign(profit)
             + (powder > 0 ? " §7· §b+" + ItemSession.num(powder) + " Glacite Powder" : ""));
       }
       if (debug) {

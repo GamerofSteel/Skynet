@@ -35,6 +35,11 @@ public final class Mc {
       lv.createFireworks(p.x, p.y, p.z, 0.0, 0.0, 0.0, l);
    }
 
+   /** Meldet ein HUD-Fenster an (die Signatur der Fabric API wechselt mit 26.4). */
+   public static void hud(String namespace, java.util.function.Consumer<net.minecraft.client.gui.GuiGraphicsExtractor> draw) {
+      net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(net.minecraft.resources.Identifier.fromNamespaceAndPath(namespace, "hud"), (g, dt) -> draw.accept(g));
+   }
+
    public static boolean solid(BlockState st) {
       return st.blocksMotion();
    }

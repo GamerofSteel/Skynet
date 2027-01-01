@@ -1,5 +1,19 @@
 # Changelog
 
+## 5.0.227
+**New: hunting session**
+- Window while you hunt: coins/h, shards/h and what you caught. It opens with your second catch and hides during slayer quests (counting goes on)
+- Shows how far the attribute of your last shard is from its next level and about how long that takes. As soon as you have enough shards you get a message that opens your Hunting Box
+- New **Session** tab in the Hunting menu, with pause, reset and history like the other sessions. Bought and fused shards don't count
+- Shards now have a price in every session and drop list
+
+**Fixed after Hypixel's last changes**
+- Gold Mine is called Golemforge now: its fairy souls, mining marks and the quiz question work again
+- Fossil solver: Claw and Helix don't exist anymore and no longer distort the chances
+- Corpse profit: no key cost when your Resourceful perk saves the key
+- Chest value works in Rift Storage, and the quiz knows the fairy souls of the newer islands
+- Hunting menu: an attribute SkyNet only knew from chat was listed as level 0 and ready
+
 ## 5.0.226
 **Fix: Hypixel's new texts and symbols**
 

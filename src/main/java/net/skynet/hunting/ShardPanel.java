@@ -19,16 +19,20 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
+
 import net.skynet.Fmt;
 import net.skynet.Modules;
 import net.skynet.Safe;
 import net.skynet.common.Fx;
+import net.skynet.common.HudBox;
 import net.skynet.common.HudCard;
 import net.skynet.common.Overlays;
 import net.skynet.common.Slots;
+import net.skynet.compat.Mc;
 import net.skynet.gui.Theme;
 import net.skynet.qol.Gui;
 import net.skynet.qol.ListPanel;
+import net.skynet.qol.QolConfig;
 
 /**
  * Hunting-Helfer: Fenster neben Attribute Menu und Hunting Box mit dem, was als Nächstes aufsteigen kann, das Günstigste zuerst.
@@ -36,7 +40,7 @@ import net.skynet.qol.ListPanel;
  */
 public final class ShardPanel extends ListPanel<ShardBook.Goal> {
    static final int AC = 0xFF5C9DFF;
-   static final String ID = "hunting";
+   static final String ID = "attributes";
    private static final ShardPanel PANEL = new ShardPanel();
    /** Gelesene Seiten dieser Sitzung (Titel → Zeilen), für /skynethu dump. */
    static final Map<String, List<String>> DUMPS = new TreeMap<>();
@@ -52,10 +56,21 @@ public final class ShardPanel extends ListPanel<ShardBook.Goal> {
          return;
       }
       ShardConfig.load();
+      var moved = QolConfig.D.overlays == null ? null : QolConfig.D.overlays.remove(Hunt.ID); // hieß in 5.0.225 so
+      if (moved != null) {
+         QolConfig.D.overlays.putIfAbsent(ID, moved);
+      }
+      HudBox box = HudBox.registerCard(Hunt.ID, "Hunting", AC, 0.005F, 0.30F, () -> ShardConfig.D.hudPos, ShardConfig::save, Hunt::visible, Hunt::card);
+      box.reset = () -> {
+         Hunt.reset();
+         msg(Fmt.tr("§7Session zurückgesetzt.", "§7Session reset."));
+      };
+      Mc.hud("skynet_hunting", g -> Safe.run("hunting hud", () -> box.render(g)));
       Overlays.free(ID, "Attribute helper", "Hunting", "attribute menu hunting box shards level syphon", () -> ShardConfig.D.menuPanel, on -> {
          ShardConfig.D.menuPanel = on;
          ShardConfig.save();
       }, (g, f, sw, sh) -> sample(sw, sh));
+      Overlays.box(box, "Hunting", "window session shards coins hour", () -> ShardConfig.D.hud, on -> ShardConfig.D.hud = on);
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> PANEL.attach(screen));
       ClientReceiveMessageEvents.GAME.register((msg, overlay) -> {
          if (!overlay) {
@@ -67,6 +82,7 @@ public final class ShardPanel extends ListPanel<ShardBook.Goal> {
             pending = false;
             mc.gui.setScreen(new ShardScreen());
          }
+         Hunt.SESSION.tick(mc, true);
          if (++ticks % 100 == 0) {
             ShardConfig.flush();
          }

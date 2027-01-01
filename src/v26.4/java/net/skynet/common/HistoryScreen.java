@@ -100,7 +100,7 @@ public class HistoryScreen extends Screen {
       long since = range == 3 ? 0L : today.minusDays(DAYS[range] - 1L).atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli();
       List<History.Entry> every = History.list(null, since);
       Set<String> kinds = new LinkedHashSet<>();
-      for (String id : new String[]{"mining", "farming", "foraging", "fishing", "slayer", "zealot", "diana", "money"}) {
+      for (String id : new String[]{"mining", "farming", "foraging", "hunting", "fishing", "slayer", "zealot", "diana", "money"}) {
          if (id.equals(this.only) || every.stream().anyMatch(e -> e.id.equals(id))) {
             kinds.add(id);
          }

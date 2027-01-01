@@ -75,6 +75,7 @@ public final class History {
       item("mining", () -> net.skynet.mining.Mining.SESSION);
       item("farming", () -> net.skynet.farming.Farming.SESSION);
       item("foraging", () -> net.skynet.foraging.Foraging.SESSION);
+      item("hunting", () -> net.skynet.hunting.Hunt.SESSION);
       SRC.put("fishing", net.skynet.fishing.Fishing::history);
       SRC.put("slayer", () -> new Now("", net.skynet.slayer.Session.activeMs(), net.skynet.slayer.Session.profit(), net.skynet.slayer.Session.kills()));
       SRC.put("zealot", net.skynet.slayer.ZealotTracker::history);

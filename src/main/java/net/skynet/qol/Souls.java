@@ -26,7 +26,7 @@ public final class Souls {
    /** Insel in der Tab-Liste → Schlüssel in souls.txt */
    private static final Map<String, String> ISLAND = Map.ofEntries(Map.entry("Hub", "hub"), Map.entry("Spider's Den", "combat_1"), Map.entry("Crimson Isle", "crimson_isle"),
       Map.entry("The End", "combat_3"), Map.entry("The Park", "foraging_1"), Map.entry("Galatea", "foraging_2"), Map.entry("The Farming Islands", "farming_1"),
-      Map.entry("Gold Mine", "mining_1"), Map.entry("Deep Caverns", "mining_2"), Map.entry("Dwarven Mines", "mining_3"), Map.entry("Jerry's Workshop", "winter"),
+      Map.entry("Golemforge", "mining_1"), Map.entry("Gold Mine", "mining_1"), Map.entry("Deep Caverns", "mining_2"), Map.entry("Dwarven Mines", "mining_3"), Map.entry("Jerry's Workshop", "winter"),
       Map.entry("Dungeon Hub", "dungeon_hub"), Map.entry("Backwater Bayou", "fishing_1"), Map.entry("Lotus Atoll", "lotus_atoll"), Map.entry("Torrhus Canyon", "foraging_3"),
       Map.entry("Safari", "safari"), Map.entry("The Rift", "rift"));
    private static final Map<String, List<BlockPos>> ALL = new HashMap<>();

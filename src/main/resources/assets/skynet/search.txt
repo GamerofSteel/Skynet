@@ -56,6 +56,7 @@ Feature|Music player|Spotify and SoundCloud in game|music musik spotify soundclo
 Feature|SkyNet Window|Dock a browser window over the game|window browser youtube twitch dock fenster video|chat:skynet window
 Feature|Accessories|Missing accessories, upgrades and price per MP|accessories accessory bag talisman ring artifact relic magical power mp missing upgrade recombobulator|cmd:skynetac
 Feature|Hunting: attributes and shards|Cheapest next attribute level, what is ready and which shards are spare|hunting attribute attributes shard shards hunting box attribute menu syphon fusion level max cheapest|cmd:skynethu
+Feature|Hunting session|Coins/h and shards/h while you hunt, time to the next attribute level|hunting session shards coins per hour hour charm catch capture loot share tracker jagd|cmd:skynethu
 Feature|Museum helper|Missing museum items, cheapest first|museum donate donation missing items armor sets|cmd:skynetmuseum
 Feature|Auction helper|Own auctions against the lowest BIN, undercut alert, price check, sales income|auction ah auktion auktionshaus bin lowest undercut unterboten price preis sell verkaufen sales income einnahmen manage create|cmd:skynet auctions
 Feature|Minion menu helper|Storage value, hopper coins, items and coins per day|minion minions storage hopper coins per day budget hopper enchanted hopper|set:inventory

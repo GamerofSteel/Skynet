@@ -14,7 +14,10 @@ import net.skynet.accessory.AccBag;
 import net.skynet.common.Chrome;
 import net.skynet.common.Fx;
 import net.skynet.common.HudCard;
+import net.skynet.common.HudMoveScreen;
+import net.skynet.common.ItemSession;
 import net.skynet.common.ModuleScreen;
+import net.skynet.common.Sessions;
 import net.skynet.gui.Theme;
 
 /**
@@ -25,7 +28,9 @@ public class ShardScreen extends ModuleScreen {
    private static final int AC = ShardPanel.AC;
    private static final int RED = -2071456;
    private static final int ROW = 27;
-   /** 0 offen, 1 bereit, 2 zu kaufen, 3 übrig, 4 Stufe 10, 5 ausgeblendet */
+   private static final int SESSION = 5;
+   private static final int HIDDEN = 6;
+   /** 0 offen, 1 bereit, 2 zu kaufen, 3 übrig, 4 Stufe 10, dann Session und Ausgeblendetes */
    private static int tab;
    /** 0 nächste Stufe, 1 bis Stufe 10, 2 höchste Stufe, 3 Name */
    private static int sort;
@@ -89,6 +94,7 @@ public class ShardScreen extends ModuleScreen {
          this.scroll = 0.0;
       });
       this.addRenderableWidget(this.search);
+      this.searchBox();
    }
 
    // ---------- Liste ----------
@@ -107,24 +113,25 @@ public class ShardScreen extends ModuleScreen {
          case 2 -> !a.maxed() && !a.ready() && !a.locked() && a.price() > 0.0 && !hidden(a);
          case 3 -> a.spare() > 0;
          case 4 -> a.maxed();
-         case 5 -> !a.maxed() && hidden(a);
+         case SESSION -> Hunt.count(a.shard()) > 0L;
+         case HIDDEN -> !a.maxed() && hidden(a);
          default -> !a.maxed() && !hidden(a);
       };
    }
 
    private List<ShardBook.Goal> list(ShardBook.View v) {
-      String key = tab + "|" + sort + "|" + query;
+      String key = tab + "|" + sort + "|" + query + (tab == SESSION ? "|" + Hunt.SESSION.items() : "");
       if (v == this.listOf && key.equals(this.listKey)) {
          return this.list;
       }
       String[] words = query.toLowerCase(Locale.ROOT).trim().split("\\s+");
       List<ShardBook.Goal> l = new ArrayList<>();
       for (ShardBook.Goal a : v.all()) {
-         if (in(a) && matches(a, words)) {
+         if (in(a) && (tab == SESSION || matches(a, words))) {
             l.add(a);
          }
       }
-      Comparator<ShardBook.Goal> by = switch (sort) {
+      Comparator<ShardBook.Goal> by = tab == SESSION ? Comparator.comparingDouble(a -> -Hunt.value(a.shard())) : switch (sort) {
          case 2 -> Comparator.comparingInt((ShardBook.Goal a) -> -a.level()).thenComparing(ShardBook.order(false));
          case 3 -> Comparator.comparing(a -> a.shard().ability());
          default -> tab == 3 ? Comparator.comparingDouble((ShardBook.Goal a) -> -a.spare() * ShardBook.price(a.shard(), true)) : ShardBook.order(sort == 1);
@@ -152,6 +159,16 @@ public class ShardScreen extends ModuleScreen {
       this.scroll = 0.0;
       this.scrollR = 0.0;
       chosen = "";
+      this.searchBox();
+   }
+
+   /** Der Session-Reiter hat kein Suchfeld. */
+   private void searchBox() {
+      boolean on = tab != SESSION;
+      this.search.setVisible(on);
+      if (!on && this.getFocused() == this.search) {
+         this.setFocused(null);
+      }
    }
 
    private void sortBy(int by) {
@@ -174,7 +191,7 @@ public class ShardScreen extends ModuleScreen {
       for (ShardBook.Goal a : v.all()) {
          out += !a.maxed() && hidden(a) ? 1 : 0;
       }
-      if (tab == 5 && out == 0) {
+      if (tab == HIDDEN && out == 0) {
          tab = 0;
       }
       String hint = ShardPanel.hint(v);
@@ -197,7 +214,7 @@ public class ShardScreen extends ModuleScreen {
             sel = a;
          }
       }
-      if (sel == null && !l.isEmpty()) {
+      if (sel == null && !l.isEmpty() && (tab != SESSION || chosen.isEmpty())) {
          sel = l.get(0);
       }
       this.middle(g, c.mx, top, c.mw, h, v, l, sel, mx, my);
@@ -230,16 +247,17 @@ public class ShardScreen extends ModuleScreen {
          ry = this.row(g, ix, ry, iw, "Hunting Box", v.state().box ? Fmt.tr("gelesen", "read") : Fmt.tr("fehlt", "not read"), v.state().box ? GREEN : GOLD);
          if (out > 0) {
             boolean hov = mx >= ix - 4 && mx < ix + iw + 4 && my >= ry - 3 && my < ry + 11;
-            if (hov || tab == 5) {
-               Theme.round(g, ix - 4, ry - 3, iw + 8, 14, Theme.alpha(AC, tab == 5 ? 70 : 35));
+            if (hov || tab == HIDDEN) {
+               Theme.round(g, ix - 4, ry - 3, iw + 8, 14, Theme.alpha(AC, tab == HIDDEN ? 70 : 35));
             }
             this.row(g, ix, ry, iw, Fmt.tr("Ausgeblendet ▸", "Hidden ▸"), String.valueOf(out), TEXT);
-            this.hit(ix - 4, ry - 3, iw + 8, 14, () -> this.show(tab == 5 ? 0 : 5), null);
+            this.hit(ix - 4, ry - 3, iw + 8, 14, () -> this.show(tab == HIDDEN ? 0 : HIDDEN), null);
          }
       }
       ShardConfig.Data d = ShardConfig.D;
       Object[][] rows = {
          {Fmt.tr("Fenster neben den Menüs", "Panel next to the menus"), d.menuPanel, (Runnable)() -> d.menuPanel = !d.menuPanel},
+         {Fmt.tr("Session-Fenster", "Session window"), d.hud, (Runnable)() -> d.hud = !d.hud},
          {Fmt.tr("Mit Kauf-Order rechnen", "Use buy order prices"), d.buyOrderPrices, (Runnable)() -> d.buyOrderPrices = !d.buyOrderPrices},
          {Fmt.tr("Bereite Attribute markieren", "Mark ready attributes"), d.markReady, (Runnable)() -> d.markReady = !d.markReady},
          {Fmt.tr("Übrige Shards markieren", "Mark spare shards"), d.markSpareShards, (Runnable)() -> d.markSpareShards = !d.markSpareShards}
@@ -262,8 +280,12 @@ public class ShardScreen extends ModuleScreen {
    }
 
    private void middle(GuiGraphicsExtractor g, int x, int y, int w, int h, ShardBook.View v, List<ShardBook.Goal> l, ShardBook.Goal sel, int mx, int my) {
-      Chrome.card(g, this.font, x, y, w, h, tab == 5 ? Fmt.tr("Versteckt", "Hidden") : Fmt.tr("Liste", "List"), AC);
-      Chrome.subTabs(g, this.font, x + w, y, new String[]{Fmt.tr("Offen", "Open"), Fmt.tr("Bereit", "Ready"), Fmt.tr("Kaufen", "To buy"), Fmt.tr("Übrig", "Spare"), "MAX"}, tab, AC, mx, my, this.adder(), this::show);
+      Chrome.card(g, this.font, x, y, w, h, tab == HIDDEN ? Fmt.tr("Versteckt", "Hidden") : Fmt.tr("Liste", "List"), AC);
+      Chrome.subTabs(g, this.font, x + w, y, new String[]{Fmt.tr("Offen", "Open"), Fmt.tr("Bereit", "Ready"), Fmt.tr("Kaufen", "To buy"), Fmt.tr("Übrig", "Spare"), "MAX", "Session"}, tab, AC, mx, my, this.adder(), this::show);
+      if (tab == SESSION) {
+         this.session(g, x, y + 27, w, h - 27, v, sel, mx, my);
+         return;
+      }
       int sw = this.sortWidth();
       Theme.box(g, x + 8, y + 27, w - 22 - sw, 18, -16052454, this.search.isFocused() ? Theme.alpha(AC, 170) : -13945515);
       g.text(this.font, "⌕", x + 14, y + 32, DIM, false);
@@ -323,6 +345,77 @@ public class ShardScreen extends ModuleScreen {
       }
       g.disableScissor();
       Chrome.scrollbar(g, x + w - 8, top, viewH, this.scroll, used, AC);
+   }
+
+   /** Was in dieser Session gefangen wurde, das Wertvollste zuerst. */
+   private void session(GuiGraphicsExtractor g, int x, int y, int w, int h, ShardBook.View v, ShardBook.Goal sel, int mx, int my) {
+      ItemSession s = Hunt.SESSION;
+      double coins = s.coins();
+      long n = s.items();
+      Object[][] tiles = {
+         {"Coins/h", ItemSession.coinsFmt(s.perHour(coins)), GOLD},
+         {"Shards/h", ItemSession.num(s.perHour(n)), AC},
+         {Fmt.tr("Wert", "Value"), ItemSession.coinsFmt(coins), GOLD},
+         {Fmt.tr("Aktive Zeit", "Active time"), ItemSession.time(s.activeMs), TEXT}
+      };
+      int tw = (w - 16 - 6 * (tiles.length - 1)) / tiles.length;
+      int tx = x + 8;
+      for (Object[] t : tiles) {
+         int col = (Integer)t[2];
+         Theme.box(g, tx, y, tw, 30, Theme.alpha(-15393746, 190), Theme.alpha(col, 90));
+         g.text(this.font, this.fit((String)t[0], tw - 12), tx + 6, y + 5, MUTED, false);
+         g.text(this.font, this.fit((String)t[1], tw - 12), tx + 6, y + 17, col, false);
+         tx += tw + 6;
+      }
+      int top = y + 36;
+      int bottom = y + h - 26;
+      var l = s.top(Integer.MAX_VALUE);
+      if (l.isEmpty()) {
+         this.wrap(g, Fmt.tr("Noch nichts gefangen. Sobald du Shards fängst, bezirzt oder geteilt bekommst, läuft die Session von selbst. Gekauftes und Fusioniertes zählt nicht.",
+            "Nothing caught yet. The session starts by itself as soon as you catch or charm shards or get them from loot share. Bought and fused shards don't count."), x + 12, top + 4, w - 24, MUTED);
+      }
+      int used = l.size() * ROW;
+      this.maxScroll = Math.max(0, used - (bottom - top));
+      this.scroll = Math.max(0.0, Math.min(this.scroll, this.maxScroll));
+      g.enableScissor(x + 1, top, x + w - 1, bottom);
+      for (int i = (int)this.scroll / ROW; i < l.size(); i++) {
+         int ry = top + i * ROW - (int)this.scroll;
+         if (ry > bottom) {
+            break;
+         }
+         Shards.Shard sh = Hunt.shard(l.get(i).getKey());
+         if (sh == null) {
+            continue;
+         }
+         ShardBook.Goal a = v.of(sh.ability());
+         boolean on = a != null && a == sel;
+         boolean hov = mx >= x + 8 && mx < x + w - 14 && my >= Math.max(top, ry) && my < Math.min(bottom, ry + ROW - 3);
+         Theme.box(g, x + 8, ry, w - 22, ROW - 3, hov || on ? -14735552 : -15393746, on ? Theme.alpha(AC, 190) : -14735552);
+         HudCard.icon(g, ShardIcons.of(sh), x + 12, ry + 4, 16, DIM);
+         double worth = Hunt.value(sh);
+         String cost = worth > 0.0 ? "§6" + Fmt.coins(worth) : "§8–";
+         int cw = this.font.width(cost);
+         g.text(this.font, cost, x + w - 20 - cw, ry + 3, -1, false);
+         String many = " §7x" + Fmt.num(l.get(i).getValue());
+         g.text(this.font, this.fit(sh.name(), w - 62 - cw - this.font.width(many)) + many, x + 33, ry + 3, Theme.rarity(sh.rarity()), false);
+         String sub = a == null ? Fmt.tr("§8Attribut noch nicht gelesen", "§8Attribute not read yet") : "§7" + sh.ability() + " §8· " + (a.maxed() ? "§aMAX" : a.locked() ? "§c" + a.req()
+            : "§7" + ShardText.step(a) + " §8· " + (a.ready() ? Fmt.tr("§a✔ bereit", "§a✔ ready") : "§f" + Fmt.num(a.own()) + "§7/" + Fmt.num(a.left()) + Hunt.eta(a)));
+         g.text(this.font, this.fit(sub, w - 58), x + 33, ry + 14, -1, false);
+         int hy = Math.max(top, ry);
+         this.hit(x + 8, hy, w - 22, Math.min(bottom, ry + ROW - 3) - hy, () -> {
+            chosen = sh.ability();
+            this.scrollR = 0.0;
+         }, null);
+      }
+      g.disableScissor();
+      Chrome.scrollbar(g, x + w - 8, top, bottom - top, this.scroll, used, AC);
+      int bx = x + 10;
+      int by = bottom + 4;
+      bx += Chrome.pill(g, this.font, bx, by, Fmt.tr("↺ Neue Session", "↺ New session"), false, AC, mx, my, this.adder(), () -> {
+         Sessions.reset(Hunt.ID);
+         Fx.sound("block.note_block.bass", 0.8F, 0.5F);
+      }) + 6;
+      Chrome.pill(g, this.font, bx, by, Fmt.tr("✥ Fenster verschieben", "✥ Move window"), false, AC, mx, my, this.adder(), () -> this.minecraft.gui.setScreen(new HudMoveScreen(this, Hunt.ID)));
    }
 
    private void details(GuiGraphicsExtractor g, int x, int y, int w, int h, ShardBook.Goal a, int mx, int my) {

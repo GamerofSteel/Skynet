@@ -20,12 +20,13 @@ final class FossilMath {
    private FossilMath() {
    }
 
+   // Claw und Helix gibt es im Excavator nicht mehr (Mai 2026).
    // Lagen: n = normal, r/u/l = 90/180/270 Grad, grossgeschrieben = vorher gespiegelt
    static {
-      add("Claw", "nuRU", ".#....", "####..", ".##.#.", ".#.#.#", "..#.#.");
+
       add("Tusk", "nruL", "....#", ".#..#", "#...#", ".#.#.", "..#..");
       add("Ugly", "nrul", "..##..", ".####.", "######", ".####.");
-      add("Helix", "nruL", "#####", "#...#", "#.#.#", "#.###");
+
       add("Webbed", "nN", "...#...", "#..#..#", ".#.#.#.", "..###..");
       add("Footprint", "nrul", "#.#.#", "#.#.#", ".###.", ".###.", "..#..");
       add("Clubbed", "nuNU", "......##", ".#....##", "#....#..", ".####...");
