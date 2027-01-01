@@ -110,8 +110,9 @@ Spotify and SoundCloud are trademarks of their respective owners. This mod uses 
 public Web APIs with the user's own developer app and login; it is not affiliated with them.
 
 ==================== aus SkyNet accessories ====================
-assets/skynet/accessory-data.txt (Rezepte, Händler und Anforderungen der Accessoires) ist aus dem
-Datensatz NotEnoughUpdates-REPO abgeleitet / is derived from the NotEnoughUpdates-REPO data set:
+assets/skynet/accessory-data.txt (Rezepte, Händler und Anforderungen der Accessoires) und
+assets/skynet/attributes.json (Attribute und ihre Shards) sind aus dem
+Datensatz NotEnoughUpdates-REPO abgeleitet / are derived from the NotEnoughUpdates-REPO data set:
 https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO
 
 MIT License

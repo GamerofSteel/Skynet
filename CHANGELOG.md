@@ -1,5 +1,17 @@
 # Changelog
 
+## 5.0.225
+**New: hunting helper for attributes and shards**
+- A panel next to your Attribute Menu and Hunting Box shows what every attribute needs for its next level or for level 10, cheapest first. Shards you already have are counted
+- Own menu: `/skynethu` or the new **Hunting** tab in every SkyNet menu. Progress of all attributes, cost to max everything, search, and the lists Ready, To buy, Spare and MAX. Pick an attribute to see its effect and the price of every level
+- Ready attributes get a green frame, shards you no longer need a yellow one, with what they are worth
+- Click searches the shard on the Bazaar, shift-click pins an attribute to the top, right-click hides it. Prices for instant buy or buy orders
+- Open every page of the Attribute Menu and your Hunting Box once. SkyNet remembers them per profile and follows your level ups, new shards and fusions from the chat
+- The panel can be moved and resized in the overlay editor. `/skynethu dump` writes a debug file if something is read wrong
+
+**Fixes**
+- Mining, farming, fishing and foraging drops written as "RARE DROP! (Item)" without Magic Find were not counted
+- The tab bar of the menus uses the full width when it does not fit next to the logo
 ## 5.0.224
 **Fix: wrong accessory prices**
 - Ender Artifact, Wither Artifact and 13 other accessories were listed with a trade that only exists on Stranded profiles, so they looked far too cheap. They now use the real Auction House price

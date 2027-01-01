@@ -45,6 +45,7 @@ public class SkyNetSettings extends Screen {
       new Cat("farming", "Farming", "net.skynet.farming.FarmingConfig", "farming"),
       new Cat("fishing", "Fishing", "net.skynet.fishing.FishingConfig", "fishing"),
       new Cat("foraging", "Foraging", "net.skynet.foraging.ForagingConfig", "foraging"),
+      new Cat("hunting", "Hunting", "net.skynet.hunting.ShardConfig", "hunting"),
       new Cat("crimson", "Crimson Isle", "net.skynet.crimson.CrimsonConfig", "crimson"),
       new Cat("hoppity", "Hoppity & Rift", "net.skynet.hoppity.HoppityConfig", "hoppity"),
       new Cat("experiments", "Experiments", "net.skynet.experiments.ExpConfig", "experiments"),
@@ -639,6 +640,7 @@ public class SkyNetSettings extends Screen {
          case "money" -> net.skynet.money.MoneyClient::open;
          case "bazaar" -> net.skynet.bazaar.BazaarClient::open;
          case "accessories" -> net.skynet.accessory.AccPanel::open;
+         case "hunting" -> net.skynet.hunting.ShardPanel::open;
          default -> null;
       };
    }

@@ -35,6 +35,7 @@ public class QolClient implements ClientModInitializer {
       SkyblockerOff.muteUpdates();
       Safe.run("museum init", net.skynet.museum.Museum::register);
       Safe.run("accessories init", net.skynet.accessory.AccPanel::register);
+      Safe.run("hunting init", net.skynet.hunting.ShardPanel::register);
       Category cat = Category.register(Identifier.fromNamespaceAndPath("skynet_qol", "main"));
       WikiLookup.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.wiki", InputConstants.KEY_F4, cat));
       SlotLock.key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.skynet_qol.lock", InputConstants.KEY_L, cat));

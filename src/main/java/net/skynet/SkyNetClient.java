@@ -41,7 +41,7 @@ public class SkyNetClient implements ClientModInitializer {
    private static volatile int pendingTab = -1;
    private static int ticks = 0;
    private static final Set<String> fired = new HashSet<>();
-   private static final Set<String> ALLOWED = Set.of("bz", "ahs", "viewrecipe", "ec", "bp", "accessories", "wardrobe", "equipment", "potionbag", "quiver");
+   private static final Set<String> ALLOWED = Set.of("bz", "ahs", "viewrecipe", "ec", "bp", "accessories", "wardrobe", "equipment", "potionbag", "quiver", "hb", "attributemenu");
    private static long lastCommand = 0L;
    private static KeyMapping settingsKey;
    private static volatile boolean pendingSettings = false;

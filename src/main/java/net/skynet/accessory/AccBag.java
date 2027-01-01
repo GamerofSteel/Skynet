@@ -187,7 +187,7 @@ public final class AccBag {
       return String.valueOf(Minecraft.getInstance().getUser().getProfileId());
    }
 
-   static String profile() {
+   public static String profile() {
       String u = uuid();
       String p = Profiles.profil();
       if (p == null || p.isEmpty()) {

@@ -53,6 +53,10 @@ public final class DropLog {
       String item = m.group(2).trim();
       item = item.replaceFirst("^You (?:found|caught) (?:an? |the )?", "");
       item = item.replaceAll("\\s*\\((?:\\+\\d+% )?[^)]*(?:Magic Find|Pet Luck|Sea Creature)[^)]*\\)", "");
+      if (item.startsWith("(") && item.indexOf(41) > 1) {
+         // „RARE DROP! (Scythe Blade)“: hier steht der Name selbst in der Klammer
+         item = item.substring(1, item.indexOf(41)) + item.substring(item.indexOf(41) + 1);
+      }
       item = item.replaceAll("\\s*\\([^)]*\\)\\s*$", "");
       item = item.replaceAll("[.!]+$", "").trim();
       long n = 1L;

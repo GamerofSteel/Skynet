@@ -120,8 +120,9 @@ public final class Chrome {
       Theme.big(g, font, name, hx, (int)(21 + bob), 2.2F, Theme.mix(ac, -1, (float)(0.15 + 0.15 * Math.sin(now / 700.0))));
       g.text(font, Theme.fit(font, status, W - hx - 20), hx, 44, -1446409, false);
 
-      // Modul-Tabs (dieselbe Leiste wie in Music)
-      ModuleTabs.strip(g, font, hx, 57, W - 10, id, mx, my, hits);
+      // Modul-Tabs: neben dem Logo, bei wenig Platz über die ganze Breite
+      int tx = ModuleTabs.width(font) <= W - 16 - hx ? hx : 16;
+      ModuleTabs.strip(g, font, tx, 57, W - 16, id, mx, my, hits);
 
       // Chips rechts oben
       if (chips != null) {

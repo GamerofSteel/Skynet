@@ -20,6 +20,7 @@ public final class ModuleTabs {
       {"farming", "Farming", "-11141291"},
       {"fishing", "Fishing", "-16733526"},
       {"foraging", "Foraging", "-2715062"},
+      {"hunting", "Hunting", "-10707457"},
       {"money", "Money", "-18905"},
       {"bazaar", "Bazaar", "-24765"},
       {"accessories", "Accessories", "-34106"},
@@ -40,6 +41,15 @@ public final class ModuleTabs {
          }
       }
       return l;
+   }
+
+   /** Breite der Leiste, wenn die Tabs noch gut lesbar sein sollen. */
+   static int width(net.minecraft.client.gui.Font font) {
+      int w = 0;
+      for (String[] m : visible()) {
+         w += font.width(m[1]) + 10;
+      }
+      return w;
    }
 
    /** Schmale Modul-Leiste für Menüs ohne Chrome-Kopf (z. B. Music): gleiche Tabs, kleinere Höhe. */
@@ -87,6 +97,7 @@ public final class ModuleTabs {
          case "bazaar" -> new net.skynet.bazaar.BazaarScreen();
          case "experiments" -> new net.skynet.experiments.ExperimentsScreen();
          case "accessories" -> new net.skynet.accessory.AccScreen();
+         case "hunting" -> new net.skynet.hunting.ShardScreen();
          case "music" -> new net.skynet.music.MusicScreen();
          case "stats" -> new StatsScreen();
          default -> null;
@@ -117,6 +128,8 @@ public final class ModuleTabs {
          return "experiments";
       } else if (n.equals("net.skynet.accessory.AccScreen")) {
          return "accessories";
+      } else if (n.equals("net.skynet.hunting.ShardScreen")) {
+         return "hunting";
       } else if (n.equals("net.skynet.common.StatsScreen")) {
          return "stats";
       }

@@ -25,6 +25,7 @@ public final class Modules {
       {"foraging", "SkyNet Foraging", "Sweep-Vorschau, bester Block, Baumsolver", "Sweep preview, best block, tree solver", "/skynetfo"},
       {"experiments", "SkyNet Experiments", "Solver: Chronomatron, Ultrasequencer, Superpairs", "Solvers: Chronomatron, Ultrasequencer, Superpairs", "/skynetex"},
       {"accessories", "SkyNet Accessories", "Fehlende Accessoires, Upgrades, Preis pro MP", "Missing accessories, upgrades, price per MP", "/skynetac"},
+      {"hunting", "SkyNet Hunting", "Attribute und Shards: günstigste nächste Stufe", "Attributes and shards: cheapest next level", "/skynethu"},
       {"crimson", "SkyNet Crimson Isle", "Kuudra-Zeiten, Truhen-Gewinn, Dojo, Trophy Fish", "Kuudra splits, chest profit, dojo, trophy fish", "/skynetci"},
       {"hoppity", "SkyNet Hoppity & Rift", "Schoko-Eier, Chocolate Factory, Rift-Zeit", "Chocolate eggs, factory, rift time", ""},
       {"bazaar", "SkyNet Bazaar", "Eigene Orders, Unterbieten-Alarm, Top-Flips", "Your orders, undercut alert, top flips", "/skynetbz"},
