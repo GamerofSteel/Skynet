@@ -414,6 +414,11 @@ public final class Profiles {
       }
    }
 
+   /** Name des aktiven SkyBlock-Profils, leer = im Chat noch nicht genannt. */
+   public static String profil() {
+      return profil;
+   }
+
    /**
     * Der Chat nennt das aktive SkyBlock-Profil. Nach einem Wechsel gilt der gemerkte eigene Stand nicht mehr; geladen wird erst,
     * wenn das nächste Mal eine Seite geöffnet wird.

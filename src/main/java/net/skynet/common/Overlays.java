@@ -313,6 +313,13 @@ public final class Overlays {
       return true;
    }
 
+   /** Schirm-Koordinate (Maus) → Koordinate in einem Overlay, das mit denselben Werten durch {@link #begin} gezeichnet wurde. */
+   public static double[] inside(String id, double mx, double my, float base, float x, float y, float w, float h, float sw, float sh) {
+      float sc = factor(id);
+      float[] at = place(id, x * base, y * base, w * base, h * base, sw * base, sh * base);
+      return new double[]{(mx - at[0]) / (base * sc) + x, (my - at[1]) / (base * sc) + y};
+   }
+
    public static void end(GuiGraphicsExtractor g) {
       g.pose().popMatrix();
    }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 5.0.222
+**New: accessory helper**
+- Open your Accessory Bag: a panel next to it lists the accessories you still miss, possible upgrades and recombobulators, sorted by price per MP (Magical Power)
+- If you own a higher tier, lower tiers are never suggested. Leftover lower tiers in your bag bring nothing and get a red frame
+- Every entry shows the MP you gain, the cheapest way to get it (Auction House, Bazaar, crafting, NPC) and what it costs. Parts you already own are not charged again
+- Click opens the Auction House, Bazaar or recipe, right-click hides an entry. The panel can be moved and resized in the overlay editor
+- New menu with search, sorting and all tiers of every accessory: `/skynetac` or the "Accessories" tab in every SkyNet menu
+- SkyNet reads the bag from your screen, nothing is requested for it. Open every page once, after that it is remembered per profile
+- The accessory list on the profile page uses the same calculation. It shows one entry per accessory instead of one per tier. Before, some tiers were missing and crafting or NPC prices were not considered
+
 ## 5.0.221
 **Slayer: session kills reset properly**
 - Resetting the session now also sets the session kills to 0, no matter if you use the button, the hotkey, the menu or a command. The saved cocoon costs start over too

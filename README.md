@@ -7,7 +7,7 @@
 <img alt="Minecraft" src="https://img.shields.io/badge/Minecraft-26.2%20%7C%2026.3%20%7C%2026.4-62B47A">
 <img alt="Fabric" src="https://img.shields.io/badge/Loader-Fabric%20%E2%89%A5%200.19.5%20%2F%200.20.1-DBD0B4">
 <img alt="Java" src="https://img.shields.io/badge/Java-25-E76F00">
-<img alt="Version" src="https://img.shields.io/badge/Version-5.0.221-5865F2">
+<img alt="Version" src="https://img.shields.io/badge/Version-5.0.222-5865F2">
 
 Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, Dungeons, Mining, Farming, Fishing, Foraging and more in one jar. Download the jar that ends with your Minecraft version.
 
@@ -171,6 +171,16 @@ Hypixel SkyBlock mod for Minecraft 26.2, 26.3 and 26.4.1 (test build): Slayer, D
 </details>
 
 <details>
+<summary><b>Accessories</b></summary>
+
+- Panel next to your Accessory Bag and its own menu (`/skynetac`): accessories you still miss, possible upgrades and recombobulators, sorted by price per MP
+- If you own a higher tier, lower tiers are never suggested. Leftover lower tiers in the bag bring nothing and get a red frame
+- Shows the cheapest way for each one (Auction House, Bazaar, crafting, NPC) with everything you need; click opens it, right-click hides it
+- Open every page of the bag once. SkyNet then remembers it per profile and keeps it up to date
+
+</details>
+
+<details>
 <summary><b>Museum</b></summary>
 
 - Panel next to the Museum menu: items you still miss, cheapest first, with price, XP and coins per XP
@@ -203,6 +213,7 @@ Changes: [CHANGELOG.md](CHANGELOG.md)
 | `Ctrl+F` (in a menu) | Search items |
 | `M`, `/mm` | Money methods |
 | `/skynetbz` | Bazaar orders and flips |
+| `/skynetac` | Accessories: missing, upgrades, price per MP (`dump` saves what SkyNet read for bug reports, `reset` clears it) |
 | `/skynetmuseum` | Museum: cheapest missing items (`dump` saves the open page for bug reports, `reset` clears it) |
 | `/skynetmi`, `/skynetfa`, `/skynetfi`, `/skynetex` | Mining, Farming, Fishing, Experiments |
 | `/skynetfo` | Foraging (`solver` = tree solver on/off) |
@@ -226,5 +237,7 @@ SkyNet only requests player profiles when you open a page that needs them, look 
 ## License
 
 All Rights Reserved (see `fabric.mod.json`).
+
+Accessory recipes, shops and requirements come from [NotEnoughUpdates-REPO](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO) (MIT), see `THIRD_PARTY_NOTICES.txt` in the jar.
 
 Item textures (c) Hypixel Inc. from the Hypixel SkyBlock Resource Pack, used under its license. SkyNet is not affiliated with or endorsed by Hypixel.

@@ -54,6 +54,7 @@ Feature|Experiments|Chronomatron, Ultrasequencer, Superpairs solvers|experiments
 Feature|Diana|Burrows, mythological mobs, drops|diana mythological ritual burrow griffin inquisitor minos chimera spade|menu:diana
 Feature|Music player|Spotify and SoundCloud in game|music musik spotify soundcloud player song u|menu:music
 Feature|SkyNet Window|Dock a browser window over the game|window browser youtube twitch dock fenster video|chat:skynet window
+Feature|Accessories|Missing accessories, upgrades and price per MP|accessories accessory bag talisman ring artifact relic magical power mp missing upgrade recombobulator|cmd:skynetac
 Feature|Museum helper|Missing museum items, cheapest first|museum donate donation missing items armor sets|cmd:skynetmuseum
 Feature|Auction helper|Own auctions against the lowest BIN, undercut alert, price check, sales income|auction ah auktion auktionshaus bin lowest undercut unterboten price preis sell verkaufen sales income einnahmen manage create|cmd:skynet auctions
 Feature|Minion menu helper|Storage value, hopper coins, items and coins per day|minion minions storage hopper coins per day budget hopper enchanted hopper|set:inventory

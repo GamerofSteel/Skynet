@@ -95,6 +95,7 @@ public final class SkyblockerOff {
       {"helpers.enableWardrobeHelper", "false"},
       {"helpers.enableDateCalculator", "false"},
       {"helpers.enableAnvilHelper", "false"},
+      {"helpers.enableAccessoriesHelperWidget", "false"},
       {"general.itemTooltip.enableEvolvingItemProgress", "false"},
       {"mining.commissionWaypoints.mode", "OFF"},
       {"mining.glacite.fossilSolver", "false"},

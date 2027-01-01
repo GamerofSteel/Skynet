@@ -22,6 +22,7 @@ public final class ModuleTabs {
       {"foraging", "Foraging", "-2715062"},
       {"money", "Money", "-18905"},
       {"bazaar", "Bazaar", "-24765"},
+      {"accessories", "Accessories", "-34106"},
       {"experiments", "Experiments", "-3703297"},
       {"music", "Music", "-14829228"},
       {"stats", "Stats", "-11930"}
@@ -85,6 +86,7 @@ public final class ModuleTabs {
          case "money" -> new net.skynet.money.MoneyScreen();
          case "bazaar" -> new net.skynet.bazaar.BazaarScreen();
          case "experiments" -> new net.skynet.experiments.ExperimentsScreen();
+         case "accessories" -> new net.skynet.accessory.AccScreen();
          case "music" -> new net.skynet.music.MusicScreen();
          case "stats" -> new StatsScreen();
          default -> null;
@@ -113,6 +115,8 @@ public final class ModuleTabs {
          return "bazaar";
       } else if (n.equals("net.skynet.experiments.ExperimentsScreen")) {
          return "experiments";
+      } else if (n.equals("net.skynet.accessory.AccScreen")) {
+         return "accessories";
       } else if (n.equals("net.skynet.common.StatsScreen")) {
          return "stats";
       }

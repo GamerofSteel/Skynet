@@ -122,6 +122,8 @@ public class ProfilePage extends TablePage {
    private int seenView = -1;
    private int ownCount = 0;
    private int missCount = 0;
+   /** Zeilen der Liste: fehlende, Upgrades und Recombobulator */
+   private int missRows = 0;
    private int seenNw = -1;
    private int seenNwData = -1;
    private boolean autoLoaded = false;
@@ -403,7 +405,7 @@ public class ProfilePage extends TablePage {
             g,
             cx,
             cy,
-            new String[]{Fmt.tr("Fehlend (", "Missing (") + this.missCount + ")", Fmt.tr("Vorhanden (", "Owned (") + this.ownCount + ")"},
+            new String[]{Fmt.tr("Fehlend & Upgrades (", "Missing & upgrades (") + this.missRows + ")", Fmt.tr("Vorhanden (", "Owned (") + this.ownCount + ")"},
             this.accMode,
             mx,
             my,
@@ -427,11 +429,13 @@ public class ProfilePage extends TablePage {
    @Override
    protected List<Component> tip(TablePage.Row r) {
       if (r.data instanceof Accessories.Acc a) {
+         if (a.step() != null) {
+            return net.skynet.accessory.AccText.tipClick(a.step());
+         }
          return List.of(
             Component.literal(a.name()).withColor(r.colors[0]),
-            Component.literal("§5" + (this.accMode == 0 ? "+" : "") + a.mp() + " Magical Power"),
-            Component.literal(this.accMode != 0 ? "§7" + a.where()
-               : a.recomb() ? Fmt.tr("§eKlick: Recombobulator im Bazaar", "§eClick: Recombobulator on the Bazaar") : Fmt.tr("§eKlick: Auktionssuche öffnen", "§eClick: open auction search"))
+            Component.literal("§5" + a.mp() + " Magical Power"),
+            Component.literal("§7" + a.where())
          );
       } else {
          Profiles.PItem it = (Profiles.PItem)r.data;
@@ -448,7 +452,7 @@ public class ProfilePage extends TablePage {
    protected void clicked(TablePage.Row r, int button) {
       if (r.data instanceof Accessories.Acc a) {
          if (this.accMode == 0) {
-            SkyNetClient.run(a.recomb() ? "bz Recombobulator 3000" : "ahs " + a.name());
+            net.skynet.accessory.AccText.act(a.step());
          }
       } else if (button == 1) {
          Profiles.PItem it = (Profiles.PItem)r.data;
@@ -731,7 +735,8 @@ public class ProfilePage extends TablePage {
          this.seenView = this.view;
          this.ownCount = p == null ? 0 : Accessories.owned(p).size();
          List<Accessories.Acc> miss = p == null ? List.of() : Accessories.missing(p);
-         this.missCount = miss.size();
+         this.missRows = miss.size();
+         this.missCount = (int)miss.stream().filter(a -> a.step() != null && a.step().kind() == net.skynet.accessory.AccCalc.Kind.NEW).count();
          this.plan = Accessories.plan(miss, 50);
          this.rebuild();
       }
