@@ -172,10 +172,7 @@ public final class Drops {
    }
 
    private static void sendParty(String name, MythMob owner, int rank, String sync) {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.getConnection() != null && net.skynet.common.Party.in) {
-         mc.getConnection().sendCommand("pc " + message(name, owner, rank, sync));
-      }
+      net.skynet.common.Party.say(message(name, owner, rank, sync));
    }
 
    /** Drop eines Mitspielers: fertiger Spin für das kleine Fenster, null = kein Diana-Drop */

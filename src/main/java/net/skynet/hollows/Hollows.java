@@ -880,15 +880,11 @@ public final class Hollows {
             STATES.put(c, Crystal.State.NOT_FOUND);
          }
 
-         if (ms <= 0L || bestBefore != 0L && ms >= bestBefore) {
-            boolean newBest = false;
-         } else {
-            boolean newBest = true;
-         }
-
+         boolean newBest = ms > 0L && bestBefore > 0L && ms < bestBefore;
          HollowsClient.msg(
             Theme.tr("§6✦ Crystal Nucleus abgeschlossen!", "§6✦ Crystal Nucleus completed!")
                + (ms > 0L ? Theme.tr(" §7Zeit: §f", " §7Time: §f") + Theme.time(ms) : "")
+               + (newBest ? Theme.tr(" §a§lNEUE BESTZEIT! §8(vorher ", " §a§lNEW BEST! §8(was ") + Theme.time(bestBefore) + ")" : "")
          );
       }
    }

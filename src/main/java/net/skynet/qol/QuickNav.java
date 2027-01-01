@@ -36,11 +36,11 @@ public final class QuickNav {
    static final List<Tab> TOP = List.of(
       new Tab("Skills", "skills", () -> Gui.stack(Items.DIAMOND_SWORD), Pattern.compile("^Your Skills$"), 0xFF5CD0FF, "Skill levels and rewards"),
       new Tab("Collections", "collection", () -> Gui.stack(Items.PAINTING), Pattern.compile("^(?:\\w+ )?Collections?$"), 0xFFFFC938, "Collections and minion recipes"),
-      new Tab("Pets", "pets", () -> Gui.stack(Items.BONE), Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Pets(?: \\(\\d+/\\d+\\))?$"), 0xFF7CFF9A, "Pet menu"),
-      new Tab("Wardrobe", "wardrobe", () -> Gui.stack(Items.LEATHER_CHESTPLATE), Pattern.compile("^Wardrobe(?: \\(\\d+/\\d+\\))?$|^(?:\\(\\d+/\\d+\\) )?Armor Sets$"), 0xFFFF7CC8, "Armor sets"),
+      new Tab("Pets", "pets", () -> Gui.stack(Items.BONE), Pattern.compile("^Pets$"), 0xFF7CFF9A, "Pet menu"),
+      new Tab("Wardrobe", "wardrobe", () -> Gui.stack(Items.LEATHER_CHESTPLATE), Pattern.compile("^(?:Wardrobe|Armor Sets)$"), 0xFFFF7CC8, "Armor sets"),
       new Tab("Sacks", "sacks", () -> Gui.head(SACK), Pattern.compile("^Sack of Sacks$|^Sacks$"), 0xFFD9A066, "Sack of Sacks"),
-      new Tab("Accessories", "accessories", () -> Gui.head(BAG), Pattern.compile("^Accessory Bag(?: \\(\\d+/\\d+\\))?$"), 0xFFB57CFF, "Accessory bag"),
-      new Tab("Storage", "storage", () -> Gui.stack(Items.ENDER_CHEST), Pattern.compile("^(?:Rift )?Storage(?: \\(\\d+/\\d+\\))?$"), 0xFF9C6CFF, "Ender chest and backpacks")
+      new Tab("Accessories", "accessories", () -> Gui.head(BAG), Pattern.compile("^Accessory Bag$"), 0xFFB57CFF, "Accessory bag"),
+      new Tab("Storage", "storage", () -> Gui.stack(Items.ENDER_CHEST), Pattern.compile("^(?:Rift )?Storage$"), 0xFF9C6CFF, "Ender chest and backpacks")
    );
 
    static final List<Tab> BOTTOM = List.of(
@@ -156,7 +156,7 @@ public final class QuickNav {
       long now = System.currentTimeMillis();
       float intro = Math.min(1.0F, (now - openedAt) / 220.0F);
       intro = 1.0F - (1.0F - intro) * (1.0F - intro);
-      String title = Gui.title(s);
+      String title = Gui.plainTitle(s);
       Font f = Minecraft.getInstance().font;
       Hit hov = null;
       int idx = 0;
@@ -269,7 +269,7 @@ public final class QuickNav {
       if (button != 0 || !shown(s)) {
          return false;
       }
-      String title = Gui.title(s);
+      String title = Gui.plainTitle(s);
       for (Hit hit : layout(s)) {
          if (mx >= hit.x() && mx < hit.x() + TW && my >= hit.y() && my < hit.y() + TH) {
             if (active(hit.tab(), title)) {

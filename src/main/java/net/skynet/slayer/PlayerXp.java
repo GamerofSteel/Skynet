@@ -32,13 +32,7 @@ public final class PlayerXp {
             if (!key.equals(lastSentKey) || now - lastSent >= 300000L) {
                lastSent = now;
                lastSentKey = key;
-               Minecraft mc = Minecraft.getInstance();
-               if (mc.getConnection() != null) {
-                  try {
-                     mc.getConnection().sendCommand("pc [SkyNet] XP " + t.name() + " " + s.xp);
-                  } catch (Exception var7) {
-                  }
-               }
+               Party.say("[SkyNet] XP " + t.name() + " " + s.xp);
             }
          }
       }

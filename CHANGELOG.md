@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.223
+**Fix: the accessory helper did not read your bag**
+- Accessory Bags with more than one page were not recognized at all, because Hypixel writes the page number in front of the title: "(1/3) Accessory Bag". The panel now shows up on every page. Flip through all pages once
+- Same fix for the Pets menu (active pet, heads and levels were only read with a single page) and for the highlighted quick navigation tab
+- Hunting Box: the marks for attributes with enough shards for the next level now recognize the current menu text
+- Party: two drops in the same second are now both sent to the party. Before, Hypixel rejected the second message and that roll was missing for the others
+- "RNG drop saved" no longer appears for every ordinary drop, only for drops at or above your spin rarity
+- Crystal Nucleus: the chat message tells you when a run was your new best time
+
 ## 5.0.222
 **New: accessory helper**
 - Open your Accessory Bag: a panel next to it lists the accessories you still miss, possible upgrades and recombobulators, sorted by price per MP (Magical Power)

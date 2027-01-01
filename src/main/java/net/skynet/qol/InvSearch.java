@@ -106,7 +106,7 @@ public final class InvSearch {
       int reserve = 0;
       if (active() && in >= 1.0F) {
          count = 0;
-         String title = Gui.title(s);
+         String title = Gui.plainTitle(s);
          for (var sl : s.getMenu().slots) {
             if (!sl.getItem().isEmpty() && matches(SlotFx.info(sl.getItem(), title).haystack)) {
                count++;

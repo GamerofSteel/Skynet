@@ -137,7 +137,7 @@ public final class PetHud {
 
    /** Pets-Menü: aktives Pet mit Fortschritt übernehmen, Köpfe merken. */
    static void tick(Minecraft mc) {
-      if (!QolConfig.D.petDisplay || !(mc.gui.screen() instanceof AbstractContainerScreen<?> s) || !Gui.title(s).startsWith("Pets")) {
+      if (!QolConfig.D.petDisplay || !(mc.gui.screen() instanceof AbstractContainerScreen<?> s) || !Gui.plainTitle(s).startsWith("Pets")) {
          return;
       }
       for (Slot sl : s.getMenu().slots) {
@@ -179,7 +179,7 @@ public final class PetHud {
             rememberSkin(name, skinOf(st));
          }
          if (active) {
-            SlotFx.Info in = SlotFx.info(st, Gui.title(s));
+            SlotFx.Info in = SlotFx.info(st, Gui.plainTitle(s));
             set(name, Integer.parseInt(m.group(1)), prog, in.rarity != 0 ? in.rarity & 0xFFFFFF : QolConfig.D.petColor);
          }
       }

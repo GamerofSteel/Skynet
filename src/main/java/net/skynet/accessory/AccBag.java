@@ -26,7 +26,6 @@ import net.skynet.qol.Gui;
  * beim Server ab. Seltenheit und Accessory Power kommen aus dem Item-Text, damit auch Sonderfälle stimmen.
  */
 public final class AccBag {
-   private static final Pattern TITLE = Pattern.compile("^Accessory Bag(?: \\((?:Page )?(\\d+)/(\\d+)\\))?$");
    private static final Pattern POWER = Pattern.compile("^(?:Accessory|Magical) Power: \\+?([\\d,.]+)");
    private static final Pattern RARITY = Pattern.compile("(VERY SPECIAL|SPECIAL|UNCOMMON|COMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE) (?:DUNGEON )?ACCESSORY");
    private static final Pattern GOAL = Pattern.compile("Reach ([\\d,.]+)([kKmM]?) Charge");
@@ -67,13 +66,13 @@ public final class AccBag {
    // ---------- Tasche lesen ----------
 
    static boolean isBag(AbstractContainerScreen<?> s) {
-      return TITLE.matcher(Gui.title(s)).matches();
+      return Gui.plainTitle(s).equals("Accessory Bag");
    }
 
    /** Bei jeder Änderung auf der Seite neu lesen. Solange die Seite noch lädt (untere Reihe leer), nichts merken. */
    static void scan(AbstractContainerScreen<?> s) {
-      Matcher m = TITLE.matcher(Gui.title(s));
-      if (!m.matches()) {
+      Gui.Paged title = Gui.paged(Gui.title(s));
+      if (!title.name().equals("Accessory Bag")) {
          return;
       }
       List<Slot> slots = s.getMenu().slots;
@@ -90,8 +89,8 @@ public final class AccBag {
       }
       screen.set(s);
       seen = sig;
-      int page = m.group(1) == null ? 1 : Integer.parseInt(m.group(1));
-      int pages = m.group(2) == null ? 1 : Integer.parseInt(m.group(2));
+      int page = title.page();
+      int pages = title.pages();
       List<AccConfig.Piece> now = new ArrayList<>();
       for (int i = 0; i < own; i++) {
          AccCalc.Own o = piece(slots.get(i).getItem(), true);

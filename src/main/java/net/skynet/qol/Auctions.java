@@ -161,7 +161,7 @@ public final class Auctions {
       if (!QolConfig.D.auctionPanel || !Gui.inSkyBlock()) {
          return;
       }
-      String t = Gui.title(s);
+      String t = Gui.plainTitle(s);
       boolean manage = MANAGE.matcher(t).matches();
       if (!manage && !CREATE.matcher(t).matches()) {
          return;

@@ -30,7 +30,7 @@ public final class ChestValue {
    }
 
    static boolean shown(AbstractContainerScreen<?> s) {
-      return QolConfig.D.chestValue && !MinionMenu.is(s) && Gui.inSkyBlock() && TITLE.matcher(Gui.title(s)).matches();
+      return QolConfig.D.chestValue && !MinionMenu.is(s) && Gui.inSkyBlock() && TITLE.matcher(Gui.plainTitle(s)).matches();
    }
 
    private static void compute(AbstractContainerScreen<?> s) {

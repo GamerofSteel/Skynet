@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -130,6 +132,34 @@ public final class Gui {
 
    public static String title(AbstractContainerScreen<?> s) {
       return strip(s.getTitle().getString());
+   }
+
+   /** Menü-Titel ohne Seitenzahl, dazu Seite und Seitenzahl (1 von 1, wenn keine dasteht). */
+   public record Paged(String name, int page, int pages) {
+   }
+
+   private static final Pattern PAGE_FRONT = Pattern.compile("^\\((\\d{1,4})/(\\d{1,4})\\)\\s*(.+)$");
+   private static final Pattern PAGE_BACK = Pattern.compile("^(.+?)\\s*\\((?:Page )?(\\d{1,4})/(\\d{1,4})\\)$");
+
+   /** Hypixel schreibt die Seite je nach Menü davor („(1/3) Accessory Bag“) oder dahinter („Ender Chest (1/9)“). */
+   public static Paged paged(String title) {
+      if (title.startsWith("(")) {
+         Matcher m = PAGE_FRONT.matcher(title);
+         if (m.matches()) {
+            return new Paged(m.group(3).trim(), Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+         }
+      } else if (title.endsWith(")")) {
+         Matcher m = PAGE_BACK.matcher(title);
+         if (m.matches()) {
+            return new Paged(m.group(1).trim(), Integer.parseInt(m.group(2)), Integer.parseInt(m.group(3)));
+         }
+      }
+      return new Paged(title, 1, 1);
+   }
+
+   /** Titel ohne Seitenzahl, zum Vergleichen. */
+   public static String plainTitle(AbstractContainerScreen<?> s) {
+      return paged(title(s)).name();
    }
 
    public static String name(ItemStack st) {

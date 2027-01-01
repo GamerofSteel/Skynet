@@ -140,11 +140,8 @@ public final class Fishing {
             + (since > 0 ? " §7· after " + since + " catches" : ""), 50);
          Fx.sound("ui.toast.challenge_complete", 1.2F, 0.8F);
       }
-      if (d.partyShare && c.rarity() >= d.alertMinRarity && net.skynet.common.Party.in) {
-         Minecraft mc = Minecraft.getInstance();
-         if (mc.getConnection() != null) {
-            mc.getConnection().sendCommand("pc [SkyNet] Caught " + c.name() + (n > 1 ? " x" + n : "") + (since > 0 ? " (" + since + " catches since last)" : ""));
-         }
+      if (d.partyShare && c.rarity() >= d.alertMinRarity) {
+         net.skynet.common.Party.say("[SkyNet] Caught " + c.name() + (n > 1 ? " x" + n : "") + (since > 0 ? " (" + since + " catches since last)" : ""));
       }
    }
 

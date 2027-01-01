@@ -594,7 +594,8 @@ public final class Drops {
          }
 
          Minecraft.getInstance().execute(() -> openNext(Minecraft.getInstance()));
-      } else {
+      } else if (rank >= Config.minRank(owner)) {
+         // gewöhnliche Drops stehen schon von Hypixel im Chat und im Slayer-Menü, hier nur die seltenen ohne Spin
          SlayerClient.msg(Theme.tr("§7RNG-Drop gespeichert: ", "§7RNG drop saved: ") + "§r" + name);
       }
 
@@ -602,15 +603,7 @@ public final class Drops {
    }
 
    private static void sendParty(String name, SlayerType owner, int rank, String sync) {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.getConnection() != null && Party.in) {
-         String msg = "[SkyNet] RNG Drop: " + name + (owner != null ? " (" + owner.display + ")" : "") + " R" + Math.max(1, Math.min(5, rank)) + " #" + sync;
-
-         try {
-            mc.getConnection().sendCommand("pc " + msg);
-         } catch (Exception var7) {
-         }
-      }
+      Party.say("[SkyNet] RNG Drop: " + name + (owner != null ? " (" + owner.display + ")" : "") + " R" + Math.max(1, Math.min(5, rank)) + " #" + sync);
    }
 
    private static boolean party(String line) {

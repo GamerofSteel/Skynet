@@ -32,7 +32,7 @@ final class Shops {
 
    private static final Pattern HUNTING_BOX = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Hunting Box$");
    private static final Pattern OWNED = Pattern.compile("Owned: ([\\d,]+) Shards?");
-   private static final Pattern SYPHON = Pattern.compile("Syphon (\\d+) more to level up!");
+   private static final Pattern SYPHON = Pattern.compile("Syphon ([\\d,]+)(?: more)?(?: shards?)?(?: more)? to (?:level up|unlock)!");
 
    /** Hunting Box: 1 = genug Shards fuer die naechste Stufe, -1 = noch gesperrt, 0 = nichts zu tun */
    static int shards(List<String> lore) {
@@ -41,7 +41,7 @@ final class Shops {
       if (!o.find() || !s.find()) {
          return 0;
       }
-      boolean enough = Integer.parseInt(o.group(1).replace(",", "")) >= Integer.parseInt(s.group(1));
+      boolean enough = Integer.parseInt(o.group(1).replace(",", "")) >= Integer.parseInt(s.group(1).replace(",", ""));
       return !enough ? 0 : lore.stream().anyMatch(l -> l.trim().startsWith("Requires")) ? -1 : 1;
    }
 

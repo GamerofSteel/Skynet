@@ -1,5 +1,7 @@
 package net.skynet.common;
 
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -22,6 +24,31 @@ public final class Party {
    private static long saveAt = 0L;
 
    private Party() {
+   }
+
+   /** Hypixel nimmt nur etwa einen Befehl pro Sekunde an, der zweite Drop im selben Moment ging sonst verloren. */
+   private static final long GAP = 1300L;
+   private static final int MAX_WAITING = 6;
+   private static final Queue<String> WAITING = new ConcurrentLinkedQueue<>();
+   private static long saidAt = 0L;
+
+   /** Zeile in den Party-Chat, falls man in einer Party ist. Mehrere kurz hintereinander gehen mit Abstand raus. */
+   public static void say(String text) {
+      if (in && WAITING.size() < MAX_WAITING) {
+         WAITING.add(text);
+      }
+   }
+
+   private static void speak(Minecraft mc, long now) {
+      if (WAITING.isEmpty()) {
+         return;
+      }
+      if (!in) {
+         WAITING.clear();
+      } else if (now - saidAt >= GAP) {
+         saidAt = now;
+         mc.getConnection().sendCommand("pc " + WAITING.poll());
+      }
    }
 
    /** Hypixel schickt Party-Meldungen als EINE Nachricht mit „-----“-Rahmen: jede Zeile einzeln prüfen. */
@@ -114,6 +141,7 @@ public final class Party {
          if (online) {
             online = false;
             remember(true); // Zeitpunkt des Verlassens merken
+            WAITING.clear();
          }
          return;
       }
@@ -134,6 +162,7 @@ public final class Party {
             }
          }
       }
+      speak(mc, now);
       if (in) {
          remember(false); // „noch drin“ regelmäßig aktualisieren, damit der Rejoin-Puffer stimmt
       }

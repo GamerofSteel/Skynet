@@ -232,7 +232,7 @@ public final class SlotFx {
          if (st.isEmpty() || !on(s)) {
             return;
          }
-         Info in = info(st, Gui.title(s));
+         Info in = info(st, Gui.plainTitle(s));
          int x = sl.x;
          int y = sl.y;
          if (in.completed && QolConfig.D.commissionHighlight) {
@@ -284,7 +284,7 @@ public final class SlotFx {
             }
             return;
          }
-         Info in = info(st, Gui.title(s));
+         Info in = info(st, Gui.plainTitle(s));
          Font f = Minecraft.getInstance().font;
          if (QolConfig.D.slotText && in.text != null && !in.text.isEmpty()) {
             float sc = in.text.length() >= 3 ? 0.66F : 0.8F;
